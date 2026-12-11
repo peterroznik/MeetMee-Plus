@@ -1,0 +1,106 @@
+<?xml version="1.0" encoding="utf-8"?>
+<RelativeLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@color/colorWhite">
+
+    <androidx.appcompat.widget.AppCompatImageView
+        android:id="@+id/image"
+        android:layout_width="@dimen/_95sdp"
+        android:layout_height="@dimen/_95sdp"
+        android:layout_centerHorizontal="true"
+        android:layout_marginTop="@dimen/_50sdp"
+        app:srcCompat="@drawable/logo" />
+
+    <androidx.appcompat.widget.AppCompatTextView
+        android:id="@+id/tv"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_below="@+id/image"
+        android:layout_centerHorizontal="true"
+        android:layout_marginTop="@dimen/_40sdp"
+        android:fontFamily="@font/montserrat_bold"
+        android:text="@string/select_your_language"
+        android:textColor="@color/colorBlack"
+        android:textSize="@dimen/Heading_txt_size"
+        android:textStyle="normal" />
+
+    <androidx.appcompat.widget.AppCompatTextView
+        android:id="@+id/tv1"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_below="@+id/tv"
+        android:layout_alignParentStart="true"
+        android:layout_marginStart="@dimen/Margin"
+        android:layout_marginTop="@dimen/_40sdp"
+        android:layout_marginEnd="@dimen/Margin"
+        android:fontFamily="@font/montserrat_regular"
+        android:text="@string/select_language"
+        android:textColor="@color/colorBlack"
+        android:textSize="@dimen/Paragraph_txt_size"
+        android:textStyle="bold" />
+
+    <LinearLayout
+        android:id="@+id/lyt"
+        android:layout_width="match_parent"
+        android:layout_height="@dimen/_40sdp"
+        android:layout_below="@id/tv1"
+        android:layout_gravity="center"
+        android:layout_marginStart="@dimen/Margin"
+        android:layout_marginTop="@dimen/_8sdp"
+        android:layout_marginEnd="@dimen/Margin"
+        android:background="@drawable/edit_bg"
+        android:orientation="horizontal"
+        android:weightSum="1">
+
+        <RelativeLayout
+            android:layout_width="wrap_content"
+            android:layout_height="match_parent"
+            android:layout_weight="0.7"
+            android:gravity="right|center">
+            <!--  <androidx.appcompat.widget.AppCompatTextView
+                  android:id="@+id/tv12"
+                  android:layout_width="match_parent"
+                  android:layout_height="match_parent"
+                  android:gravity="center|left"
+                  android:visibility="gone"
+                  android:layout_marginStart="@dimen/_20sdp"
+                  android:text="@string/select_your_language"
+                  />-->
+            <Spinner
+                android:id="@+id/language_spinner"
+                style="@style/Widget.AppCompat.Light.DropDownItem.Spinner"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:background="@null"
+                android:gravity="left" />
+
+            <ImageView
+                android:id="@+id/image1"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_alignParentEnd="true"
+                android:layout_centerVertical="true"
+                android:layout_marginEnd="@dimen/_20sdp"
+                android:src="@drawable/ic_arrow_down" />
+        </RelativeLayout>
+    </LinearLayout>
+
+    <androidx.appcompat.widget.AppCompatButton
+        android:id="@+id/continue_btn"
+        android:layout_width="match_parent"
+        android:layout_height="@dimen/_40sdp"
+        android:layout_below="@id/lyt"
+        android:layout_marginStart="@dimen/Margin"
+        android:layout_marginTop="@dimen/_30sdp"
+        android:layout_marginEnd="@dimen/Margin"
+        android:layout_marginBottom="@dimen/_20sdp"
+        android:background="@drawable/button_one"
+        android:fontFamily="@font/montserrat_bold"
+        android:text="@string/continue1"
+        android:textAllCaps="false"
+        android:textColor="@color/colorWhite"
+        android:textSize="@dimen/Button_text_size" />
+</RelativeLayout>

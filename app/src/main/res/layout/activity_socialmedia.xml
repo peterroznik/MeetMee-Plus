@@ -1,0 +1,347 @@
+<?xml version="1.0" encoding="utf-8"?>
+<RelativeLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@color/white">
+
+    <androidx.core.widget.NestedScrollView
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:scrollbars="none">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:layout_marginBottom="@dimen/_10sdp"
+            android:orientation="vertical">
+
+            <RelativeLayout
+                android:id="@+id/rlheader"
+                android:layout_width="fill_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/_20sdp"
+                android:layout_marginEnd="@dimen/_20sdp"
+                android:elevation="2dp"
+                android:visibility="visible"
+                tools:ignore="UselessParent">
+
+                <ImageButton
+                    android:id="@+id/back_btn"
+                    android:layout_width="@dimen/_16sdp"
+                    android:layout_height="@dimen/_16sdp"
+                    android:layout_alignParentStart="true"
+                    android:layout_centerVertical="true"
+                    android:layout_marginStart="@dimen/Margin"
+                    android:background="@drawable/ic_back" />
+
+                <TextView
+                    android:id="@+id/title_nam"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_centerInParent="true"
+                    android:layout_marginStart="@dimen/_20sdp"
+                    android:layout_toEndOf="@+id/back_btn"
+                    android:fontFamily="@font/montserrat_bold"
+                    android:gravity="center"
+                    android:text="@string/social_media_links"
+                    android:textColor="@color/black"
+                    android:textSize="@dimen/Main_Heading_txt_size"
+                    android:textStyle="bold"
+                    tools:ignore="RtlHardcoded" />
+
+            </RelativeLayout>
+
+            <androidx.appcompat.widget.AppCompatTextView
+                android:id="@+id/tv9"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_below="@+id/lyt"
+                android:layout_alignParentStart="true"
+                android:layout_marginStart="@dimen/Margin"
+                android:layout_marginTop="@dimen/_40sdp"
+                android:layout_marginEnd="@dimen/Margin"
+                android:fontFamily="@font/montserrat_regular"
+                android:text="@string/email_id"
+                android:textColor="@color/black"
+                android:textSize="@dimen/Paragraph_txt_size"
+                android:textStyle="bold" />
+
+            <androidx.appcompat.widget.AppCompatEditText
+                android:id="@+id/email_edittext"
+                android:layout_width="match_parent"
+                android:layout_height="@dimen/_40sdp"
+                android:layout_below="@+id/tv9"
+                android:layout_marginStart="@dimen/Margin"
+                android:layout_marginTop="@dimen/_8sdp"
+                android:layout_marginEnd="@dimen/Margin"
+                android:background="@drawable/edit_bg"
+                android:fontFamily="@font/montserrat_bold"
+                android:hint="@string/enter_email_id"
+                android:inputType="textEmailAddress"
+                android:paddingStart="@dimen/_20sdp"
+                android:paddingEnd="@dimen/_20sdp"
+                android:singleLine="true"
+                android:textColor="@color/black"
+                android:textColorHint="@color/colorGray"
+                android:textSize="@dimen/Paragraph_txt_size"
+                android:textStyle="normal" />
+
+            <androidx.appcompat.widget.AppCompatTextView
+                android:id="@+id/tv123"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_below="@+id/lyt"
+                android:layout_alignParentStart="true"
+                android:layout_marginStart="@dimen/Margin"
+                android:layout_marginTop="@dimen/_15sdp"
+                android:layout_marginEnd="@dimen/Margin"
+                android:fontFamily="@font/montserrat_regular"
+                android:text="@string/confirm_email"
+                android:textColor="@color/black"
+                android:textSize="@dimen/Paragraph_txt_size"
+                android:textStyle="bold" />
+
+            <androidx.appcompat.widget.AppCompatEditText
+                android:id="@+id/cemail_edittext"
+                android:layout_width="match_parent"
+                android:layout_height="@dimen/_40sdp"
+                android:layout_below="@+id/tv9"
+                android:layout_marginStart="@dimen/Margin"
+                android:layout_marginTop="@dimen/_8sdp"
+                android:layout_marginEnd="@dimen/Margin"
+                android:background="@drawable/edit_bg"
+                android:fontFamily="@font/montserrat_bold"
+                android:hint="@string/enter_email_id"
+                android:inputType="textEmailAddress"
+                android:paddingStart="@dimen/_20sdp"
+                android:paddingEnd="@dimen/_20sdp"
+                android:singleLine="true"
+                android:textColor="@color/black"
+                android:textColorHint="@color/colorGray"
+                android:textSize="@dimen/Paragraph_txt_size"
+                android:textStyle="normal" />
+
+            <androidx.appcompat.widget.AppCompatTextView
+                android:id="@+id/tv10"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_below="@+id/email_edittext"
+                android:layout_alignParentStart="true"
+                android:layout_marginStart="@dimen/Margin"
+                android:layout_marginTop="@dimen/_15sdp"
+                android:layout_marginEnd="@dimen/Margin"
+                android:fontFamily="@font/montserrat_regular"
+                android:text="@string/facebook"
+                android:textColor="@color/black"
+                android:textSize="@dimen/Paragraph_txt_size"
+                android:textStyle="bold" />
+
+            <androidx.appcompat.widget.AppCompatEditText
+                android:id="@+id/facebook_edittext"
+                android:layout_width="match_parent"
+                android:layout_height="@dimen/_40sdp"
+                android:layout_below="@+id/tv10"
+                android:layout_marginStart="@dimen/Margin"
+                android:layout_marginTop="@dimen/_8sdp"
+                android:layout_marginEnd="@dimen/Margin"
+                android:background="@drawable/edit_bg"
+                android:fontFamily="@font/montserrat_bold"
+                android:hint="@string/enter_facebook_url"
+                android:inputType="text"
+                android:paddingStart="@dimen/_20sdp"
+                android:paddingEnd="@dimen/_20sdp"
+                android:singleLine="true"
+                android:textColor="@color/black"
+                android:textColorHint="@color/colorGray"
+                android:textSize="@dimen/Paragraph_txt_size"
+                android:textStyle="normal" />
+
+            <androidx.appcompat.widget.AppCompatTextView
+                android:id="@+id/tv11"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_below="@+id/facebook_edittext"
+                android:layout_alignParentStart="true"
+                android:layout_marginStart="@dimen/Margin"
+                android:layout_marginTop="@dimen/_15sdp"
+                android:layout_marginEnd="@dimen/Margin"
+                android:fontFamily="@font/montserrat_regular"
+                android:text="@string/twitter"
+                android:textColor="@color/black"
+                android:textSize="@dimen/Paragraph_txt_size"
+                android:textStyle="bold" />
+
+            <androidx.appcompat.widget.AppCompatEditText
+                android:id="@+id/twitter_edittext"
+                android:layout_width="match_parent"
+                android:layout_height="@dimen/_40sdp"
+                android:layout_below="@+id/tv11"
+                android:layout_marginStart="@dimen/Margin"
+                android:layout_marginTop="@dimen/_8sdp"
+                android:layout_marginEnd="@dimen/Margin"
+                android:background="@drawable/edit_bg"
+                android:fontFamily="@font/montserrat_bold"
+                android:hint="@string/enter_twitter_url"
+                android:inputType="text"
+                android:paddingStart="@dimen/_20sdp"
+                android:paddingEnd="@dimen/_20sdp"
+                android:singleLine="true"
+                android:textColor="@color/black"
+                android:textColorHint="@color/colorGray"
+                android:textSize="@dimen/Paragraph_txt_size"
+                android:textStyle="normal" />
+
+            <androidx.appcompat.widget.AppCompatTextView
+                android:id="@+id/tv12"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_below="@+id/twitter_edittext"
+                android:layout_alignParentStart="true"
+                android:layout_marginStart="@dimen/Margin"
+                android:layout_marginTop="@dimen/_15sdp"
+                android:layout_marginEnd="@dimen/Margin"
+                android:fontFamily="@font/montserrat_regular"
+                android:text="@string/instagram"
+                android:textColor="@color/black"
+                android:textSize="@dimen/Paragraph_txt_size"
+                android:textStyle="bold" />
+
+            <androidx.appcompat.widget.AppCompatEditText
+                android:id="@+id/Instagram_edittext"
+                android:layout_width="match_parent"
+                android:layout_height="@dimen/_40sdp"
+                android:layout_below="@+id/tv12"
+                android:layout_marginStart="@dimen/Margin"
+                android:layout_marginTop="@dimen/_8sdp"
+                android:layout_marginEnd="@dimen/Margin"
+                android:background="@drawable/edit_bg"
+                android:fontFamily="@font/montserrat_bold"
+                android:hint="@string/enter_instagram_url"
+                android:inputType="text"
+                android:paddingStart="@dimen/_20sdp"
+                android:paddingEnd="@dimen/_20sdp"
+                android:singleLine="true"
+                android:textColor="@color/black"
+                android:textColorHint="@color/colorGray"
+                android:textSize="@dimen/Paragraph_txt_size"
+                android:textStyle="normal" />
+
+            <androidx.appcompat.widget.AppCompatTextView
+                android:id="@+id/tv13"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_below="@+id/Instagram_edittext"
+                android:layout_alignParentStart="true"
+                android:layout_marginStart="@dimen/Margin"
+                android:layout_marginTop="@dimen/_15sdp"
+                android:layout_marginEnd="@dimen/Margin"
+                android:fontFamily="@font/montserrat_regular"
+                android:text="@string/skype"
+                android:textColor="@color/black"
+                android:textSize="@dimen/Paragraph_txt_size"
+                android:textStyle="bold" />
+
+            <androidx.appcompat.widget.AppCompatEditText
+                android:id="@+id/Skype_edittext"
+                android:layout_width="match_parent"
+                android:layout_height="@dimen/_40sdp"
+                android:layout_below="@+id/tv13"
+                android:layout_marginStart="@dimen/Margin"
+                android:layout_marginTop="@dimen/_8sdp"
+                android:layout_marginEnd="@dimen/Margin"
+                android:background="@drawable/edit_bg"
+                android:fontFamily="@font/montserrat_bold"
+                android:hint="@string/enter_skype_url"
+                android:inputType="text"
+                android:paddingStart="@dimen/_20sdp"
+                android:paddingEnd="@dimen/_20sdp"
+                android:singleLine="true"
+                android:textColor="@color/black"
+                android:textColorHint="@color/colorGray"
+                android:textSize="@dimen/Paragraph_txt_size"
+                android:textStyle="normal" />
+
+            <androidx.appcompat.widget.AppCompatTextView
+                android:id="@+id/tv14"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_below="@+id/Skype_edittext"
+                android:layout_alignParentStart="true"
+                android:layout_marginStart="@dimen/Margin"
+                android:layout_marginTop="@dimen/_15sdp"
+                android:layout_marginEnd="@dimen/Margin"
+                android:fontFamily="@font/montserrat_regular"
+                android:text="@string/telegram"
+                android:textColor="@color/black"
+                android:textSize="@dimen/Paragraph_txt_size"
+                android:textStyle="bold" />
+
+            <androidx.appcompat.widget.AppCompatEditText
+                android:id="@+id/Telegram_edittext"
+                android:layout_width="match_parent"
+                android:layout_height="@dimen/_40sdp"
+                android:layout_below="@+id/tv14"
+                android:layout_marginStart="@dimen/Margin"
+                android:layout_marginTop="@dimen/_8sdp"
+                android:layout_marginEnd="@dimen/Margin"
+                android:background="@drawable/edit_bg"
+                android:fontFamily="@font/montserrat_bold"
+                android:hint="@string/enter_telegram_url"
+                android:inputType="text"
+                android:paddingStart="@dimen/_20sdp"
+                android:paddingEnd="@dimen/_20sdp"
+                android:singleLine="true"
+                android:textColor="@color/black"
+                android:textColorHint="@color/colorGray"
+                android:textSize="@dimen/Paragraph_txt_size"
+                android:textStyle="normal" />
+
+            <androidx.appcompat.widget.AppCompatButton
+                android:id="@+id/next_btn"
+                android:layout_width="match_parent"
+                android:layout_height="@dimen/_40sdp"
+                android:layout_marginStart="@dimen/Margin"
+                android:layout_marginTop="@dimen/_40sdp"
+                android:layout_marginEnd="@dimen/Margin"
+                android:layout_marginBottom="@dimen/_40sdp"
+                android:background="@drawable/button_one"
+                android:fontFamily="@font/montserrat_bold"
+                android:text="@string/next"
+                android:textAllCaps="false"
+                android:textColor="@color/white"
+                android:textSize="@dimen/Button_text_size" />
+        </LinearLayout>
+    </androidx.core.widget.NestedScrollView>
+
+    <RelativeLayout
+        android:id="@+id/rl_Loader"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:background="#80000000"
+        android:clickable="true"
+        android:elevation="@dimen/_20sdp"
+        android:visibility="gone">
+
+        <ImageView
+            android:layout_width="@dimen/_75sdp"
+            android:layout_height="@dimen/_75sdp"
+            android:layout_centerInParent="true"
+            android:layout_gravity="center"
+            android:src="@drawable/logo_1" />
+
+        <com.github.ybq.android.spinkit.SpinKitView
+            xmlns:app="http://schemas.android.com/apk/res-auto"
+            android:id="@+id/spin_kit"
+            style="@style/SpinKitView.Large.PulseRing"
+            android:layout_width="@dimen/_120sdp"
+            android:layout_height="@dimen/_120sdp"
+            android:layout_centerInParent="true"
+            android:elevation="@dimen/_10sdp"
+            app:SpinKit_Color="@color/colorWhite" />
+
+
+    </RelativeLayout>
+
+</RelativeLayout>

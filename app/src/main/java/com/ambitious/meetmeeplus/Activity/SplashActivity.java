@@ -1,0 +1,80 @@
+package com.ambitious.meetmeeplus.Activity;
+
+import static com.ambitious.meetmeeplus.App.MySharedPref.getData;
+
+import androidx.appcompat.app.AppCompatActivity;
+import androidx.core.app.ActivityCompat;
+
+import android.Manifest;
+import android.content.Intent;
+import android.content.pm.PackageManager;
+import android.os.Bundle;
+import android.os.Handler;
+import android.view.WindowManager;
+import android.view.animation.Animation;
+import android.view.animation.AnimationUtils;
+import android.widget.ImageView;
+
+import com.ambitious.meetmeeplus.R;
+
+public class SplashActivity extends AppCompatActivity {
+
+    private String[] permissions = {Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION, Manifest.permission.CAMERA, Manifest.permission.READ_EXTERNAL_STORAGE, Manifest.permission.WRITE_EXTERNAL_STORAGE, Manifest.permission.CALL_PHONE};
+    private ImageView image;
+
+    @Override
+    protected void onCreate(Bundle savedInstanceState) {
+        super.onCreate(savedInstanceState);
+        this.getWindow().setFlags(WindowManager.LayoutParams.FLAG_FULLSCREEN, WindowManager.LayoutParams.FLAG_FULLSCREEN);
+        setContentView(R.layout.activity_splash);
+        image = findViewById(R.id.image);
+        Animation animation = AnimationUtils.loadAnimation(SplashActivity.this, R.anim.rotate_move_down);
+        image.startAnimation(animation);
+        askPermission();
+    }
+    private void askPermission() {
+        ActivityCompat.requestPermissions(SplashActivity.this, permissions, 1);
+    }
+
+    private void afterPermission() {
+        new Handler().postDelayed(new Runnable() {
+            @Override
+            public void run() {
+
+                image = findViewById(R.id.image);
+                Animation animation = AnimationUtils.loadAnimation(SplashActivity.this, R.anim.zoom_in);
+                image.startAnimation(animation);
+
+                new Handler().postDelayed(new Runnable() {
+                    @Override
+                    public void run() {
+                        String ldata = getData(SplashActivity.this, "ldata", null);
+                        if (ldata != null) {
+                            startActivity(new Intent(SplashActivity.this, HomeActivity.class));
+                            finish();
+                        } else {
+                            startActivity(new Intent(SplashActivity.this, ConfirmActivity.class));
+                            finish();
+                        }
+                    }
+                }, 2000);
+            }
+        }, 2000);
+    }
+
+    @Override
+    public void onRequestPermissionsResult(int requestCode, String permissions[], int[] grantResults) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults);
+        switch (requestCode) {
+            case 1: {
+                if (grantResults.length > 1 && grantResults[0] == PackageManager.PERMISSION_GRANTED) {
+                    afterPermission();
+                } else {
+                    askPermission();
+                }
+                return;
+            }
+
+        }
+    }
+}

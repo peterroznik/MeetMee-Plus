@@ -1,0 +1,106 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project version="4">
+  <component name="DesignSurface">
+    <option name="filePathToZoomLevelMap">
+      <map>
+        <entry key="..\:/AndroidWorkSpace/MeetMeepluse/app/src/main/res/drawable-v24/ic_baseline_arrow_back_24.xml" value="0.1855" />
+        <entry key="..\:/AndroidWorkSpace/MeetMeepluse/app/src/main/res/drawable/bottom_bkg.xml" value="0.2015" />
+        <entry key="..\:/AndroidWorkSpace/MeetMeepluse/app/src/main/res/drawable/btn_bkg.xml" value="0.1665" />
+        <entry key="..\:/AndroidWorkSpace/MeetMeepluse/app/src/main/res/drawable/button_one.xml" value="0.1665" />
+        <entry key="..\:/AndroidWorkSpace/MeetMeepluse/app/src/main/res/drawable/chat_box_one.xml" value="0.199" />
+        <entry key="..\:/AndroidWorkSpace/MeetMeepluse/app/src/main/res/drawable/custom_radio_button.xml" value="0.1835" />
+        <entry key="..\:/AndroidWorkSpace/MeetMeepluse/app/src/main/res/drawable/custom_radio_button1.xml" value="0.1425" />
+        <entry key="..\:/AndroidWorkSpace/MeetMeepluse/app/src/main/res/drawable/edit_bg.xml" value="0.1665" />
+        <entry key="..\:/AndroidWorkSpace/MeetMeepluse/app/src/main/res/drawable/edt_bg_one.xml" value="0.1595" />
+        <entry key="..\:/AndroidWorkSpace/MeetMeepluse/app/src/main/res/drawable/gender_bkg.xml" value="0.135" />
+        <entry key="..\:/AndroidWorkSpace/MeetMeepluse/app/src/main/res/drawable/gender_bkg2.xml" value="0.189" />
+        <entry key="..\:/AndroidWorkSpace/MeetMeepluse/app/src/main/res/drawable/ic_anyone.xml" value="0.135" />
+        <entry key="..\:/AndroidWorkSpace/MeetMeepluse/app/src/main/res/drawable/ic_arrow_down.xml" value="0.1665" />
+        <entry key="..\:/AndroidWorkSpace/MeetMeepluse/app/src/main/res/drawable/ic_back.xml" value="0.135" />
+        <entry key="..\:/AndroidWorkSpace/MeetMeepluse/app/src/main/res/drawable/ic_baseline_arrow_back_24.xml" value="0.1855" />
+        <entry key="..\:/AndroidWorkSpace/MeetMeepluse/app/src/main/res/drawable/ic_baseline_arrow_forward_ios_24.xml" value="0.1505" />
+        <entry key="..\:/AndroidWorkSpace/MeetMeepluse/app/src/main/res/drawable/ic_baseline_check_24.xml" value="0.1855" />
+        <entry key="..\:/AndroidWorkSpace/MeetMeepluse/app/src/main/res/drawable/ic_baseline_check_circle_24.xml" value="0.1" />
+        <entry key="..\:/AndroidWorkSpace/MeetMeepluse/app/src/main/res/drawable/ic_baseline_toggle_off_24.xml" value="0.1505" />
+        <entry key="..\:/AndroidWorkSpace/MeetMeepluse/app/src/main/res/drawable/ic_camera_3.xml" value="0.135" />
+        <entry key="..\:/AndroidWorkSpace/MeetMeepluse/app/src/main/res/drawable/ic_circle_2.xml" value="0.135" />
+        <entry key="..\:/AndroidWorkSpace/MeetMeepluse/app/src/main/res/drawable/ic_circle_3.xml" value="0.1835" />
+        <entry key="..\:/AndroidWorkSpace/MeetMeepluse/app/src/main/res/drawable/ic_date.xml" value="0.135" />
+        <entry key="..\:/AndroidWorkSpace/MeetMeepluse/app/src/main/res/drawable/ic_delete.xml" value="0.1505" />
+        <entry key="..\:/AndroidWorkSpace/MeetMeepluse/app/src/main/res/drawable/ic_edit.xml" value="0.1855" />
+        <entry key="..\:/AndroidWorkSpace/MeetMeepluse/app/src/main/res/drawable/ic_email.xml" value="0.1855" />
+        <entry key="..\:/AndroidWorkSpace/MeetMeepluse/app/src/main/res/drawable/ic_female.xml" value="0.218" />
+        <entry key="..\:/AndroidWorkSpace/MeetMeepluse/app/src/main/res/drawable/ic_heart_1.xml" value="0.2025" />
+        <entry key="..\:/AndroidWorkSpace/MeetMeepluse/app/src/main/res/drawable/ic_heart_2.xml" value="0.1545" />
+        <entry key="..\:/AndroidWorkSpace/MeetMeepluse/app/src/main/res/drawable/ic_male.xml" value="0.135" />
+        <entry key="..\:/AndroidWorkSpace/MeetMeepluse/app/src/main/res/drawable/ic_message.xml" value="0.2015" />
+        <entry key="..\:/AndroidWorkSpace/MeetMeepluse/app/src/main/res/drawable/ic_message_send.xml" value="0.2015" />
+        <entry key="..\:/AndroidWorkSpace/MeetMeepluse/app/src/main/res/drawable/ic_plan.xml" value="0.1695" />
+        <entry key="..\:/AndroidWorkSpace/MeetMeepluse/app/src/main/res/drawable/ic_select_1.xml" value="0.1425" />
+        <entry key="..\:/AndroidWorkSpace/MeetMeepluse/app/src/main/res/drawable/ic_select_2.xml" value="0.1595" />
+        <entry key="..\:/AndroidWorkSpace/MeetMeepluse/app/src/main/res/drawable/ic_transe.xml" value="0.135" />
+        <entry key="..\:/AndroidWorkSpace/MeetMeepluse/app/src/main/res/drawable/otp_input_btn.xml" value="0.1255" />
+        <entry key="..\:/AndroidWorkSpace/MeetMeepluse/app/src/main/res/drawable/toggle_selector.xml" value="0.1505" />
+        <entry key="..\:/AndroidWorkSpace/MeetMeepluse/app/src/main/res/drawable/yellow_btn.xml" value="0.1855" />
+        <entry key="..\:/AndroidWorkSpace/MeetMeepluse/app/src/main/res/layout/activity_category_list.xml" value="0.2" />
+        <entry key="..\:/AndroidWorkSpace/MeetMeepluse/app/src/main/res/layout/activity_chat.xml" value="0.176" />
+        <entry key="..\:/AndroidWorkSpace/MeetMeepluse/app/src/main/res/layout/activity_chnage_password.xml" value="0.2234375" />
+        <entry key="..\:/AndroidWorkSpace/MeetMeepluse/app/src/main/res/layout/activity_confirm.xml" value="0.2234375" />
+        <entry key="..\:/AndroidWorkSpace/MeetMeepluse/app/src/main/res/layout/activity_contactus.xml" value="0.2234375" />
+        <entry key="..\:/AndroidWorkSpace/MeetMeepluse/app/src/main/res/layout/activity_cookies.xml" value="0.2234375" />
+        <entry key="..\:/AndroidWorkSpace/MeetMeepluse/app/src/main/res/layout/activity_dating.xml" value="0.2234375" />
+        <entry key="..\:/AndroidWorkSpace/MeetMeepluse/app/src/main/res/layout/activity_history.xml" value="0.2234375" />
+        <entry key="..\:/AndroidWorkSpace/MeetMeepluse/app/src/main/res/layout/activity_hobby.xml" value="0.264" />
+        <entry key="..\:/AndroidWorkSpace/MeetMeepluse/app/src/main/res/layout/activity_home.xml" value="0.2" />
+        <entry key="..\:/AndroidWorkSpace/MeetMeepluse/app/src/main/res/layout/activity_imlooking.xml" value="0.2234375" />
+        <entry key="..\:/AndroidWorkSpace/MeetMeepluse/app/src/main/res/layout/activity_login.xml" value="0.2234375" />
+        <entry key="..\:/AndroidWorkSpace/MeetMeepluse/app/src/main/res/layout/activity_match_profile.xml" value="0.2" />
+        <entry key="..\:/AndroidWorkSpace/MeetMeepluse/app/src/main/res/layout/activity_my_profile.xml" value="0.2" />
+        <entry key="..\:/AndroidWorkSpace/MeetMeepluse/app/src/main/res/layout/activity_needs.xml" value="0.2234375" />
+        <entry key="..\:/AndroidWorkSpace/MeetMeepluse/app/src/main/res/layout/activity_otpactivity.xml" value="0.2234375" />
+        <entry key="..\:/AndroidWorkSpace/MeetMeepluse/app/src/main/res/layout/activity_payment.xml" value="0.152" />
+        <entry key="..\:/AndroidWorkSpace/MeetMeepluse/app/src/main/res/layout/activity_personal_information.xml" value="0.176" />
+        <entry key="..\:/AndroidWorkSpace/MeetMeepluse/app/src/main/res/layout/activity_plan_detail.xml" value="0.2234375" />
+        <entry key="..\:/AndroidWorkSpace/MeetMeepluse/app/src/main/res/layout/activity_questions_list.xml" value="0.2234375" />
+        <entry key="..\:/AndroidWorkSpace/MeetMeepluse/app/src/main/res/layout/activity_select_language.xml" value="0.2234375" />
+        <entry key="..\:/AndroidWorkSpace/MeetMeepluse/app/src/main/res/layout/activity_setting.xml" value="0.264" />
+        <entry key="..\:/AndroidWorkSpace/MeetMeepluse/app/src/main/res/layout/activity_show_status.xml" value="0.264" />
+        <entry key="..\:/AndroidWorkSpace/MeetMeepluse/app/src/main/res/layout/activity_socialmedia.xml" value="0.2234375" />
+        <entry key="..\:/AndroidWorkSpace/MeetMeepluse/app/src/main/res/layout/activity_splash.xml" value="0.2234375" />
+        <entry key="..\:/AndroidWorkSpace/MeetMeepluse/app/src/main/res/layout/activity_sport.xml" value="0.2234375" />
+        <entry key="..\:/AndroidWorkSpace/MeetMeepluse/app/src/main/res/layout/activity_status.xml" value="0.2234375" />
+        <entry key="..\:/AndroidWorkSpace/MeetMeepluse/app/src/main/res/layout/activity_sub_category_list.xml" value="0.2234375" />
+        <entry key="..\:/AndroidWorkSpace/MeetMeepluse/app/src/main/res/layout/activity_subscription.xml" value="0.2234375" />
+        <entry key="..\:/AndroidWorkSpace/MeetMeepluse/app/src/main/res/layout/activity_user_list.xml" value="0.2234375" />
+        <entry key="..\:/AndroidWorkSpace/MeetMeepluse/app/src/main/res/layout/activity_view_profile.xml" value="0.2234375" />
+        <entry key="..\:/AndroidWorkSpace/MeetMeepluse/app/src/main/res/layout/activity_web_view.xml" value="0.2234375" />
+        <entry key="..\:/AndroidWorkSpace/MeetMeepluse/app/src/main/res/layout/add_dis_dialog.xml" value="0.1834117144078666" />
+        <entry key="..\:/AndroidWorkSpace/MeetMeepluse/app/src/main/res/layout/bottom_sheet.xml" value="0.2" />
+        <entry key="..\:/AndroidWorkSpace/MeetMeepluse/app/src/main/res/layout/chat_list_item.xml" value="0.2234375" />
+        <entry key="..\:/AndroidWorkSpace/MeetMeepluse/app/src/main/res/layout/custom_info_contents.xml" value="0.4" />
+        <entry key="..\:/AndroidWorkSpace/MeetMeepluse/app/src/main/res/layout/date_picker_dialog.xml" value="0.1411184210526316" />
+        <entry key="..\:/AndroidWorkSpace/MeetMeepluse/app/src/main/res/layout/item_chat.xml" value="0.1834117144078666" />
+        <entry key="..\:/AndroidWorkSpace/MeetMeepluse/app/src/main/res/layout/plan_list_item.xml" value="0.2234375" />
+        <entry key="..\:/AndroidWorkSpace/MeetMeepluse/app/src/main/res/layout/plan_note_list_item.xml" value="0.2234375" />
+        <entry key="..\:/AndroidWorkSpace/MeetMeepluse/app/src/main/res/layout/question_list_item.xml" value="0.2234375" />
+        <entry key="..\:/AndroidWorkSpace/MeetMeepluse/app/src/main/res/layout/recent_chat_list_item.xml" value="0.2234375" />
+        <entry key="..\:/AndroidWorkSpace/MeetMeepluse/app/src/main/res/layout/show_match_dialog.xml" value="0.264" />
+        <entry key="..\:/AndroidWorkSpace/MeetMeepluse/app/src/main/res/layout/spinner_layout.xml" value="0.2234375" />
+        <entry key="..\:/AndroidWorkSpace/MeetMeepluse/app/src/main/res/layout/status_item.xml" value="0.2234375" />
+        <entry key="..\:/AndroidWorkSpace/MeetMeepluse/app/src/main/res/layout/text_item.xml" value="0.2234375" />
+        <entry key="..\:/AndroidWorkSpace/MeetMeepluse/app/src/main/res/layout/user_list_item.xml" value="0.2234375" />
+        <entry key="..\:/AndroidWorkSpace/MeetMeepluse/app/src/main/res/layout/view_custom_marker.xml" value="0.264" />
+      </map>
+    </option>
+  </component>
+  <component name="ExternalStorageConfigurationManager" enabled="true" />
+  <component name="JavadocGenerationManager">
+    <option name="OUTPUT_DIRECTORY" value="$PROJECT_DIR$/../../" />
+  </component>
+  <component name="ProjectRootManager" version="2" languageLevel="JDK_17" default="true" project-jdk-name="ms-17" project-jdk-type="JavaSDK">
+    <output url="file://$PROJECT_DIR$/build/classes" />
+  </component>
+  <component name="ProjectType">
+    <option name="id" value="Android" />
+  </component>
+</project>

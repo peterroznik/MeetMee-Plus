@@ -1,0 +1,68 @@
+{
+  "project_info": {
+    "project_number": "437303439608",
+    "project_id": "meetmee-pluse",
+    "storage_bucket": "meetmee-pluse.appspot.com"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:437303439608:android:68c4ebdddf9637477e8b0d",
+        "android_client_info": {
+          "package_name": "com.ambitious.meetmeeplus"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "437303439608-vpiu35e9i9729b7t3f6nvcvq5bur6r72.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyAUGUWFZDtTgHNV80-L-KMQD-H_Adcs_rI"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "437303439608-vpiu35e9i9729b7t3f6nvcvq5bur6r72.apps.googleusercontent.com",
+              "client_type": 3
+            }
+          ]
+        }
+      }
+    },
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:437303439608:android:5b4bdf50116700c67e8b0d",
+        "android_client_info": {
+          "package_name": "com.app.meetmee_pluse"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "437303439608-vpiu35e9i9729b7t3f6nvcvq5bur6r72.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyAUGUWFZDtTgHNV80-L-KMQD-H_Adcs_rI"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "437303439608-vpiu35e9i9729b7t3f6nvcvq5bur6r72.apps.googleusercontent.com",
+              "client_type": 3
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

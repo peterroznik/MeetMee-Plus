@@ -1,0 +1,271 @@
+<?xml version="1.0" encoding="utf-8"?>
+<RelativeLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@color/colorWhite">
+
+    <androidx.core.widget.NestedScrollView
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:scrollbars="none">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:layout_marginBottom="@dimen/_10sdp"
+            android:orientation="vertical">
+
+            <RelativeLayout
+                android:id="@+id/rlheader"
+                android:layout_width="fill_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/_20sdp"
+                android:layout_marginEnd="@dimen/_20sdp"
+                android:elevation="2dp"
+                android:visibility="visible"
+                tools:ignore="UselessParent">
+
+                <ImageButton
+                    android:id="@+id/back_btn"
+                    android:layout_width="@dimen/_16sdp"
+                    android:layout_height="@dimen/_16sdp"
+                    android:layout_alignParentStart="true"
+                    android:layout_centerVertical="true"
+                    android:layout_marginStart="@dimen/Margin"
+                    android:background="@drawable/ic_back" />
+
+                <TextView
+                    android:id="@+id/title_nam"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_centerInParent="true"
+                    android:layout_marginStart="@dimen/_20sdp"
+                    android:layout_toEndOf="@+id/back_btn"
+                    android:fontFamily="@font/montserrat_bold"
+                    android:gravity="center"
+                    android:text="@string/i_am_looking_to"
+                    android:textColor="@color/black"
+                    android:textSize="@dimen/Main_Heading_txt_size"
+                    android:textStyle="bold"
+                    tools:ignore="RtlHardcoded" />
+
+            </RelativeLayout>
+
+            <androidx.appcompat.widget.AppCompatTextView
+                android:id="@+id/tv1"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_below="@+id/profile_image"
+                android:layout_alignParentStart="true"
+                android:layout_marginStart="@dimen/Margin"
+                android:layout_marginTop="@dimen/_40sdp"
+                android:layout_marginEnd="@dimen/Margin"
+                android:fontFamily="@font/montserrat_regular"
+                android:text="@string/gender"
+                android:textColor="@color/black"
+                android:textSize="@dimen/Paragraph_txt_size"
+                android:textStyle="bold" />
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="@dimen/_90sdp"
+                android:layout_marginStart="@dimen/Margin"
+                android:layout_marginTop="@dimen/_3sdp"
+                android:layout_marginEnd="@dimen/Margin"
+                android:orientation="horizontal"
+                android:weightSum="1">
+
+                <LinearLayout
+                    android:id="@+id/male_lyt"
+                    android:layout_width="0dp"
+                    android:layout_height="match_parent"
+                    android:layout_marginTop="@dimen/_5sdp"
+                    android:layout_marginEnd="@dimen/_20sdp"
+                    android:layout_marginBottom="@dimen/_5sdp"
+                    android:layout_weight="0.33"
+                    android:background="@drawable/gender_bkg"
+                    android:elevation="@dimen/_1sdp"
+                    android:gravity="center"
+                    android:orientation="vertical">
+
+                    <androidx.appcompat.widget.AppCompatImageView
+                        android:id="@+id/male_img"
+                        android:layout_width="@dimen/_30sdp"
+                        android:layout_height="@dimen/_30sdp"
+                        android:src="@drawable/ic_male" />
+
+                    <androidx.appcompat.widget.AppCompatTextView
+                        android:id="@+id/male_tv"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="@dimen/_5sdp"
+                        android:fontFamily="@font/montserrat_regular"
+                        android:text="@string/male"
+                        android:textColor="@color/black"
+                        android:textSize="@dimen/Paragraph_txt_size" />
+
+                </LinearLayout>
+
+                <LinearLayout
+                    android:id="@+id/female_lyt"
+                    android:layout_width="0dp"
+                    android:layout_height="match_parent"
+                    android:layout_marginTop="@dimen/_5sdp"
+                    android:layout_marginEnd="@dimen/_20sdp"
+                    android:layout_marginBottom="@dimen/_5sdp"
+                    android:layout_weight="0.33"
+                    android:background="@drawable/gender_bkg"
+                    android:elevation="@dimen/_1sdp"
+                    android:gravity="center"
+                    android:orientation="vertical">
+
+                    <androidx.appcompat.widget.AppCompatImageView
+                        android:id="@+id/female_img"
+                        android:layout_width="@dimen/_30sdp"
+                        android:layout_height="@dimen/_30sdp"
+                        android:src="@drawable/ic_female" />
+
+                    <androidx.appcompat.widget.AppCompatTextView
+                        android:id="@+id/female_tv"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="@dimen/_5sdp"
+                        android:fontFamily="@font/montserrat_regular"
+                        android:text="@string/female"
+                        android:textColor="@color/black"
+                        android:textSize="@dimen/Paragraph_txt_size" />
+                </LinearLayout>
+
+                <LinearLayout
+                    android:id="@+id/trans_lyt"
+                    android:layout_width="0dp"
+                    android:layout_height="match_parent"
+                    android:layout_marginTop="@dimen/_5sdp"
+                    android:layout_marginBottom="@dimen/_5sdp"
+                    android:layout_weight="0.33"
+                    android:background="@drawable/gender_bkg"
+                    android:elevation="@dimen/_1sdp"
+                    android:gravity="center"
+                    android:orientation="vertical">
+
+                    <androidx.appcompat.widget.AppCompatImageView
+                        android:id="@+id/trans_img"
+                        android:layout_width="@dimen/_30sdp"
+                        android:layout_height="@dimen/_30sdp"
+                        android:src="@drawable/ic_anyone" />
+
+                    <androidx.appcompat.widget.AppCompatTextView
+                        android:id="@+id/trans_tv"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="@dimen/_5sdp"
+                        android:fontFamily="@font/montserrat_regular"
+                        android:text="@string/anyone"
+                        android:textColor="@color/black"
+                        android:textSize="@dimen/Paragraph_txt_size" />
+                </LinearLayout>
+            </LinearLayout>
+
+            <androidx.appcompat.widget.AppCompatTextView
+                android:id="@+id/tv2"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_below="@+id/radio_group"
+                android:layout_alignParentStart="true"
+                android:layout_marginStart="@dimen/Margin"
+                android:layout_marginTop="@dimen/_15sdp"
+                android:layout_marginEnd="@dimen/Margin"
+                android:fontFamily="@font/montserrat_regular"
+                android:text="@string/age"
+                android:textColor="@color/black"
+                android:textSize="@dimen/Paragraph_txt_size"
+                android:textStyle="bold" />
+
+            <com.rizlee.rangeseekbar.RangeSeekBar
+                android:id="@+id/rangeSeekBar"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="@dimen/Margin"
+                android:layout_marginTop="@dimen/_20sdp"
+                android:layout_marginEnd="@dimen/Margin"
+                app:centerColor="@color/colorPink"
+                app:enableGradient="true"
+                app:roundedCorners="true"
+                app:showThumbsText="below"
+                app:sideColor="#F5F5F5"
+                app:textColor="@android:color/black"
+                app:thumbsDisabled="@drawable/ic_circle_3"
+                app:thumbsNormal="@drawable/ic_circle_3"
+                app:thumbsPressed="@drawable/ic_circle_3"
+                app:thumbsTextMargin="@dimen/_6sdp"
+                app:transitionColor="@color/colorBlue"/>
+            <!--
+             app:active="true"
+                app:additionalTextMargin="6dp"
+            -->
+            <!--<com.crystal.crystalrangeseekbar.widgets.CrystalSeekbar
+                android:id="@+id/rangeSeekbar8"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                app:min_value="100"
+                app:max_value="200"
+                app:steps="5"
+                app:bar_color="@color/grey"
+                app:bar_highlight_color="@color/blue"
+                app:left_thumb_image="@drawable/circle_13"
+                app:right_thumb_image="@drawable/circle_13"
+                app:left_thumb_image_pressed="@drawable/circle_13"
+                app:right_thumb_image_pressed="@drawable/circle_13"
+                app:data_type="_integer"
+                android:layout_marginStart="@dimen/Margin"
+                android:layout_marginTop="@dimen/_20sdp"
+                android:layout_marginEnd="@dimen/Margin"/>-->
+
+            <!--      <com.jaygoo.widget.RangeSeekBar
+                      android:id="@+id/sb_range_3"
+                      android:layout_width="match_parent"
+                      android:layout_height="wrap_content"
+                      android:layout_marginStart="@dimen/Margin"
+                      android:layout_marginTop="@dimen/_20sdp"
+                      android:layout_marginEnd="@dimen/Margin"
+                      app:rsb_indicator_background_color="@color/white"
+                      app:rsb_indicator_margin="5dp"
+                      app:rsb_indicator_show_mode="alwaysShow"
+                      app:rsb_indicator_text_color="@color/black"
+                      app:rsb_min_interval="15"
+                      app:rsb_mode="range"
+
+                      app:rsb_progress_color="@color/blue"
+                      app:rsb_thumb_drawable="@drawable/ic_circle_3"
+                      app:rsb_tick_mark_layout_gravity="bottom"
+                      app:rsb_tick_mark_text_margin="15dp" />-->
+
+            <androidx.appcompat.widget.AppCompatButton
+                android:id="@+id/next_btn"
+                android:layout_width="match_parent"
+                android:layout_height="@dimen/_40sdp"
+                android:layout_marginStart="@dimen/Margin"
+                android:layout_marginTop="@dimen/_50sdp"
+                android:layout_marginEnd="@dimen/Margin"
+                android:layout_marginBottom="@dimen/_40sdp"
+                android:background="@drawable/button_one"
+                android:fontFamily="@font/montserrat_bold"
+                android:text="@string/next"
+                android:textAllCaps="false"
+                android:textColor="@color/white"
+                android:textSize="@dimen/Button_text_size" />
+        </LinearLayout>
+    </androidx.core.widget.NestedScrollView>
+
+    <ProgressBar
+        android:id="@+id/progress_bar"
+        android:layout_width="@dimen/_40sdp"
+        android:layout_height="@dimen/_40sdp"
+        android:layout_centerInParent="true"
+        android:clickable="false"
+        android:indeterminate="true"
+        android:textAlignment="center"
+        android:visibility="gone" />
+</RelativeLayout>
