@@ -2,6 +2,13 @@ package com.ambitious.meetmeeplus.Activity;
 
 import static com.ambitious.meetmeeplus.App.MySharedPref.getData;
 
+import androidx.activity.result.ActivityResultLauncher;
+import androidx.activity.result.contract.ActivityResultContracts;
+import android.net.Uri;
+import java.io.FileOutputStream;
+import java.io.InputStream;
+import java.io.OutputStream;
+
 import androidx.annotation.RequiresApi;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.appcompat.widget.AppCompatButton;
@@ -72,6 +79,24 @@ public class PersonalInformationActivity extends AppCompatActivity implements Vi
     private CountryCodePicker ccp;
     private RelativeLayout rl_Loader;
     private JSONObject object;
+
+    private final ActivityResultLauncher<String> imagePickerLauncher = registerForActivityResult(
+            new ActivityResultContracts.GetContent(),
+            uri -> {
+                if (uri != null) {
+                    File copiedFile = copyUriToCache(uri);
+                    if (copiedFile != null && copiedFile.exists()) {
+                        user_image = copiedFile.getAbsolutePath();
+                        Glide.with(PersonalInformationActivity.this)
+                                .load(copiedFile)
+                                .placeholder(R.drawable.ic_camera_3)
+                                .into(profile_image);
+                    } else {
+                        Toast.makeText(PersonalInformationActivity.this, R.string.file_not_found, Toast.LENGTH_SHORT).show();
+                    }
+                }
+            }
+    );
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -186,11 +211,11 @@ public class PersonalInformationActivity extends AppCompatActivity implements Vi
         } else if (view == date_img) {
             datePicker();
         } else if (view == profile_image) {
-            Intent intent = new Intent(PersonalInformationActivity.this, ImageSelectActivity.class);
-            intent.putExtra(ImageSelectActivity.FLAG_COMPRESS, true);//default is true
-            intent.putExtra(ImageSelectActivity.FLAG_CAMERA, true);//default is true
-            intent.putExtra(ImageSelectActivity.FLAG_GALLERY, true);//default is true
-            startActivityForResult(intent, 200);
+            imagePickerLauncher.launch("image/*");
+            //intent.putExtra(ImageSelectActivity.FLAG_COMPRESS, true);//default is true
+            //intent.putExtra(ImageSelectActivity.FLAG_CAMERA, true);//default is true
+            //intent.putExtra(ImageSelectActivity.FLAG_GALLERY, true);//default is true
+            //startActivityForResult(intent, 200);
         } else if (view == txt_dob) {
             datePicker();
         }
@@ -571,6 +596,27 @@ public class PersonalInformationActivity extends AppCompatActivity implements Vi
                 CustomSnakbar.showErrorSnakabar(PersonalInformationActivity.this, edt_about, getString(R.string.connection_error));
             }
         });
+    }
+
+    private File copyUriToCache(Uri uri) {
+        try {
+            InputStream inputStream = getContentResolver().openInputStream(uri);
+            if (inputStream == null) return null;
+            File tempFile = new File(getCacheDir(), "profile_" + System.currentTimeMillis() + ".jpg");
+            OutputStream outputStream = new FileOutputStream(tempFile);
+            byte[] buffer = new byte[4096];
+            int bytesRead;
+            while ((bytesRead = inputStream.read(buffer)) != -1) {
+                outputStream.write(buffer, 0, bytesRead);
+            }
+            outputStream.flush();
+            outputStream.close();
+            inputStream.close();
+            return tempFile;
+        } catch (Exception e) {
+            e.printStackTrace();
+            return null;
+        }
     }
 
 }

@@ -5,12 +5,12 @@ plugins {
 
 android {
     namespace 'com.ambitious.meetmeeplus'
-    compileSdk 32
+    compileSdk 37
     useLibrary  'org.apache.http.legacy'
     defaultConfig {
         applicationId "com.app.meetmee_pluse"
         minSdk 21
-        targetSdk 32
+        targetSdk 37
         versionCode 1
         versionName "1.0"
 
