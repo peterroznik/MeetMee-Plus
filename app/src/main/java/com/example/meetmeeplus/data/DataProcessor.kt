@@ -10,21 +10,21 @@ class DefaultDataProcessor(private val databaseClient: DatabaseClient) : DataPro
     override fun process(input: Map<String, Any>): Result<Unit> {
         // Input validation
         if (input.isEmpty()) {
-            return Result.failure(InvalidInputError("Input cannot be empty"))
+            return Result.failure(DataProcessingError.InvalidInputError("Input cannot be empty"))
         }
 
         if (!input.containsKey("requiredField")) {
-            return Result.failure(InvalidInputError("Missing required field: requiredField"))
+            return Result.failure(DataProcessingError.InvalidInputError("Missing required field: requiredField"))
         }
 
         // Type validation
         if (input["requiredField"] !is String) {
-            return Result.failure(InvalidInputError("requiredField must be a String"))
+            return Result.failure(DataProcessingError.InvalidInputError("requiredField must be a String"))
         }
 
         // Data processing
         val data = input["requiredField"] as String
-        val processedData = data.toUpperCase()
+        val processedData = data.uppercase()
 
         // Persistence using database client
         return databaseClient.saveData(processedData)
@@ -32,6 +32,6 @@ class DefaultDataProcessor(private val databaseClient: DatabaseClient) : DataPro
 }
 
 sealed class DataProcessingError : Exception() {
-    data class InvalidInputError(val message: String) : DataProcessingError()
-    data class PersistenceError(val cause: Throwable) : DataProcessingError()
+    data class InvalidInputError(override val message: String) : DataProcessingError()
+    data class PersistenceError(override val cause: Throwable) : DataProcessingError()
 }

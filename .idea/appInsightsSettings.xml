@@ -9,10 +9,10 @@
             <InsightsFilterSettings>
               <option name="connection">
                 <ConnectionSetting>
-                  <option name="appId" value="com.app.meetmee_pluse" />
-                  <option name="mobileSdkAppId" value="1:437303439608:android:5b4bdf50116700c67e8b0d" />
-                  <option name="projectId" value="meetmee-pluse" />
-                  <option name="projectNumber" value="437303439608" />
+                  <option name="appId" value="com.ambitious.meetmeeplus" />
+                  <option name="mobileSdkAppId" value="1:992580970762:android:e1bb5b961453f79847b2f3" />
+                  <option name="projectId" value="meetmeeplus" />
+                  <option name="projectNumber" value="992580970762" />
                 </ConnectionSetting>
               </option>
               <option name="signal" value="SIGNAL_UNSPECIFIED" />

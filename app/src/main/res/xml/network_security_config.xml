@@ -2,4 +2,9 @@
 
 <network-security-config>
     <base-config cleartextTrafficPermitted="true" />
+
+    <domain-config cleartextTrafficPermitted="true">
+        <domain includeSubdomains="true">meetmee-plus.firebaseapp.com</domain>
+    </domain-config>
+
 </network-security-config>

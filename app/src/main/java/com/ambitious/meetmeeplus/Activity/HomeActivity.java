@@ -79,6 +79,13 @@ import retrofit2.Call;
 import retrofit2.Callback;
 import retrofit2.Response;
 
+import java.util.HashMap;
+import java.util.Map;
+
+import com.google.firebase.firestore.FirebaseFirestore;
+
+
+
 public class HomeActivity extends AppCompatActivity implements View.OnClickListener, OnMapReadyCallback {
 
     private GoogleMap mMap;
@@ -104,42 +111,90 @@ public class HomeActivity extends AppCompatActivity implements View.OnClickListe
     private boolean isMarkerRotating = false;
 
     @Override
+
     protected void onCreate(Bundle savedInstanceState) {
+
         super.onCreate(savedInstanceState);
+
         setContentView(R.layout.activity_home);
+
+
         if (!getData(this, "distance", "").equalsIgnoreCase("")) {
+
             distance = Integer.parseInt(getData(this, "distance", ""));
+
         }
+
+
         SupportMapFragment mapFragment = (SupportMapFragment) getSupportFragmentManager().findFragmentById(R.id.map);
+
         mapFragment.getMapAsync(this);
+
+
         findId();
+
         txt_km.setText(distance + " km");
+
+
+        // 1. TU metódu iba voláme! (Definíciu odtiaľto úplne vymažte)
+
         getFirebaseToken();
+
+
         user_id = getData(this, "user_id", "");
+
+
         chk_info.setOnCheckedChangeListener(new CompoundButton.OnCheckedChangeListener() {
+
             @Override
+
             public void onCheckedChanged(CompoundButton compoundButton, boolean b) {
+
                 isFirst = true;
+
                 loadMap();
+
             }
+
         });
+
+
+        // 2. Spustíme testovací zápis do Firestore
+
+        createTestMeeting();
+
     }
 
+
+
     private void getFirebaseToken() {
+
         FirebaseMessaging.getInstance().getToken()
+
                 .addOnCompleteListener(new OnCompleteListener<String>() {
+
                     @Override
+
                     public void onComplete(@NonNull Task<String> task) {
+
                         if (!task.isSuccessful()) {
+
                             Log.w("Error", "Fetching FCM registration token failed", task.getException());
+
                             return;
+
                         }
-                        // Get new FCM registration token
+
                         firebaseToken = task.getResult();
+
                         Log.e("Token", "" + firebaseToken);
+
                     }
+
                 });
+
     }
+
 
     @Override
     protected void onResume() {
@@ -889,4 +944,47 @@ public class HomeActivity extends AppCompatActivity implements View.OnClickListe
 
         return brng;
     }
+
+    private void createTestMeeting() {
+
+        // Inicializácia Firestore
+
+        FirebaseFirestore db = FirebaseFirestore.getInstance();
+
+
+        // Príprava testovacích dát (pár kľúč-hodnota)
+
+        Map<String, Object> meeting = new HashMap<>();
+
+        meeting.put("title", "Prvé automatické stretnutie");
+
+        meeting.put("location", "Bratislava, Slovensko");
+
+        meeting.put("participants_count", 1);
+
+
+        // Zápis do kolekcie "public_data"
+
+        // Firestore automaticky vytvorí túto kolekciu, ak ešte neexistuje!
+
+        db.collection("public_data")
+
+                .add(meeting)
+
+                .addOnSuccessListener(documentReference -> {
+
+                    android.util.Log.d("FirestoreSuccess", "Úspech! Kolekcia bola vytvorená. ID dokumentu: " + documentReference.getId());
+
+                })
+
+                .addOnFailureListener(e -> {
+
+                    android.util.Log.e("FirestoreError", "Chyba pri automatickom zápise", e);
+
+                });
+
+    }
+
+
+
 }

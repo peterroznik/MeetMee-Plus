@@ -8,7 +8,7 @@ class DefaultDatabaseClient : DatabaseClient {
     override fun saveData(data: String): Result<Unit> {
         // Simulated database persistence
         if (data.length > 1000) {
-            return Result.failure(PersistenceError("Data size exceeds limit"))
+            return Result.failure(PersistenceError.DatabaseError("Data size exceeds limit"))
         }
 
         // In a real implementation, this would interact with the actual database
@@ -18,6 +18,6 @@ class DefaultDatabaseClient : DatabaseClient {
 }
 
 sealed class PersistenceError : Exception() {
-    data class DatabaseError(val message: String) : PersistenceError()
-    data class NetworkError(val cause: Throwable) : PersistenceError()
+    data class DatabaseError(override val message: String) : PersistenceError()
+    data class NetworkError(override val cause: Throwable) : PersistenceError()
 }

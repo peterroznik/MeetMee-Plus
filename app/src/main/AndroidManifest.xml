@@ -10,6 +10,9 @@
     <uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE" />
     <uses-permission android:name="android.permission.CALL_PHONE" />
 
+    <uses-permission android:name="android.permission.INTERNET" />
+
+
     <application
         android:allowBackup="true"
         android:hardwareAccelerated="true"
@@ -106,6 +109,7 @@
         <activity
             android:name="com.ambitious.meetmeeplus.Activity.ConfirmActivity"
             android:exported="false" />
+
         <activity
             android:name="com.ambitious.meetmeeplus.Activity.SplashActivity"
             android:exported="true">
@@ -114,9 +118,14 @@
 
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
-        </activity>
 
-        <service
+
+
+
+    </activity>
+
+
+    <service
             android:name="com.ambitious.meetmeeplus.Service.MyFirebaseMessagingService"
             android:exported="false">
             <intent-filter>
@@ -124,5 +133,6 @@
             </intent-filter>
         </service>
     </application>
+
 
 </manifest>
