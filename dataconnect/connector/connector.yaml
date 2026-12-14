@@ -1,0 +1,15 @@
+connectorId: "default-connector"
+
+authMode: "PUBLIC"
+
+generate:
+
+  javascriptSdk:
+
+    # Set the path to point directly inside your web app folder
+
+    outputDir: "../../web/src/generated"
+
+    package: "@meetmee/sdk"
+
+    packageJsonDir: "../../web"

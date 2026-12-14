@@ -1,0 +1,39 @@
+type User @table {
+  displayName: String!
+  email: String!
+  bio: String
+  profileImageUrl: String
+  latitude: Float
+  longitude: Float
+}
+
+type Happening @table {
+  title: String!
+  startTime: Timestamp!
+  endTime: Timestamp!
+  latitude: Float!
+  longitude: Float!
+  creator: User!
+  description: String
+  maxAttendees: Int
+}
+
+type Attendee @table {
+  user: User!
+  happening: Happening!
+  status: String!
+}
+
+type Message @table {
+  content: String!
+  timestamp: Timestamp!
+  sender: User!
+  happening: Happening!
+}
+
+type LocationUpdate @table {
+  user: User!
+  latitude: Float!
+  longitude: Float!
+  lastUpdated: Timestamp!
+}

@@ -1,0 +1,44 @@
+# Corrected queries and mutations for MeetMee Plus Data Connect
+
+query GetUsers @auth(level: PUBLIC) {
+  users {
+    id
+    displayName
+    email
+    bio
+    profileImageUrl
+    latitude
+    longitude
+  }
+}
+
+query ListHappenings @auth(level: PUBLIC) {
+  happenings {
+    id
+    title
+    startTime
+    endTime
+    latitude
+    longitude
+    description
+    maxAttendees
+  }
+}
+
+mutation CreateUser(
+  $displayName: String!,
+  $email: String!,
+  $bio: String,
+  $profileImageUrl: String,
+  $latitude: Float,
+  $longitude: Float
+) @auth(level: PUBLIC) {
+  user_insert(data: {
+    displayName: $displayName,
+    email: $email,
+    bio: $bio,
+    profileImageUrl: $profileImageUrl,
+    latitude: $latitude,
+    longitude: $longitude
+  })
+}

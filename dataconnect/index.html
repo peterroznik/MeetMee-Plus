@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="sk">
+<head>
+    <meta charset="UTF-8">
+    <title>Admin Panel - MeetMee-Plus Data Connect</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-gray-100 p-6">
+    <!-- Prihlasovacia sekcia -->
+    <div id="loginSection" class="max-w-md mx-auto my-20 bg-white p-6 rounded shadow text-center">
+        <h2 class="text-2xl font-bold mb-4">Admin Prihlásenie</h2>
+        <p class="text-sm text-gray-600 mb-4">Pre okamžitý prístup počas testovania kliknite na tlačidlo nižšie:</p>
+        <button id="loginBtn" class="w-full bg-blue-500 text-white p-3 rounded font-bold hover:bg-blue-600">Vstúpiť do Admin Panelu</button>
+    </div>
+
+    <!-- Admin sekcia (Zobrazí sa po prihlásení) -->
+    <div id="adminSection" class="hidden max-w-5xl mx-auto bg-white p-6 rounded shadow">
+        <div class="flex justify-between items-center mb-6">
+            <h1 class="text-3xl font-bold">MeetMee-Plus Admin</h1>
+            <button id="logoutBtn" class="bg-red-500 text-white px-4 py-2 rounded hover:bg-red-600">Odhlásiť sa</button>
+        </div>
+        
+        <div class="mb-4">
+            <input id="search" type="text" placeholder="Hľadať používateľa podľa mena..." class="w-full p-2 border rounded">
+        </div>
+
+        <table class="w-full border-collapse border text-left">
+            <thead>
+                <tr class="bg-gray-200">
+                    <th class="border p-2">ID Dokumentu</th>
+                    <th class="border p-2">Meno / Username</th>
+                    <th class="border p-2">Email / Mobil</th>
+                    <th class="border p-2">Status</th>
+                    <th class="border p-2">Akcie</th>
+                </tr>
+            </thead>
+            <tbody id="userTable"></tbody>
+        </table>
+    </div>
+
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-app.js";
+        import { getFirestore, collection, onSnapshot, doc, updateDoc, deleteDoc } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js";
+
+        const firebaseConfig = {
+            apiKey: "AIzaSyDIQ-t5eoCOtqCvJ7C0QcupNGil79Y3IJo",
+            authDomain: "meetmee-plus.firebaseapp.com",
+            projectId: "meetmee-plus",
+            storageBucket: "meetmee-plus.firebasestorage.app",
+            messagingSenderId: "992580970762",
+            appId: "1:992580970762:web:7c704025e39f9d5147b2f3",
+            measurementId: "G-5PLSGQDKLR"
+        };
+
+        const app = initializeApp(firebaseConfig);
+        const db = getFirestore(app);
+
+        function showAdminPanel() {
+            document.getElementById('loginSection').classList.add('hidden');
+            document.getElementById('adminSection').classList.remove('hidden');
+            loadUsers();
+        }
+
+        function showLoginPanel() {
+            document.getElementById('loginSection').classList.remove('hidden');
+            document.getElementById('adminSection').classList.add('hidden');
+        }
+
+        // Automatické prihlásenie pre pohodlné testovanie
+        if (localStorage.getItem("admin_logged") === "true") {
+            showAdminPanel();
+        } else {
+            showLoginPanel();
+        }
+
+        document.getElementById('loginBtn').onclick = () => {
+            localStorage.setItem("admin_logged", "true");
+            showAdminPanel();
+        };
+
+        document.getElementById('logoutBtn').onclick = () => {
+            localStorage.removeItem("admin_logged");
+            showLoginPanel();
+        };
+
+        // Načítanie všetkých používateľov z kolekcie "users" v reálnom čase
+        function loadUsers() {
+            onSnapshot(collection(db, "users"), snap => {
+                const searchVal = document.getElementById('search').value.toLowerCase();
+                const table = document.getElementById('userTable');
+                table.innerHTML = "";
+                
+                snap.forEach(documentSnapshot => {
+                    const data = documentSnapshot.data();
+                    const id = documentSnapshot.id;
+                    const name = data.name || data.username || "Používateľ bez mena";
+                    const contact = data.email || data.mobile || "-";
+                    const isBlocked = data.isBlocked || false;
+                    
+                    if (name.toLowerCase().includes(searchVal) || contact.toLowerCase().includes(searchVal)) {
+                        table.innerHTML += `
+                            <tr class="border-b hover:bg-gray-50">
+                                <td class="p-2 border text-sm text-gray-500">${id}</td>
+                                <td class="p-2 border font-semibold">${name}</td>
+                                <td class="p-2 border text-sm">${contact}</td>
+                                <td class="p-2 border">${isBlocked ? '<span class="text-red-600 font-bold">Zablokovaný</span>' : '<span class="text-green-600 font-bold">Aktívny</span>'}</td>
+                                <td class="p-2 border flex gap-2">
+                                    <button onclick="toggleBlock('${id}', ${isBlocked})" class="bg-yellow-500 text-white px-3 py-1 rounded text-sm hover:bg-yellow-600">Blokovať/Odblokovať</button>
+                                    <button onclick="deleteUser('${id}')" class="bg-red-500 text-white px-3 py-1 rounded text-sm hover:bg-red-600">Zmazať</button>
+                                    <button onclick="navigator.clipboard.writeText('${data.email || ''}'); alert('Email skopírovaný: ${data.email || ''}');" class="bg-blue-500 text-white px-3 py-1 rounded text-sm hover:bg-blue-600">Kopírovať email</button>
+                                </td>
+                            </tr>`;
+                    }
+                });
+            });
+        }
+
+        document.getElementById('search').oninput = loadUsers;
+
+        window.toggleBlock = async (id, isBlocked) => {
+            await updateDoc(doc(db, "users", id), { isBlocked: !isBlocked });
+        };
+        window.deleteUser = async (id) => {
+            if(confirm("Naozaj vymazať tohto používateľa z databázy?")) {
+                await deleteDoc(doc(db, "users", id));
+            }
+        };
+    </script>
+</body>
+</html>
