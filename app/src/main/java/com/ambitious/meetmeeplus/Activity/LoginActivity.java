@@ -50,12 +50,16 @@ public class LoginActivity extends AppCompatActivity implements View.OnClickList
     private Switch switchBt;
     private LinearLayout lay_email, lay_mobile;
 
+
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+
+        // --- ČISTÝ JEDNORAZOVÝ KÓD (Bez duplicít) ---
         setContentView(R.layout.activity_login);
         findId();
         getFirebaseToken();
+
         lng = "en";
         phone_code = ccp.getSelectedCountryCode();
         ccp.registerPhoneNumberTextView(edt_mobile);
@@ -82,8 +86,8 @@ public class LoginActivity extends AppCompatActivity implements View.OnClickList
                 }
             }
         });
-
     }
+
 
     private void getFirebaseToken() {
         FirebaseMessaging.getInstance().getToken()
@@ -156,6 +160,9 @@ public class LoginActivity extends AppCompatActivity implements View.OnClickList
         } else {
             if (!switchBt.isChecked()) {
                 saveData(LoginActivity.this, "mobile", username);
+                //String userId = object.optString("user_id", ""); // ten tu nebol , pridal som ho
+                //saveData(LoginActivity.this, "user_id", userId); // <--- TENTO RIADOK TU CHÝBA!
+
                 username = phone_code + "-" + username;
             }
             loginCall(edt_mobile);
@@ -164,44 +171,28 @@ public class LoginActivity extends AppCompatActivity implements View.OnClickList
 
     private void loginCall(final View v) {
         rl_Loader.setVisibility(View.VISIBLE);
-        Call<ResponseBody> call = AppConfig.loadInterface().login(username, password, firebaseToken, lng);
-        call.enqueue(new Callback<ResponseBody>() {
+        com.ambitious.meetmeeplus.App.FirestoreHelper.loginUser(username, password, firebaseToken, new com.ambitious.meetmeeplus.App.FirestoreHelper.FirestoreCallback<JSONObject>() {
             @Override
-            public void onResponse(Call<ResponseBody> call, Response<ResponseBody> response) {
+            public void onSuccess(JSONObject object) {
                 rl_Loader.setVisibility(View.GONE);
                 try {
-                    if (response.isSuccessful()) {
-                        String responseData = response.body().string();
-                        JSONObject object = new JSONObject(responseData);
-                      //  System.out.println("Login" + object);
-                        if (object.getString("status").equals("1")) {
-                            object = object.getJSONObject("result");
-                            Log.e("Login", "---->Success");
-                            saveData(getApplicationContext(), "ldata", object + "");
-                            saveData(getApplicationContext(), "user_id", object.getString("user_id"));
-                            Intent intent = new Intent(getApplicationContext(), HomeActivity.class);
-                            intent.addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP);
-                            intent.addFlags(Intent.FLAG_ACTIVITY_CLEAR_TASK);
-                            startActivity(intent);
-                            finish();
-                        } else {
-                            CustomSnakbar.showErrorSnakabar(LoginActivity.this, v, object.getString("result"));
-                        }
-
-                    } else {
-                        CustomSnakbar.showSnakabar(LoginActivity.this, v, getString(R.string.str_fail));
-                    }
-
-                } catch (IOException | JSONException e) {
+                    Log.e("Login", "---->Success Firestore");
+                    saveData(getApplicationContext(), "ldata", object.toString());
+                    saveData(getApplicationContext(), "user_id", object.getString("user_id"));
+                    Intent intent = new Intent(getApplicationContext(), HomeActivity.class);
+                    intent.addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP);
+                    intent.addFlags(Intent.FLAG_ACTIVITY_CLEAR_TASK);
+                    startActivity(intent);
+                    finish();
+                } catch (JSONException e) {
                     e.printStackTrace();
                 }
             }
 
             @Override
-            public void onFailure(Call<ResponseBody> call, Throwable t) {
-                t.printStackTrace();
+            public void onFailure(String errorMessage) {
                 rl_Loader.setVisibility(View.GONE);
-                CustomSnakbar.showSnakabar(LoginActivity.this, v, getString(R.string.connection_error));
+                CustomSnakbar.showErrorSnakabar(LoginActivity.this, v, errorMessage);
             }
         });
     }

@@ -12,18 +12,19 @@ import androidx.recyclerview.widget.RecyclerView;
 
 import com.ambitious.meetmeeplus.Activity.QuestionsListActivity;
 import com.ambitious.meetmeeplus.R;
-import com.ambitious.meetmeeplus.Result.SubCategoryResult;
 
 import java.util.List;
-
 
 public class SubCategoryListAdapter extends RecyclerView.Adapter<SubCategoryListAdapter.MyViewHolder> {
 
     private Activity context;
-    private List<SubCategoryResult> result;
+    private String categoryId; // Pridané pre prenos kategórie
+    private List<String> result; // Prerobené na čistý List<String>
 
-    public SubCategoryListAdapter(Activity context, List<SubCategoryResult> result) {
+    // Upravený konštruktor
+    public SubCategoryListAdapter(Activity context, String categoryId, List<String> result) {
         this.context = context;
+        this.categoryId = categoryId;
         this.result = result;
     }
 
@@ -36,9 +37,9 @@ public class SubCategoryListAdapter extends RecyclerView.Adapter<SubCategoryList
 
     @Override
     public void onBindViewHolder(@NonNull final MyViewHolder myViewHolder, final int i) {
-        myViewHolder.txt_name.setText(result.get(i).getSubCategoryName());
+        // Nastavíme priamo text z Firestore
+        myViewHolder.txt_name.setText(result.get(i));
     }
-
 
     @Override
     public int getItemCount() {
@@ -51,20 +52,18 @@ public class SubCategoryListAdapter extends RecyclerView.Adapter<SubCategoryList
 
         public MyViewHolder(@NonNull View itemView) {
             super(itemView);
-
             txt_name = itemView.findViewById(R.id.txt_name);
 
             itemView.setOnClickListener(new View.OnClickListener() {
                 @Override
                 public void onClick(View v) {
                     Intent intent = new Intent(context, QuestionsListActivity.class);
-                    intent.putExtra("category_id", result.get(getAdapterPosition()).getCategoryId());
-                    intent.putExtra("sub_category_id", result.get(getAdapterPosition()).getSubCategoryId());
+                    // Odovzdáme ID kategórie a názov podkategórie
+                    intent.putExtra("category_id", categoryId);
+                    intent.putExtra("sub_category_id", result.get(getAdapterPosition()));
                     context.startActivity(intent);
                 }
             });
-
         }
     }
-
 }

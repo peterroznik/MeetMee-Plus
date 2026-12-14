@@ -83,37 +83,18 @@ public class ContactusActivity extends AppCompatActivity implements View.OnClick
 
     private void contactUsCall(final View v) {
         rl_Loader.setVisibility(View.VISIBLE);
-        Call<ResponseBody> call = AppConfig.loadInterface().contact_us(user_id, tittle, message);
-        call.enqueue(new Callback<ResponseBody>() {
+        com.ambitious.meetmeeplus.App.FirestoreHelper.contactUs(user_id, tittle, message, new com.ambitious.meetmeeplus.App.FirestoreHelper.FirestoreCallback<Void>() {
             @Override
-            public void onResponse(Call<ResponseBody> call, Response<ResponseBody> response) {
+            public void onSuccess(Void result) {
                 rl_Loader.setVisibility(View.GONE);
-                try {
-                    if (response.isSuccessful()) {
-                        String responseData = response.body().string();
-                        JSONObject object = new JSONObject(responseData);
-                     //   System.out.println("Login" + object);
-                        if (object.getString("status").equals("1")) {
-                            Log.e("Contact Us", "---->Success");
-                            Toast.makeText(ContactusActivity.this, getResources().getString(R.string.str_sucess), Toast.LENGTH_SHORT).show();
-                            finish();
-                        } else {
-                            CustomSnakbar.showSnakabar(ContactusActivity.this, v, "" + object.getString("result"));
-                        }
-                    } else {
-                        CustomSnakbar.showSnakabar(ContactusActivity.this, v, getString(R.string.str_fail));
-                    }
-
-                } catch (IOException | JSONException e) {
-                    e.printStackTrace();
-                }
+                Toast.makeText(ContactusActivity.this, getResources().getString(R.string.str_sucess), Toast.LENGTH_SHORT).show();
+                finish();
             }
 
             @Override
-            public void onFailure(Call<ResponseBody> call, Throwable t) {
-                t.printStackTrace();
+            public void onFailure(String errorMessage) {
                 rl_Loader.setVisibility(View.GONE);
-                CustomSnakbar.showSnakabar(ContactusActivity.this, v, getString(R.string.connection_error));
+                CustomSnakbar.showErrorSnakabar(ContactusActivity.this, v, errorMessage);
             }
         });
     }

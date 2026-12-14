@@ -25,12 +25,30 @@ public class SplashActivity extends AppCompatActivity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+
+            // --- DEFINITÍVNA OPRAVA REŠTARTU NA SPLASH OBRAZOVKE ---
+
+            if (!isTaskRoot()) {
+
+                finish(); // Ak už aplikácia beží na pozadí, okamžite zatvoríme logo
+
+                return;   // A nepokračujeme ďalej
+
+            }
+
+
+            // ... tvoj pôvodný kód pre zobrazenie splash loga ...
+
+        com.google.firebase.firestore.FirebaseFirestore.setLoggingEnabled(true);
         this.getWindow().setFlags(WindowManager.LayoutParams.FLAG_FULLSCREEN, WindowManager.LayoutParams.FLAG_FULLSCREEN);
         setContentView(R.layout.activity_splash);
         image = findViewById(R.id.image);
         Animation animation = AnimationUtils.loadAnimation(SplashActivity.this, R.anim.rotate_move_down);
         image.startAnimation(animation);
         askPermission();
+
+
+
     }
     private void askPermission() {
         ActivityCompat.requestPermissions(SplashActivity.this, permissions, 1);
@@ -49,7 +67,8 @@ public class SplashActivity extends AppCompatActivity {
                     @Override
                     public void run() {
                         String ldata = getData(SplashActivity.this, "ldata", null);
-                        if (ldata != null) {
+                        String userId = getData(SplashActivity.this, "user_id", null);
+                        if (ldata != null && userId != null && !userId.isEmpty()) {
                             startActivity(new Intent(SplashActivity.this, HomeActivity.class));
                             finish();
                         } else {
@@ -57,9 +76,11 @@ public class SplashActivity extends AppCompatActivity {
                             finish();
                         }
                     }
-                }, 2000);
+                //}, 2000);
+                }, 0);
             }
-        }, 2000);
+        //}, 2000);
+        }, 0);
     }
 
     @Override

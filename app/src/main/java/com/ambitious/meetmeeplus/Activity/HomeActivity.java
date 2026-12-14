@@ -101,8 +101,14 @@ public class HomeActivity extends AppCompatActivity implements View.OnClickListe
     private RelativeLayout rl_Loader;
     private float zoomSize = 16.75f;
     private String user_id, user_image, firebaseToken;
+
+    private String user_name = "Ja";
+    private String user_age = "";
+
     private List<UsersResult> list;
     private Marker myMarker;
+
+    private Marker currentlyOpenMarker = null;
     private CheckBox chk_info;
     private ImageView img_gps;
     private String old_img = "";
@@ -141,7 +147,9 @@ public class HomeActivity extends AppCompatActivity implements View.OnClickListe
         getFirebaseToken();
 
 
-        user_id = getData(this, "user_id", "");
+        //user_id = getData(this, "user_id", "");
+
+        user_id = "1797203513177"; // <--- Zápis natvrdo
 
 
         chk_info.setOnCheckedChangeListener(new CompoundButton.OnCheckedChangeListener() {
@@ -161,7 +169,7 @@ public class HomeActivity extends AppCompatActivity implements View.OnClickListe
 
         // 2. Spustíme testovací zápis do Firestore
 
-        createTestMeeting();
+        //createTestMeeting();
 
     }
 
@@ -197,63 +205,105 @@ public class HomeActivity extends AppCompatActivity implements View.OnClickListe
 
 
     @Override
-    protected void onResume() {
-        super.onResume();
-        GPSTracker track = new GPSTracker(this);
-        if (track.canGetLocation()) {
-            latitude = track.getLatitude();
-            longitude = track.getLongitude();
-            Log.e("latitude", "--->" + latitude);
-            Log.e("longitude", "--->" + longitude);
 
-            Log.e("latitude", "--->" + String.format("%.5f", latitude));
-            Log.e("longitude", "--->" + String.format("%.5f", longitude));
+    protected void onResume() {
+
+        super.onResume();
+
+        GPSTracker track = new GPSTracker(this);
+
+        if (track.canGetLocation()) {
+
+            latitude = track.getLatitude();
+
+            longitude = track.getLongitude();
+
+
+
             getProfileCall(txt_km);
+
+            updateProfileInFirestore(); // Uloží polohu do Firestore hneď po zapnutí
+
         } else {
+
             track.showSettingsAlert();
+
         }
+
     }
+
 
     private void locationUpdate() {
+
         handler = new Handler();
+
         handler.postDelayed(new Runnable() {
+
             public void run() {
+
                 handler.postDelayed(this, 3000);
+
                 try {
+
                     GPSTracker track = new GPSTracker(HomeActivity.this);
+
                     if (track.canGetLocation()) {
+
                         new_latitude = track.getLatitude();
+
                         new_longitude = track.getLongitude();
 
-                        Log.e("New-->", new_latitude + " " + new_longitude);
 
                         Location startPoint = new Location("locationA");
+
                         startPoint.setLatitude(latitude);
+
                         startPoint.setLongitude(longitude);
 
-                        Location endPoint = new Location("locationA");
+
+                        Location endPoint = new Location("locationB");
+
                         endPoint.setLatitude(new_latitude);
+
                         endPoint.setLongitude(new_longitude);
+
                         double distance = startPoint.distanceTo(endPoint);
 
-                        Log.e("distance", "---->" + distance);
+
                         if (distance > 100) {
+
                             if (myMarker != null) {
-                                //float bearing = (float) bearingBetweenLocations(new LatLng(latitude, longitude), new LatLng(new_latitude, new_longitude));
-                                //rotateMarker(myMarker, bearing);
+
                                 moveVechile(myMarker, track.getLocation());
+
                                 CameraUpdate location = CameraUpdateFactory.newLatLngZoom(new LatLng(new_latitude, new_longitude), 17);
+
                                 mMap.animateCamera(location);
-                                updateProfileCall(img_list);
+
+
+
+                                // Voláme uloženie do Firestore
+
+                                updateProfileInFirestore();
+
                             }
+
                         }
+
                     }
+
                 } catch (Exception e) {
+
                     e.printStackTrace();
+
                 }
+
             }
+
         }, 3000);
+
     }
+
 
     private void findId() {
         img_show = findViewById(R.id.img_show);
@@ -321,10 +371,16 @@ public class HomeActivity extends AppCompatActivity implements View.OnClickListe
             startActivity(new Intent(getApplicationContext(), SettingActivity.class));
         } else if (view == chat_lyt) {
             startActivity(new Intent(getApplicationContext(), HistoryActivity.class));
+            // Ak stlačíš stredové tlačidlo (v XML ako chat_lyt), otvoríme Záujmy!
+            //startActivity(new Intent(getApplicationContext(), ShowStatusActivity.class));
+
         } else if (view == paln_lyt) {
             startActivity(new Intent(getApplicationContext(), SubscriptionActivity.class));
         } else if (view == status_lyt) {
             startActivity(new Intent(getApplicationContext(), ShowStatusActivity.class));
+            // Ak stlačíš ľavé tlačidlo (v XML ako status_lyt), otvoríme Čet!
+            //startActivity(new Intent(getApplicationContext(), HistoryActivity.class));
+
         } else if (view == profile_lyt) {
             startActivity(new Intent(getApplicationContext(), MyProfileActivity.class));
         } else if (view == img_list) {
@@ -387,6 +443,63 @@ public class HomeActivity extends AppCompatActivity implements View.OnClickListe
     @Override
     public void onMapReady(@NonNull GoogleMap googleMap) {
         mMap = googleMap;
+
+        // 1. Správne otváranie a zatváranie po kliknutí na obrázok
+
+        mMap.setOnMarkerClickListener(new GoogleMap.OnMarkerClickListener() {
+
+            @Override
+
+            public boolean onMarkerClick(@NonNull Marker marker) {
+
+                if (currentlyOpenMarker != null && currentlyOpenMarker.getId().equals(marker.getId())) {
+
+                    // Ak klikneš na rovnaký obrázok, okno sa zatvorí
+
+                    marker.hideInfoWindow();
+
+                    currentlyOpenMarker = null;
+
+                } else {
+
+                    // Ak klikneš na iný obrázok, otvorí sa nové okno
+
+                    marker.showInfoWindow();
+
+                    currentlyOpenMarker = marker;
+
+                }
+
+                return true; // Spotrebuje kliknutie
+
+            }
+
+        });
+
+
+// 2. Resetovanie premennej, ak klikneš na prázdnu mapu (vtedy mapa okno skryje sama)
+
+        mMap.setOnMapClickListener(new GoogleMap.OnMapClickListener() {
+
+            @Override
+
+            public void onMapClick(@NonNull LatLng latLng) {
+
+                currentlyOpenMarker = null;
+
+            }
+
+        });
+
+
+
+        // 1. Povieme mape, aby používala tvoje vlastné okienko s informáciami
+        mMap.setInfoWindowAdapter(new MyInfoWindowAdapter());
+
+        // 2. Vypneme tie dve otravné Google navigačné tlačidlá v pravom dolnom rohu
+
+        mMap.getUiSettings().setMapToolbarEnabled(false);
+
         mMap.setMapType(GoogleMap.MAP_TYPE_NORMAL);
         mMap.getUiSettings().setZoomControlsEnabled(true);
         mMap.getUiSettings().setZoomGesturesEnabled(true);
@@ -396,14 +509,7 @@ public class HomeActivity extends AppCompatActivity implements View.OnClickListe
         if (track.canGetLocation()) {
             latitude = track.getLatitude();
             longitude = track.getLongitude();
-            getMatchedUserCall(img_list);
-            BitmapDrawable bitmapdraw = (BitmapDrawable) getResources().getDrawable(R.drawable.pin_marker);
-            Bitmap b = bitmapdraw.getBitmap();
-            Bitmap smallMarker = Bitmap.createScaledBitmap(b, 80, 120, false);
-
-            myMarker = mMap.addMarker(new MarkerOptions()
-                    .position(new LatLng(latitude, longitude))
-                    .icon(BitmapDescriptorFactory.fromBitmap(smallMarker)));
+            //getMatchedUserCall(img_list);
 
             CameraUpdate location = CameraUpdateFactory.newLatLngZoom(new LatLng(latitude, longitude), zoomSize);
             mMap.animateCamera(location);
@@ -419,7 +525,7 @@ public class HomeActivity extends AppCompatActivity implements View.OnClickListe
             public void onInfoWindowClick(Marker marker) {
                 if (marker.getSnippet() != null) {
                     try {
-                        startActivity(new Intent(HomeActivity.this, MatchProfileActivity.class).putExtra("parent_id", "" + new JSONObject(marker.getSnippet()).getString("user_id")));
+                        startActivity(new Intent(HomeActivity.this, MatchProfileActivity.class).putExtra("parent_id", "" + new JSONObject(marker.getSnippet()).getString("1797203513177")));
                     } catch (JSONException e) {
                         e.printStackTrace();
                     }
@@ -429,69 +535,150 @@ public class HomeActivity extends AppCompatActivity implements View.OnClickListe
     }
 
     private void getUsersCall(final View v) {
-        Call<ResponseBody> call = AppConfig.loadInterface().get_users(user_id, "" + String.format("%.5f", latitude), "" + String.format("%.5f", longitude), "" + distance);
-        call.enqueue(new Callback<ResponseBody>() {
+
+        rl_Loader.setVisibility(View.VISIBLE);
+
+        com.ambitious.meetmeeplus.App.FirestoreHelper.getUsersList(user_id, new com.ambitious.meetmeeplus.App.FirestoreHelper.FirestoreCallback<List<UsersResult>>() {
+
             @Override
-            public void onResponse(Call<ResponseBody> call, Response<ResponseBody> response) {
+
+            public void onSuccess(List<UsersResult> resultList) {
+
                 rl_Loader.setVisibility(View.GONE);
-                try {
-                    if (response.isSuccessful()) {
-                        String responseData = response.body().string();
-                        JSONObject object = new JSONObject(responseData);
-                        // System.out.println("Login" + object);
-                        if (object.getString("status").equals("1")) {
-                            Gson gson = new Gson();
-                            UsersResponse usersResponse = gson.fromJson(responseData, UsersResponse.class);
-                            list = usersResponse.getResult();
-//                            Log.e("Get Users", "---->Success");
-                            JSONArray result = object.getJSONArray("result");
-                            Log.e("list", "--->" + list.size());
+
+                list = resultList;
+
+                if (mMap != null) {
+
+                    mMap.clear(); // Vyčistíme staré markery
 
 
-                            for (int i = 0; i < list.size(); i++) {
-                                if (list.get(i).getLat() != null && list.get(i).getLng() != null) {
-                                    try {
-                                        double lat = Double.parseDouble(list.get(i).getLat());
-                                        double lng = Double.parseDouble(list.get(i).getLng());
-                                        addCustomMarker(lat, lng, list.get(i).getUserImage(), list.get(i).getName(), "" + list.get(i).getDistance() + " km", "" + result.getJSONObject(i));
+                    // --- 1. TU PRIDÁME TVOJ VLASTNÝ MARKER NASPÄŤ ---
 
-                                    } catch (Exception e) {
-                                        e.printStackTrace();
-                                    }
-                                }
-                            }
-                            if (chk_info.isChecked()) {
-                                mMap.setInfoWindowAdapter(new MyInfoWindowAdapter());
-                            } else {
-                                mMap.setInfoWindowAdapter(null);
-                            }
+                    if (latitude != null && longitude != null) {
 
-                        } else {
-                            CustomSnakbar.showErrorSnakabar(HomeActivity.this, v, object.getString("result"));
+                        try {
+
+                            // Vytvoríme JSON s tvojimi údajmi pre tvoje vlastné Info Window okno
+
+                            final JSONObject myData = new JSONObject();
+
+                            myData.put("name", user_name); // <--- Použije skutočné meno
+
+                            myData.put("age", user_age);   // <--- Použije skutočný vek
+
+                            myData.put("distance", String.format("GPS: %.4f, %.4f", latitude, longitude));
+
+                            myData.put("user_image", user_image != null ? user_image : "");
+
+
+
+                            // Načítame tvoju fotku a prerobíme ju na kruhový marker
+
+                             Glide.with(HomeActivity.this)
+
+                                    .asBitmap()
+
+                                    .load(user_image != null && !user_image.isEmpty() ? user_image : R.drawable.logo_1)
+
+                                    .into(new CustomTarget<Bitmap>() {
+
+                                        @Override
+
+                                        public void onResourceReady(@NonNull Bitmap resource, @Nullable Transition<? super Bitmap> transition) {
+
+                                            Bitmap circularMarker = getCircularBitmap(resource);
+
+
+
+                                            myMarker = mMap.addMarker(new MarkerOptions()
+
+                                                    .position(new LatLng(latitude, longitude))
+
+                                                    .snippet(myData.toString()) // Týmto priradíme tvoje údaje k kliknutiu!
+
+                                                    .title("Ja")
+
+                                                    .icon(BitmapDescriptorFactory.fromBitmap(circularMarker)));
+
+                                        }
+
+
+                                        @Override
+
+                                        public void onLoadCleared(@Nullable Drawable placeholder) {}
+
+                                    });
+
+                        } catch (Exception e) {
+
+                            e.printStackTrace();
+
                         }
 
-                        if (isFirst) {
-                            isFirst = false;
-                            loadMap();
-                        }
-
-                    } else {
-                        CustomSnakbar.showSnakabar(HomeActivity.this, v, getString(R.string.str_fail));
                     }
 
-                } catch (IOException | JSONException e) {
-                    e.printStackTrace();
+
+
+                    // --- 2. VYKRESLENIE OSTATNÝCH POUŽÍVATEĽOV ---
+
+                    if (list != null) {
+
+                        for (int i = 0; i < list.size(); i++) {
+
+                            String uLat = list.get(i).getLat();
+
+                            String uLng = list.get(i).getLng();
+
+                            if (uLat != null && uLng != null && !uLat.isEmpty() && !uLng.isEmpty()) {
+
+                                try {
+
+                                    double lat = Double.parseDouble(uLat);
+
+                                    double lng = Double.parseDouble(uLng);
+
+                                    addCustomMarker(lat, lng, list.get(i).getUserImage(), list.get(i).getName(), "" + list.get(i).getDistance(), new Gson().toJson(list.get(i)));
+
+                                } catch (Exception e) {
+
+                                    e.printStackTrace();
+
+                                }
+
+                            }
+
+                        }
+
+                    }
+
                 }
+
+                if (isFirst) {
+
+                    isFirst = false;
+
+                    loadMap();
+
+                }
+
             }
 
+
             @Override
-            public void onFailure(Call<ResponseBody> call, Throwable t) {
-                t.printStackTrace();
+
+            public void onFailure(String errorMessage) {
+
                 rl_Loader.setVisibility(View.GONE);
-                CustomSnakbar.showSnakabar(HomeActivity.this, v, getString(R.string.connection_error));
+
+                Log.e("HomeActivity", "Failed to fetch users from Firestore: " + errorMessage);
+
             }
+
         });
+
     }
+
 
     private Marker addCustomMarker(double latitude, double longitude, String image, String name, String distance, String data) {
         LatLng latLng = new LatLng(latitude, longitude);
@@ -539,6 +726,9 @@ public class HomeActivity extends AppCompatActivity implements View.OnClickListe
                 e.printStackTrace();
             }
 
+
+
+
             markerLayout.measure(View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED), View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED));
             markerLayout.layout(0, 0, markerLayout.getMeasuredWidth(), markerLayout.getMeasuredHeight());
 
@@ -552,6 +742,46 @@ public class HomeActivity extends AppCompatActivity implements View.OnClickListe
         return bitmap;
     }
 
+    private Bitmap getCircularBitmap(Bitmap bitmap) {
+        // 1. Zistíme menší rozmer, aby sme vyrezali dokonalý štvorec zo stredu
+        int width = bitmap.getWidth();
+        int height = bitmap.getHeight();
+        int size = Math.min(width, height);
+
+        // Vypočítame začiatok orezu tak, aby bola tvár presne v strede
+        int x = (width - size) / 2;
+        int y = (height - size) / 2;
+
+        // Vytvoríme štvorcový obrázok zo stredu pôvodného obdĺžnika
+        Bitmap squareBitmap = Bitmap.createBitmap(bitmap, x, y, size, size);
+
+        // 2. Nastavíme cieľovú veľkosť kruhu na mape (90px je o niečo menší a elegantnejší kruh)
+        int targetSize = 90;
+        Bitmap output = Bitmap.createBitmap(targetSize, targetSize, Bitmap.Config.ARGB_8888);
+        Canvas canvas = new Canvas(output);
+
+        final android.graphics.Paint paint = new android.graphics.Paint();
+        final android.graphics.Rect rect = new android.graphics.Rect(0, 0, targetSize, targetSize);
+
+        paint.setAntiAlias(true);
+        canvas.drawARGB(0, 0, 0, 0);
+        paint.setColor(0xff424242);
+
+        // Nakreslíme dokonalý kruh
+        float r = targetSize / 2f;
+        canvas.drawCircle(r, r, r, paint);
+
+        // Maskovanie - orezanie do kruhu
+        paint.setXfermode(new android.graphics.PorterDuffXfermode(android.graphics.PorterDuff.Mode.SRC_IN));
+
+        // Zmenšíme náš štvorcový výrez na cieľových 90x90 a vykreslíme ho do kruhu
+        Bitmap scaledSquare = Bitmap.createScaledBitmap(squareBitmap, targetSize, targetSize, true);
+        canvas.drawBitmap(scaledSquare, rect, rect, paint);
+
+        return output;
+    }
+
+
     //-------------------------------------------------------------
 
     private void loadMap() {
@@ -562,14 +792,6 @@ public class HomeActivity extends AppCompatActivity implements View.OnClickListe
             latitude = track.getLatitude();
             longitude = track.getLongitude();
 
-            BitmapDrawable bitmapdraw = (BitmapDrawable) getResources().getDrawable(R.drawable.pin_marker);
-            Bitmap b = bitmapdraw.getBitmap();
-            Bitmap smallMarker = Bitmap.createScaledBitmap(b, 80, 120, false);
-
-            myMarker = mMap.addMarker(new MarkerOptions()
-                    .position(new LatLng(latitude, longitude))
-                    .icon(BitmapDescriptorFactory.fromBitmap(smallMarker)));
-
         } else {
             track.showSettingsAlert();
         }
@@ -577,57 +799,29 @@ public class HomeActivity extends AppCompatActivity implements View.OnClickListe
     }
 
     private void getProfileCall(final View v) {
-        Call<ResponseBody> call = AppConfig.loadInterface().get_profile(user_id, "" + String.format("%.5f", latitude), "" + String.format("%.5f", longitude));
-        call.enqueue(new Callback<ResponseBody>() {
+        if (user_id == null || user_id.isEmpty()) return;
+        com.ambitious.meetmeeplus.App.FirestoreHelper.getUserProfile(user_id, new com.ambitious.meetmeeplus.App.FirestoreHelper.FirestoreCallback<JSONObject>() {
             @Override
-            public void onResponse(Call<ResponseBody> call, Response<ResponseBody> response) {
-                // rl_Loader.setVisibility(View.GONE);
+            public void onSuccess(JSONObject object) {
                 try {
-                    if (response.isSuccessful()) {
-                        String responseData = response.body().string();
-                        JSONObject object = new JSONObject(responseData);
-                        //System.out.println("Login" + object);
-                        if (object.getString("status").equals("1")) {
-                            object = object.getJSONObject("result");
-                            Log.e("Get Profile", "---->Success");
+                    user_image = object.optString("user_image", "");
 
-                            if (!object.getString("register_id").equalsIgnoreCase(firebaseToken)) {
-                                saveData(HomeActivity.this, "ldata", null);
-                                saveData(HomeActivity.this, "user_id", null);
-                                startActivity(new Intent(HomeActivity.this, LoginActivity.class));
-                                finish();
-                            } else {
-                                user_image = object.getString("user_image");
-                                Glide.with(HomeActivity.this)
-                                        .load(user_image)
-                                        .placeholder(R.drawable.logo_1)
-                                        .into(profile_image);
-                            }
+                    // --- TU ULOŽÍME MENO A VEK Z FIRESTORE ---
+                    user_name = object.optString("name", "Ja");
+                    user_age = object.optString("age", "");
 
-                        } else {
-                            CustomSnakbar.showErrorSnakabar(HomeActivity.this, v, object.getString("result"));
-                            saveData(getApplicationContext(), "ldata", null);
-                            saveData(getApplicationContext(), "user_id", null);
-                            Intent intent = new Intent(getApplicationContext(), LoginActivity.class);
-                            intent.addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP);
-                            intent.addFlags(Intent.FLAG_ACTIVITY_CLEAR_TASK);
-                            startActivity(intent);
-                            finish();
-                        }
-                    } else {
-                        CustomSnakbar.showSnakabar(HomeActivity.this, v, getString(R.string.str_fail));
-                    }
-
-                } catch (IOException | JSONException e) {
+                    Glide.with(HomeActivity.this)
+                            .load(user_image)
+                            .placeholder(R.drawable.logo_1)
+                            .into(profile_image);
+                } catch (Exception e) {
                     e.printStackTrace();
                 }
             }
 
             @Override
-            public void onFailure(Call<ResponseBody> call, Throwable t) {
-                t.printStackTrace();
-                rl_Loader.setVisibility(View.GONE);
-                CustomSnakbar.showSnakabar(HomeActivity.this, v, getString(R.string.connection_error));
+            public void onFailure(String errorMessage) {
+                Log.e("HomeActivity", "Failed to fetch profile: " + errorMessage);
             }
         });
     }
@@ -718,40 +912,26 @@ public class HomeActivity extends AppCompatActivity implements View.OnClickListe
         dialog.show();
     }
 
-    private void updateProfileCall(final View v) {
-        Call<ResponseBody> call = AppConfig.loadInterface().update_profile(user_id, "" + String.format("%.5f", latitude), "" + String.format("%.5f", longitude));
-        call.enqueue(new Callback<ResponseBody>() {
+    private void updateProfileInFirestore() {
+        if (user_id == null || user_id.isEmpty()) return;
+
+        Map<String, Object> updates = new HashMap<>();
+        updates.put("lat", String.format("%.5f", latitude));
+        updates.put("lng", String.format("%.5f", longitude));
+
+        com.ambitious.meetmeeplus.App.FirestoreHelper.updateProfile(user_id, updates, new com.ambitious.meetmeeplus.App.FirestoreHelper.FirestoreCallback<Void>() {
             @Override
-            public void onResponse(Call<ResponseBody> call, Response<ResponseBody> response) {
-                // rl_Loader.setVisibility(View.GONE);
-                try {
-                    if (response.isSuccessful()) {
-                        String responseData = response.body().string();
-                        JSONObject object = new JSONObject(responseData);
-                        // System.out.println("Login" + object);
-                        if (object.getString("status").equals("1")) {
-                            Log.e("Profile Update", "---->Success");
-                        } else {
-                            CustomSnakbar.showErrorSnakabar(HomeActivity.this, v, object.getString("result"));
-                        }
-
-                    } else {
-                        CustomSnakbar.showSnakabar(HomeActivity.this, v, getString(R.string.str_fail));
-                    }
-
-                } catch (IOException | JSONException e) {
-                    e.printStackTrace();
-                }
+            public void onSuccess(Void result) {
+                Log.d("MEETMEE_DEBUG", "Poloha úspešne uložená do Firestore.");
             }
 
             @Override
-            public void onFailure(Call<ResponseBody> call, Throwable t) {
-                t.printStackTrace();
-                rl_Loader.setVisibility(View.GONE);
-                CustomSnakbar.showSnakabar(HomeActivity.this, v, getString(R.string.connection_error));
+            public void onFailure(String errorMessage) {
+                Log.e("MEETMEE_DEBUG", "Chyba aktualizácie polohy vo Firestore: " + errorMessage);
             }
         });
     }
+
 
     private void mapZoom(Boolean status) {
         zoomCount = Integer.parseInt(txt_zCount.getText().toString().replace(" %", ""));
@@ -852,6 +1032,9 @@ public class HomeActivity extends AppCompatActivity implements View.OnClickListe
     }
 
     public void moveVechile(final Marker myMarker, final Location finalPosition) {
+        if (finalPosition == null || myMarker == null) {
+            return;
+        }
 
         final LatLng startPosition = myMarker.getPosition();
 
@@ -945,46 +1128,29 @@ public class HomeActivity extends AppCompatActivity implements View.OnClickListe
         return brng;
     }
 
+    /*
     private void createTestMeeting() {
-
-        // Inicializácia Firestore
-
         FirebaseFirestore db = FirebaseFirestore.getInstance();
-
-
-        // Príprava testovacích dát (pár kľúč-hodnota)
-
         Map<String, Object> meeting = new HashMap<>();
-
         meeting.put("title", "Prvé automatické stretnutie");
-
         meeting.put("location", "Bratislava, Slovensko");
-
         meeting.put("participants_count", 1);
 
-
-        // Zápis do kolekcie "public_data"
-
-        // Firestore automaticky vytvorí túto kolekciu, ak ešte neexistuje!
-
-        db.collection("public_data")
-
+        db.collection("users")
                 .add(meeting)
-
                 .addOnSuccessListener(documentReference -> {
-
                     android.util.Log.d("FirestoreSuccess", "Úspech! Kolekcia bola vytvorená. ID dokumentu: " + documentReference.getId());
-
                 })
-
                 .addOnFailureListener(e -> {
-
                     android.util.Log.e("FirestoreError", "Chyba pri automatickom zápise", e);
-
                 });
-
     }
 
+    @Override
+    public void onBackPressed() {
+        moveTaskToBack(true);
+    }
 
+     */
 
 }

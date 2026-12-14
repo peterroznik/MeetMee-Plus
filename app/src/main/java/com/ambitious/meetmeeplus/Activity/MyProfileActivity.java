@@ -2,12 +2,15 @@ package com.ambitious.meetmeeplus.Activity;
 
 import static com.ambitious.meetmeeplus.App.MySharedPref.getData;
 
+import androidx.annotation.NonNull;
+import androidx.annotation.Nullable;
 import androidx.annotation.RequiresApi;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.appcompat.widget.AppCompatImageView;
 import androidx.appcompat.widget.AppCompatTextView;
 
 import android.content.Intent;
+import android.graphics.Bitmap;
 import android.os.Build;
 import android.os.Bundle;
 import android.util.Log;
@@ -15,8 +18,9 @@ import android.view.View;
 import android.widget.FrameLayout;
 import android.widget.ImageView;
 import android.widget.RelativeLayout;
+import android.widget.Toast;
 
-import com.ambitious.meetmeeplus.App.AppConfig;
+import com.ambitious.meetmeeplus.App.FirestoreHelper;
 import com.ambitious.meetmeeplus.App.CustomSnakbar;
 import com.ambitious.meetmeeplus.R;
 import com.bumptech.glide.Glide;
@@ -24,14 +28,10 @@ import com.bumptech.glide.Glide;
 import org.json.JSONException;
 import org.json.JSONObject;
 
-import java.io.IOException;
 import java.time.LocalDate;
 import java.time.Period;
-
-import okhttp3.ResponseBody;
-import retrofit2.Call;
-import retrofit2.Callback;
-import retrofit2.Response;
+import java.util.HashMap;
+import java.util.Map;
 
 public class MyProfileActivity extends AppCompatActivity implements View.OnClickListener {
 
@@ -39,7 +39,7 @@ public class MyProfileActivity extends AppCompatActivity implements View.OnClick
     private RelativeLayout rl_Loader;
     private String user_id;
     private AppCompatImageView user_image;
-    private AppCompatTextView txt_username, txt_mobile, txt_address, txt_gender,txt_to_gender, txt_age, txt_about;
+    private AppCompatTextView txt_username, txt_mobile, txt_address, txt_gender, txt_to_gender, txt_age, txt_about;
     private AppCompatImageView email_img, facebook_img, twitter_img, instagram_img, skype_img, telegram_img;
     private FrameLayout lay_main;
     private JSONObject object;
@@ -79,10 +79,10 @@ public class MyProfileActivity extends AppCompatActivity implements View.OnClick
         txt_to_gender = findViewById(R.id.txt_to_gender);
         txt_age = findViewById(R.id.txt_age);
         txt_about = findViewById(R.id.txt_about);
-        rl_Loader = findViewById(R.id.rl_Loader);
 
         back_btn.setOnClickListener(this);
         edit_img.setOnClickListener(this);
+        user_image.setOnClickListener(this); // PRIDANÉ: Registrovanie kliknutia na fotku
     }
 
     @Override
@@ -91,86 +91,66 @@ public class MyProfileActivity extends AppCompatActivity implements View.OnClick
             finish();
         } else if (view == edit_img) {
             startActivity(new Intent(getApplicationContext(), PersonalInformationActivity.class).putExtra("type", "edit"));
+        } else if (view == user_image) {
+            showImageSelectionDialog(); // PRIDANÉ: Otvorenie výberu po kliknutí na fotku
         }
     }
 
     private void getProfileCall(final View v) {
         rl_Loader.setVisibility(View.VISIBLE);
-        Call<ResponseBody> call = AppConfig.loadInterface().get_profile(user_id);
-        call.enqueue(new Callback<ResponseBody>() {
-            @RequiresApi(api = Build.VERSION_CODES.O)
+        FirestoreHelper.getUserProfile(user_id, new FirestoreHelper.FirestoreCallback<JSONObject>() {
             @Override
-            public void onResponse(Call<ResponseBody> call, Response<ResponseBody> response) {
+            public void onSuccess(JSONObject resObj) {
                 rl_Loader.setVisibility(View.GONE);
                 try {
-                    if (response.isSuccessful()) {
-                        String responseData = response.body().string();
-                        object = new JSONObject(responseData);
-                       // System.out.println("Login" + object);
-                        if (object.getString("status").equals("1")) {
-                            Log.e("Get Profile", "---->Success");
-                            lay_main.setVisibility(View.VISIBLE);
-                            object = object.getJSONObject("result");
+                    object = resObj;
+                    lay_main.setVisibility(View.VISIBLE);
 
-                            Glide.with(MyProfileActivity.this)
-                                    .load(object.getString("user_image"))
-                                    .placeholder(R.drawable.ic_camera_3)
-                                    .into(user_image);
+                    Glide.with(MyProfileActivity.this)
+                            .load(object.optString("user_image", ""))
+                            .placeholder(R.drawable.ic_camera_3)
+                            .into(user_image);
 
-                            String dobArray[] = object.getString("dob").split("-");
-                            int age = getAge(Integer.parseInt(dobArray[0]), Integer.parseInt(dobArray[1]), Integer.parseInt(dobArray[2]));
-
-                            txt_username.setText(object.getString("name") + " (" + object.getString("username") + ")");
-                            txt_mobile.setText(object.getString("mobile"));
-                            txt_address.setText(object.getString("address"));
-                            txt_gender.setText(object.getString("gender"));
-                            txt_to_gender.setText(object.getString("looking_gender"));
-                            txt_age.setText("" + age);
-                            txt_about.setText(object.getString("bio"));
-
-                            if (!object.getString("email").equalsIgnoreCase("")) {
-                                email_img.setVisibility(View.VISIBLE);
+                    String dobStr = object.optString("dob", "");
+                    if (dobStr.contains("-")) {
+                        try {
+                            String dobArray[] = dobStr.split("-");
+                            if (dobArray.length == 3 && android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.O) {
+                                int age = getAge(Integer.parseInt(dobArray[0]), Integer.parseInt(dobArray[1]), Integer.parseInt(dobArray[2]));
+                                txt_age.setText("" + age);
+                            } else {
+                                txt_age.setText("-");
                             }
-
-                            if (!object.getString("facebook_link").equalsIgnoreCase("")) {
-                                facebook_img.setVisibility(View.VISIBLE);
-                            }
-
-                            if (!object.getString("twitter_link").equalsIgnoreCase("")) {
-                                twitter_img.setVisibility(View.VISIBLE);
-                            }
-
-                            if (!object.getString("insta_link").equalsIgnoreCase("")) {
-                                instagram_img.setVisibility(View.VISIBLE);
-                            }
-
-                            if (!object.getString("skype_link").equalsIgnoreCase("")) {
-                                skype_img.setVisibility(View.VISIBLE);
-                            }
-
-                            if (!object.getString("telegram_link").equalsIgnoreCase("")) {
-                                telegram_img.setVisibility(View.VISIBLE);
-                            }
-
-
-                        } else {
-                            CustomSnakbar.showErrorSnakabar(MyProfileActivity.this, v, object.getString("result"));
+                        } catch (Exception e) {
+                            txt_age.setText("-");
                         }
-
                     } else {
-                        CustomSnakbar.showSnakabar(MyProfileActivity.this, v, getString(R.string.str_fail));
+                        txt_age.setText("-");
                     }
 
-                } catch (IOException | JSONException e) {
+                    txt_username.setText(object.optString("name", "") + " (" + object.optString("username", "") + ")");
+                    txt_mobile.setText(object.optString("mobile", ""));
+                    txt_address.setText(object.optString("address", ""));
+                    txt_gender.setText(object.optString("gender", ""));
+                    txt_to_gender.setText(object.optString("looking_gender", ""));
+                    txt_about.setText(object.optString("bio", ""));
+
+                    if (!object.optString("email", "").isEmpty()) email_img.setVisibility(View.VISIBLE);
+                    if (!object.optString("facebook_link", "").isEmpty()) facebook_img.setVisibility(View.VISIBLE);
+                    if (!object.optString("twitter_link", "").isEmpty()) twitter_img.setVisibility(View.VISIBLE);
+                    if (!object.optString("insta_link", "").isEmpty()) instagram_img.setVisibility(View.VISIBLE);
+                    if (!object.optString("skype_link", "").isEmpty()) skype_img.setVisibility(View.VISIBLE);
+                    if (!object.optString("telegram_link", "").isEmpty()) telegram_img.setVisibility(View.VISIBLE);
+
+                } catch (Exception e) {
                     e.printStackTrace();
                 }
             }
 
             @Override
-            public void onFailure(Call<ResponseBody> call, Throwable t) {
-                t.printStackTrace();
+            public void onFailure(String errorMessage) {
                 rl_Loader.setVisibility(View.GONE);
-                CustomSnakbar.showSnakabar(MyProfileActivity.this, v, getString(R.string.connection_error));
+                CustomSnakbar.showErrorSnakabar(MyProfileActivity.this, v, errorMessage);
             }
         });
     }
@@ -183,4 +163,107 @@ public class MyProfileActivity extends AppCompatActivity implements View.OnClick
         ).getYears();
     }
 
+    // PRIDANÉ: Spracovanie výsledku po odfotení/výbere z galérie
+    @Override
+    protected void onActivityResult(int requestCode, int resultCode, @Nullable Intent data) {
+        super.onActivityResult(requestCode, resultCode, data);
+        if (resultCode == RESULT_OK) {
+            Bitmap bitmap = null;
+
+            if (requestCode == 101 && data != null) { // Galéria
+                try {
+                    android.net.Uri imageUri = data.getData();
+                    bitmap = android.provider.MediaStore.Images.Media.getBitmap(this.getContentResolver(), imageUri);
+                } catch (Exception e) {
+                    e.printStackTrace();
+                }
+            } else if (requestCode == 102 && data != null) { // Fotoaparát
+                Bundle extras = data.getExtras();
+                if (extras != null) {
+                    bitmap = (Bitmap) extras.get("data");
+                }
+            }
+
+            if (bitmap != null) {
+                // 1. Zobrazenie loaderu presunieme bezpečne na UI Vlákno
+                runOnUiThread(() -> rl_Loader.setVisibility(View.VISIBLE));
+
+                String base64Image = convertBitmapToBase64(bitmap);
+                String fullBase64 = "data:image/jpeg;base64," + base64Image;
+
+                Map<String, Object> updates = new HashMap<>();
+                updates.put("user_image", fullBase64);
+
+                // Zápis do Firestore
+                FirestoreHelper.updateProfile(user_id, updates, new FirestoreHelper.FirestoreCallback<Void>() {
+                    @Override
+                    public void onSuccess(Void result) {
+                        // 2. Úspešné zmeny vizuálu presunieme na UI Vlákno
+                        runOnUiThread(() -> {
+                            rl_Loader.setVisibility(View.GONE);
+                            Toast.makeText(MyProfileActivity.this, "Fotka úspešne zmenená!", Toast.LENGTH_SHORT).show();
+                            Glide.with(MyProfileActivity.this)
+                                    .load(fullBase64)
+                                    .placeholder(R.drawable.ic_camera_3)
+                                    .into(user_image);
+                        });
+                    }
+
+                    @Override
+                    public void onFailure(String errorMessage) {
+                        // 3. Chybové hlášky a skrytie loaderu na UI Vlákno
+                        runOnUiThread(() -> {
+                            rl_Loader.setVisibility(View.GONE);
+                            Toast.makeText(MyProfileActivity.this, "Chyba uloženia: " + errorMessage, Toast.LENGTH_LONG).show();
+                        });
+                    }
+                });
+            }
+
+        }
+    }
+
+    private void showImageSelectionDialog() {
+        String[] options = {"Vybrať z galérie", "Odfotiť telefónom"};
+        androidx.appcompat.app.AlertDialog.Builder builder = new androidx.appcompat.app.AlertDialog.Builder(this);
+        builder.setTitle("Zmeniť profilovú fotku");
+        builder.setItems(options, (dialog, which) -> {
+            if (which == 0) {
+                openGallery();
+            } else if (which == 1) {
+                openCamera();
+            }
+        });
+        builder.show();
+    }
+
+    private void openGallery() {
+        Intent intent = new Intent(Intent.ACTION_PICK, android.provider.MediaStore.Images.Media.EXTERNAL_CONTENT_URI);
+        startActivityForResult(intent, 101);
+    }
+
+    private void openCamera() {
+        Intent intent = new Intent(android.provider.MediaStore.ACTION_IMAGE_CAPTURE);
+        startActivityForResult(intent, 102);
+    }
+
+    private String convertBitmapToBase64(Bitmap bitmap) {
+        int maxDimension = 300;
+        int originalWidth = bitmap.getWidth();
+        int originalHeight = bitmap.getHeight();
+        int newWidth = maxDimension;
+        int newHeight = maxDimension;
+
+        if (originalWidth > originalHeight) {
+            newHeight = (int) (maxDimension * ((float) originalHeight / originalWidth));
+        } else if (originalHeight > originalWidth) {
+            newWidth = (int) (maxDimension * ((float) originalWidth / originalHeight));
+        }
+        Bitmap scaledBitmap = Bitmap.createScaledBitmap(bitmap, newWidth, newHeight, true);
+
+        java.io.ByteArrayOutputStream baos = new java.io.ByteArrayOutputStream();
+        scaledBitmap.compress(Bitmap.CompressFormat.JPEG, 60, baos);
+        byte[] imageBytes = baos.toByteArray();
+        return android.util.Base64.encodeToString(imageBytes, android.util.Base64.DEFAULT);
+    }
 }

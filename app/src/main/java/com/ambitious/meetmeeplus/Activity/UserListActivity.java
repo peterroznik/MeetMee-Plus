@@ -70,42 +70,21 @@ public class UserListActivity extends AppCompatActivity implements View.OnClickL
 
     private void getUsersCall(final View v) {
         rl_Loader.setVisibility(View.VISIBLE);
-        Call<ResponseBody> call = AppConfig.loadInterface().get_users(user_id, "" + latitude, "" + longitude, ""+distance);
-        call.enqueue(new Callback<ResponseBody>() {
+        com.ambitious.meetmeeplus.App.FirestoreHelper.getUsersList(user_id, new com.ambitious.meetmeeplus.App.FirestoreHelper.FirestoreCallback<java.util.List<com.ambitious.meetmeeplus.Result.UsersResult>>() {
             @Override
-            public void onResponse(Call<ResponseBody> call, Response<ResponseBody> response) {
+            public void onSuccess(java.util.List<com.ambitious.meetmeeplus.Result.UsersResult> resultList) {
                 rl_Loader.setVisibility(View.GONE);
-                try {
-                    if (response.isSuccessful()) {
-                        String responseData = response.body().string();
-                        JSONObject object = new JSONObject(responseData);
-//                         System.out.println("Login" + object);
-                        if (object.getString("status").equals("1")) {
-                            Gson gson = new Gson();
-                            UsersResponse usersResponse = gson.fromJson(responseData, UsersResponse.class);
-                            LinearLayoutManager manager = new LinearLayoutManager(UserListActivity.this);
-                            manager.setOrientation(LinearLayoutManager.VERTICAL);
-                            rv_user.setLayoutManager(manager);
-                            UserListAdapter userListAdapter = new UserListAdapter(UserListActivity.this, usersResponse.getResult());
-                            rv_user.setAdapter(userListAdapter);
-                        } else {
-                            CustomSnakbar.showErrorSnakabar(UserListActivity.this, v, object.getString("result"));
-                        }
-
-                    } else {
-                        CustomSnakbar.showSnakabar(UserListActivity.this, v, getString(R.string.str_fail));
-                    }
-
-                } catch (IOException | JSONException e) {
-                    e.printStackTrace();
-                }
+                LinearLayoutManager manager = new LinearLayoutManager(UserListActivity.this);
+                manager.setOrientation(LinearLayoutManager.VERTICAL);
+                rv_user.setLayoutManager(manager);
+                UserListAdapter userListAdapter = new UserListAdapter(UserListActivity.this, resultList);
+                rv_user.setAdapter(userListAdapter);
             }
 
             @Override
-            public void onFailure(Call<ResponseBody> call, Throwable t) {
-                t.printStackTrace();
+            public void onFailure(String errorMessage) {
                 rl_Loader.setVisibility(View.GONE);
-                CustomSnakbar.showSnakabar(UserListActivity.this, v, getString(R.string.connection_error));
+                CustomSnakbar.showErrorSnakabar(UserListActivity.this, v, errorMessage);
             }
         });
     }

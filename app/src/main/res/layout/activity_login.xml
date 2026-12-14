@@ -4,14 +4,15 @@
     xmlns:tools="http://schemas.android.com/tools"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@color/colorWhite">
+    android:background="@color/colorWhite"
+    android:fitsSystemWindows="true">
 
     <androidx.appcompat.widget.AppCompatImageView
         android:id="@+id/image"
         android:layout_width="@dimen/_95sdp"
         android:layout_height="@dimen/_95sdp"
         android:layout_centerHorizontal="true"
-        android:layout_marginTop="@dimen/_50sdp"
+        android:layout_marginTop="@dimen/_30sdp"
         app:srcCompat="@drawable/logo" />
 
     <androidx.appcompat.widget.AppCompatTextView
@@ -20,107 +21,161 @@
         android:layout_height="wrap_content"
         android:layout_below="@+id/image"
         android:layout_centerHorizontal="true"
-        android:layout_marginTop="@dimen/_30sdp"
+        android:layout_marginTop="@dimen/_15sdp"
         android:fontFamily="@font/montserrat_bold"
         android:text="@string/login_to_your_account"
         android:textColor="@color/colorBlack"
         android:textSize="@dimen/Heading_txt_size"
         android:textStyle="normal" />
 
-    <LinearLayout
+    <androidx.appcompat.widget.AppCompatTextView
+        android:id="@+id/txt_signup"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:orientation="horizontal">
+        android:paddingTop="12dp"
+        android:paddingBottom="12dp"
+        android:layout_alignParentBottom="true"
+        android:layout_marginBottom="32dp"
+        android:fontFamily="@font/montserrat_regular"
+        android:gravity="center"
+        android:text="@string/don_t_have_account_signup"
+        android:textColor="@color/colorBlue"
+        android:textSize="@dimen/_13sdp"
+        android:textStyle="bold" />
 
-
-    </LinearLayout>
-
-    <LinearLayout
+    <ScrollView
         android:layout_width="match_parent"
-        android:layout_height="wrap_content"
+        android:layout_height="match_parent"
         android:layout_below="@+id/tv"
-        android:orientation="vertical">
+        android:layout_above="@+id/txt_signup"
+        android:layout_marginTop="10dp"
+        android:fillViewport="true">
 
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="@dimen/_10sdp"
-            android:gravity="center"
-            android:orientation="horizontal">
-
-            <TextView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:textStyle="bold"
-                android:text="@string/mobile_number" />
-
-            <Switch
-                android:id="@+id/switchBt"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginLeft="@dimen/_10sdp"
-                android:layout_marginRight="@dimen/_10sdp" />
-
-            <TextView
-                android:layout_width="wrap_content"
-                android:textStyle="bold"
-                android:layout_height="wrap_content"
-                android:text="@string/email_address" />
-
-        </LinearLayout>
-
-        <LinearLayout
-            android:layout_width="match_parent"
-            android:orientation="vertical"
-            android:id="@+id/lay_mobile"
-            android:layout_height="wrap_content">
-
-            <androidx.appcompat.widget.AppCompatTextView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_alignParentStart="true"
-                android:layout_marginStart="@dimen/Margin"
-                android:layout_marginTop="@dimen/_20sdp"
-                android:layout_marginEnd="@dimen/Margin"
-                android:fontFamily="@font/montserrat_regular"
-                android:text="@string/mobile_number"
-                android:textColor="@color/colorBlack"
-                android:textSize="@dimen/Paragraph_txt_size"
-                android:textStyle="bold" />
+            android:orientation="vertical">
 
             <LinearLayout
                 android:layout_width="match_parent"
-                android:layout_height="@dimen/_40sdp"
-                android:layout_below="@+id/tv1"
-                android:layout_gravity="center"
-                android:layout_marginStart="@dimen/Margin"
-                android:layout_marginTop="@dimen/_8sdp"
-                android:layout_marginEnd="@dimen/Margin"
-                android:background="@drawable/edit_bg"
-                android:elevation="2dp"
-                android:orientation="horizontal"
-                android:weightSum="1">
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/_10sdp"
+                android:gravity="center"
+                android:orientation="horizontal">
 
-                <com.rilixtech.widget.countrycodepicker.CountryCodePicker
-                    android:id="@+id/ccp"
+                <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:layout_gravity="center"
-                    android:layout_marginStart="7dp"
-                    android:padding="5dp"
-                    app:ccp_arrowSize="@dimen/_20sdp"
-                    app:ccp_hideNameCode="true"
-                    app:ccp_hidePhoneCode="false"
-                    app:ccp_showFlag="true" />
+                    android:textStyle="bold"
+                    android:text="@string/mobile_number" />
 
-                <androidx.appcompat.widget.AppCompatEditText
-                    android:id="@+id/edt_mobile"
+                <Switch
+                    android:id="@+id/switchBt"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginLeft="@dimen/_10sdp"
+                    android:layout_marginRight="@dimen/_10sdp" />
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:textStyle="bold"
+                    android:layout_height="wrap_content"
+                    android:text="@string/email_address" />
+
+            </LinearLayout>
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:orientation="vertical"
+                android:id="@+id/lay_mobile"
+                android:layout_height="wrap_content">
+
+                <androidx.appcompat.widget.AppCompatTextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="@dimen/Margin"
+                    android:layout_marginTop="@dimen/_15sdp"
+                    android:layout_marginEnd="@dimen/Margin"
+                    android:fontFamily="@font/montserrat_regular"
+                    android:text="@string/mobile_number"
+                    android:textColor="@color/colorBlack"
+                    android:textSize="@dimen/Paragraph_txt_size"
+                    android:textStyle="bold" />
+
+                <LinearLayout
                     android:layout_width="match_parent"
                     android:layout_height="@dimen/_40sdp"
-                    android:background="@null"
+                    android:layout_gravity="center"
+                    android:layout_marginStart="@dimen/Margin"
+                    android:layout_marginTop="@dimen/_8sdp"
+                    android:layout_marginEnd="@dimen/Margin"
+                    android:background="@drawable/edit_bg"
+                    android:elevation="2dp"
+                    android:orientation="horizontal"
+                    android:weightSum="1">
+
+                    <com.rilixtech.widget.countrycodepicker.CountryCodePicker
+                        android:id="@+id/ccp"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_gravity="center"
+                        android:layout_marginStart="7dp"
+                        android:padding="5dp"
+                        app:ccp_arrowSize="@dimen/_20sdp"
+                        app:ccp_hideNameCode="true"
+                        app:ccp_hidePhoneCode="false"
+                        app:ccp_showFlag="true" />
+
+                    <androidx.appcompat.widget.AppCompatEditText
+                        android:id="@+id/edt_mobile"
+                        android:layout_width="match_parent"
+                        android:layout_height="@dimen/_40sdp"
+                        android:background="@null"
+                        android:fontFamily="@font/montserrat_bold"
+                        android:hint="@string/enter_your_mobile_number"
+                        android:inputType="phone"
+                        android:paddingStart="@dimen/_20sdp"
+                        android:paddingEnd="@dimen/_20sdp"
+                        android:singleLine="true"
+                        android:textColor="@color/colorBlack"
+                        android:textColorHint="@color/colorGray"
+                        android:textSize="@dimen/Paragraph_txt_size"
+                        android:textStyle="bold" />
+
+                </LinearLayout>
+
+            </LinearLayout>
+
+            <LinearLayout
+                android:id="@+id/lay_email"
+                android:layout_width="match_parent"
+                android:orientation="vertical"
+                android:visibility="gone"
+                android:layout_height="wrap_content">
+
+                <androidx.appcompat.widget.AppCompatTextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="@dimen/Margin"
+                    android:layout_marginTop="@dimen/_15sdp"
+                    android:layout_marginEnd="@dimen/Margin"
+                    android:fontFamily="@font/montserrat_regular"
+                    android:text="@string/email_address"
+                    android:textColor="@color/colorBlack"
+                    android:textSize="@dimen/Paragraph_txt_size"
+                    android:textStyle="bold" />
+
+                <androidx.appcompat.widget.AppCompatEditText
+                    android:id="@+id/edt_email"
+                    android:layout_width="match_parent"
+                    android:layout_height="@dimen/_40sdp"
+                    android:layout_marginStart="@dimen/Margin"
+                    android:layout_marginTop="@dimen/_8sdp"
+                    android:layout_marginEnd="@dimen/Margin"
+                    android:background="@drawable/edit_bg"
                     android:fontFamily="@font/montserrat_bold"
-                    android:hint="@string/enter_your_mobile_number"
-                    android:inputType="phone"
+                    android:hint="@string/enter_email_id"
+                    android:inputType="textEmailAddress"
                     android:paddingStart="@dimen/_20sdp"
                     android:paddingEnd="@dimen/_20sdp"
                     android:singleLine="true"
@@ -131,32 +186,21 @@
 
             </LinearLayout>
 
-        </LinearLayout>
-
-
-
-        <LinearLayout
-            android:id="@+id/lay_email"
-            android:layout_width="match_parent"
-            android:orientation="vertical"
-            android:visibility="gone"
-            android:layout_height="wrap_content">
-
             <androidx.appcompat.widget.AppCompatTextView
+                android:id="@+id/tv1"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:layout_alignParentStart="true"
                 android:layout_marginStart="@dimen/Margin"
-                android:layout_marginTop="@dimen/_20sdp"
+                android:layout_marginTop="@dimen/_10sdp"
                 android:layout_marginEnd="@dimen/Margin"
                 android:fontFamily="@font/montserrat_regular"
-                android:text="@string/email_address"
+                android:text="@string/str_password"
                 android:textColor="@color/colorBlack"
                 android:textSize="@dimen/Paragraph_txt_size"
                 android:textStyle="bold" />
 
             <androidx.appcompat.widget.AppCompatEditText
-                android:id="@+id/edt_email"
+                android:id="@+id/edt_password"
                 android:layout_width="match_parent"
                 android:layout_height="@dimen/_40sdp"
                 android:layout_marginStart="@dimen/Margin"
@@ -164,8 +208,8 @@
                 android:layout_marginEnd="@dimen/Margin"
                 android:background="@drawable/edit_bg"
                 android:fontFamily="@font/montserrat_bold"
-                android:hint="@string/enter_email_id"
-                android:inputType="textEmailAddress"
+                android:hint="@string/enter_password"
+                android:inputType="textPassword"
                 android:paddingStart="@dimen/_20sdp"
                 android:paddingEnd="@dimen/_20sdp"
                 android:singleLine="true"
@@ -174,95 +218,43 @@
                 android:textSize="@dimen/Paragraph_txt_size"
                 android:textStyle="bold" />
 
+            <RelativeLayout
+                android:layout_width="match_parent"
+                android:layout_marginTop="@dimen/_8sdp"
+                android:layout_height="wrap_content">
+
+                <androidx.appcompat.widget.AppCompatTextView
+                    android:id="@+id/txt_forgot"
+                    android:layout_width="@dimen/_150sdp"
+                    android:layout_height="@dimen/_30sdp"
+                    android:layout_alignParentEnd="true"
+                    android:layout_alignParentRight="true"
+                    android:fontFamily="@font/montserrat_regular"
+                    android:gravity="center"
+                    android:text="@string/forgot_password"
+                    android:textColor="@color/colorBlack"
+                    android:textSize="@dimen/Paragraph_txt_size"
+                    android:textStyle="bold" />
+
+            </RelativeLayout>
+
+            <androidx.appcompat.widget.AppCompatButton
+                android:id="@+id/login_btn"
+                android:layout_width="match_parent"
+                android:layout_height="@dimen/_40sdp"
+                android:layout_marginStart="@dimen/Margin"
+                android:layout_marginTop="@dimen/_10sdp"
+                android:layout_marginEnd="@dimen/Margin"
+                android:layout_marginBottom="@dimen/_20sdp"
+                android:background="@drawable/button_one"
+                android:fontFamily="@font/montserrat_bold"
+                android:text="@string/continue1"
+                android:textAllCaps="false"
+                android:textColor="@color/colorWhite"
+                android:textSize="@dimen/Button_text_size" />
+
         </LinearLayout>
-
-
-
-        <androidx.appcompat.widget.AppCompatTextView
-            android:id="@+id/tv1"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_alignParentStart="true"
-            android:layout_marginStart="@dimen/Margin"
-            android:layout_marginTop="@dimen/_10sdp"
-            android:layout_marginEnd="@dimen/Margin"
-            android:fontFamily="@font/montserrat_regular"
-            android:text="@string/str_password"
-            android:textColor="@color/colorBlack"
-            android:textSize="@dimen/Paragraph_txt_size"
-            android:textStyle="bold" />
-
-
-        <androidx.appcompat.widget.AppCompatEditText
-            android:id="@+id/edt_password"
-            android:layout_width="match_parent"
-            android:layout_height="@dimen/_40sdp"
-            android:layout_marginStart="@dimen/Margin"
-            android:layout_marginTop="@dimen/_8sdp"
-            android:layout_marginEnd="@dimen/Margin"
-            android:background="@drawable/edit_bg"
-            android:fontFamily="@font/montserrat_bold"
-            android:hint="@string/enter_password"
-            android:inputType="textPassword"
-            android:paddingStart="@dimen/_20sdp"
-            android:paddingEnd="@dimen/_20sdp"
-            android:singleLine="true"
-            android:textColor="@color/colorBlack"
-            android:textColorHint="@color/colorGray"
-            android:textSize="@dimen/Paragraph_txt_size"
-            android:textStyle="bold" />
-
-
-        <RelativeLayout
-            android:layout_width="match_parent"
-            android:layout_marginTop="@dimen/_10sdp"
-            android:layout_height="wrap_content">
-
-            <androidx.appcompat.widget.AppCompatTextView
-                android:id="@+id/txt_forgot"
-                android:layout_width="@dimen/_150sdp"
-                android:layout_height="@dimen/_30sdp"
-                android:layout_alignParentRight="true"
-                android:fontFamily="@font/montserrat_regular"
-                android:gravity="center"
-                android:text="@string/forgot_password"
-                android:textColor="@color/colorBlack"
-                android:textSize="@dimen/Paragraph_txt_size"
-                android:textStyle="bold" />
-
-        </RelativeLayout>
-
-        <androidx.appcompat.widget.AppCompatButton
-            android:id="@+id/login_btn"
-            android:layout_width="match_parent"
-            android:layout_height="@dimen/_40sdp"
-            android:layout_below="@id/lyt"
-            android:layout_marginStart="@dimen/Margin"
-            android:layout_marginTop="@dimen/_10sdp"
-            android:layout_marginEnd="@dimen/Margin"
-            android:layout_marginBottom="@dimen/_20sdp"
-            android:background="@drawable/button_one"
-            android:fontFamily="@font/montserrat_bold"
-            android:text="@string/continue1"
-            android:textAllCaps="false"
-            android:textColor="@color/colorWhite"
-            android:textSize="@dimen/Button_text_size" />
-
-    </LinearLayout>
-
-
-    <androidx.appcompat.widget.AppCompatTextView
-        android:id="@+id/txt_signup"
-        android:layout_width="match_parent"
-        android:layout_height="@dimen/_50sdp"
-        android:layout_alignParentRight="true"
-        android:layout_alignParentBottom="true"
-        android:fontFamily="@font/montserrat_regular"
-        android:gravity="center"
-        android:text="@string/don_t_have_account_signup"
-        android:textColor="@color/colorBlue"
-        android:textSize="@dimen/_13sdp"
-        android:textStyle="bold" />
+    </ScrollView>
 
     <RelativeLayout
         android:id="@+id/rl_Loader"
@@ -280,14 +272,14 @@
             android:layout_gravity="center"
             android:src="@drawable/logo_1" />
 
-        <com.github.ybq.android.spinkit.SpinKitView xmlns:app="http://schemas.android.com/apk/res-auto"
-            android:id="@+id/spin_kit"
-            style="@style/SpinKitView.Large.PulseRing"
-            android:layout_width="@dimen/_120sdp"
-            android:layout_height="@dimen/_120sdp"
-            android:layout_centerInParent="true"
-            android:elevation="@dimen/_10sdp"
-            app:SpinKit_Color="@color/colorWhite" />
+            <com.github.ybq.android.spinkit.SpinKitView xmlns:app="http://schemas.android.com/apk/res-auto"
+                android:id="@+id/spin_kit"
+                style="@style/SpinKitView.Large.PulseRing"
+                android:layout_width="@dimen/_120sdp"
+                android:layout_height="@dimen/_120sdp"
+                android:layout_centerInParent="true"
+                android:elevation="@dimen/_10sdp"
+                app:SpinKit_Color="@color/colorWhite" />
 
     </RelativeLayout>
 

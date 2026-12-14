@@ -5,26 +5,18 @@ import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
 import android.os.Bundle;
+import android.util.Log;
 import android.view.View;
 import android.widget.ImageView;
 import android.widget.RelativeLayout;
 
 import com.ambitious.meetmeeplus.Adapter.SubCategoryListAdapter;
-import com.ambitious.meetmeeplus.App.AppConfig;
 import com.ambitious.meetmeeplus.App.CustomSnakbar;
 import com.ambitious.meetmeeplus.R;
-import com.ambitious.meetmeeplus.Response.SubCategoryResponse;
-import com.google.gson.Gson;
+import com.google.firebase.firestore.FirebaseFirestore;
 
-import org.json.JSONException;
-import org.json.JSONObject;
-
-import java.io.IOException;
-
-import okhttp3.ResponseBody;
-import retrofit2.Call;
-import retrofit2.Callback;
-import retrofit2.Response;
+import java.util.ArrayList;
+import java.util.List;
 
 public class SubCategoryListActivity extends AppCompatActivity implements View.OnClickListener {
 
@@ -59,44 +51,38 @@ public class SubCategoryListActivity extends AppCompatActivity implements View.O
 
     private void getSubCategoryCall(final View v) {
         rl_Loader.setVisibility(View.VISIBLE);
-        Call<ResponseBody> call = AppConfig.loadInterface().get_sub_category(category_id);
-        call.enqueue(new Callback<ResponseBody>() {
-            @Override
-            public void onResponse(Call<ResponseBody> call, Response<ResponseBody> response) {
-                rl_Loader.setVisibility(View.GONE);
-                try {
-                    if (response.isSuccessful()) {
-                        String responseData = response.body().string();
-                        JSONObject object = new JSONObject(responseData);
-//                        System.out.println("Login" + object);
-                        if (object.getString("status").equals("1")) {
-                            Gson gson = new Gson();
-                            SubCategoryResponse subCategoryResponse = gson.fromJson(responseData, SubCategoryResponse.class);
-                            LinearLayoutManager manager = new LinearLayoutManager(SubCategoryListActivity.this);
-                            manager.setOrientation(LinearLayoutManager.VERTICAL);
-                            rv_sub_category.setLayoutManager(manager);
-                            SubCategoryListAdapter categoryListAdapter = new SubCategoryListAdapter(SubCategoryListActivity.this, subCategoryResponse.getResult());
-                            rv_sub_category.setAdapter(categoryListAdapter);
-                        } else {
-                            CustomSnakbar.showSnakabar(SubCategoryListActivity.this, v, getString(R.string.str_fail));
-                        }
+
+        // Namiesto PHP načítame dokument z Firestore kolekcie "categories"
+        FirebaseFirestore.getInstance().collection("categories")
+                .document(category_id)
+                .get()
+                .addOnSuccessListener(documentSnapshot -> {
+                    rl_Loader.setVisibility(View.GONE);
+                    if (documentSnapshot.exists()) {
+                        // Načítame zoznam podkategórií
+                        List<String> subcategories = (List<String>) documentSnapshot.get("subcategories");
+
+                        if (subcategories == null) subcategories = new ArrayList<>();
+
+                        LinearLayoutManager manager = new LinearLayoutManager(SubCategoryListActivity.this);
+                        manager.setOrientation(LinearLayoutManager.VERTICAL);
+                        rv_sub_category.setLayoutManager(manager);
+
+                        // Tu predáme zoznam do tvojho adaptéra
+                        // Úplne jednoduché priradenie s ID kategórie a zoznamom z Firestore
+
+                        SubCategoryListAdapter categoryListAdapter = new SubCategoryListAdapter(SubCategoryListActivity.this, category_id, subcategories);
+
+                        rv_sub_category.setAdapter(categoryListAdapter);
 
                     } else {
-                        CustomSnakbar.showSnakabar(SubCategoryListActivity.this, v, getString(R.string.str_fail));
+                        CustomSnakbar.showSnakabar(SubCategoryListActivity.this, v, "Kategória nebola nájdená.");
                     }
-
-                } catch (IOException | JSONException e) {
-                    e.printStackTrace();
-                }
-            }
-
-            @Override
-            public void onFailure(Call<ResponseBody> call, Throwable t) {
-                t.printStackTrace();
-                rl_Loader.setVisibility(View.GONE);
-                CustomSnakbar.showSnakabar(SubCategoryListActivity.this, v, getString(R.string.connection_error));
-            }
-        });
+                })
+                .addOnFailureListener(e -> {
+                    rl_Loader.setVisibility(View.GONE);
+                    Log.e("SubCategory", "Firestore error", e);
+                    CustomSnakbar.showSnakabar(SubCategoryListActivity.this, v, getString(R.string.connection_error));
+                });
     }
-
 }

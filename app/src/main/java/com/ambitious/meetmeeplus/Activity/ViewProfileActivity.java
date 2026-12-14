@@ -115,85 +115,55 @@ public class ViewProfileActivity extends AppCompatActivity implements View.OnCli
 
     private void getProfileCall(final View v) {
         rl_Loader.setVisibility(View.VISIBLE);
-        Call<ResponseBody> call = AppConfig.loadInterface().get_profile(user_id);
-        call.enqueue(new Callback<ResponseBody>() {
-            @RequiresApi(api = Build.VERSION_CODES.O)
+        com.ambitious.meetmeeplus.App.FirestoreHelper.getUserProfile(user_id, new com.ambitious.meetmeeplus.App.FirestoreHelper.FirestoreCallback<JSONObject>() {
             @Override
-            public void onResponse(Call<ResponseBody> call, Response<ResponseBody> response) {
+            public void onSuccess(JSONObject object) {
                 rl_Loader.setVisibility(View.GONE);
                 try {
-                    if (response.isSuccessful()) {
-                        String responseData = response.body().string();
-                        JSONObject object = new JSONObject(responseData);
-//                        System.out.println("Login" + object);
-                        if (object.getString("status").equals("1")) {
-                            lay_main.setVisibility(View.VISIBLE);
-                            object = object.getJSONObject("result");
+                    lay_main.setVisibility(View.VISIBLE);
 
-                            Glide.with(ViewProfileActivity.this)
-                                    .load(object.getString("user_image"))
-                                    .placeholder(R.drawable.ic_camera_3)
-                                    .into(user_image);
+                    Glide.with(ViewProfileActivity.this)
+                            .load(object.optString("user_image", ""))
+                            .placeholder(R.drawable.ic_camera_3)
+                            .into(user_image);
 
-                            String dobArray[] = object.getString("dob").split("-");
-                            int age = getAge(Integer.parseInt(dobArray[0]), Integer.parseInt(dobArray[1]), Integer.parseInt(dobArray[2]));
-
-                            txt_name.setText(object.getString("name") + " (" + object.getString("username") + ")");
-                            txt_age.setText("" + age);
-                            txt_bio.setText(object.getString("bio"));
-
-                            user_name = object.getString("name");
-
-                            if (!object.getString("email").equalsIgnoreCase("")) {
-                                email_img.setVisibility(View.VISIBLE);
+                    String dobStr = object.optString("dob", "");
+                    if (dobStr.contains("-")) {
+                        try {
+                            String dobArray[] = dobStr.split("-");
+                            if (dobArray.length == 3 && android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.O) {
+                                int age = getAge(Integer.parseInt(dobArray[0]), Integer.parseInt(dobArray[1]), Integer.parseInt(dobArray[2]));
+                                txt_age.setText("" + age);
+                            } else {
+                                txt_age.setText("-");
                             }
-
-                            if (!object.getString("facebook_link").equalsIgnoreCase("")) {
-                                facebook_img.setVisibility(View.VISIBLE);
-                            }
-
-                            if (!object.getString("twitter_link").equalsIgnoreCase("")) {
-                                twitter_img.setVisibility(View.VISIBLE);
-                            }
-
-                            if (!object.getString("insta_link").equalsIgnoreCase("")) {
-                                instagram_img.setVisibility(View.VISIBLE);
-                            }
-
-                            if (!object.getString("skype_link").equalsIgnoreCase("")) {
-                                skype_img.setVisibility(View.VISIBLE);
-                            }
-
-                            if (!object.getString("telegram_link").equalsIgnoreCase("")) {
-                                telegram_img.setVisibility(View.VISIBLE);
-                            }
-
-                            JSONArray array = object.getJSONArray("questionsGroup");
-                            LinearLayoutManager manager = new LinearLayoutManager(ViewProfileActivity.this);
-                            manager.setOrientation(LinearLayoutManager.VERTICAL);
-                            rv_status.setLayoutManager(manager);
-                            StatusListAdapter userListAdapter = new StatusListAdapter(ViewProfileActivity.this, array);
-                            rv_status.setAdapter(userListAdapter);
-
-
-                        } else {
-                            CustomSnakbar.showErrorSnakabar(ViewProfileActivity.this, v, object.getString("result"));
+                        } catch (Exception e) {
+                            txt_age.setText("-");
                         }
-
                     } else {
-                        CustomSnakbar.showSnakabar(ViewProfileActivity.this, v, getString(R.string.str_fail));
+                        txt_age.setText("-");
                     }
 
-                } catch (IOException | JSONException e) {
+                    user_name = object.optString("name", "");
+                    txt_name.setText(user_name + " (" + object.optString("username", "") + ")");
+                    txt_bio.setText(object.optString("bio", ""));
+
+                    if (!object.optString("email", "").isEmpty()) email_img.setVisibility(View.VISIBLE);
+                    if (!object.optString("facebook_link", "").isEmpty()) facebook_img.setVisibility(View.VISIBLE);
+                    if (!object.optString("twitter_link", "").isEmpty()) twitter_img.setVisibility(View.VISIBLE);
+                    if (!object.optString("insta_link", "").isEmpty()) instagram_img.setVisibility(View.VISIBLE);
+                    if (!object.optString("skype_link", "").isEmpty()) skype_img.setVisibility(View.VISIBLE);
+                    if (!object.optString("telegram_link", "").isEmpty()) telegram_img.setVisibility(View.VISIBLE);
+
+                } catch (Exception e) {
                     e.printStackTrace();
                 }
             }
 
             @Override
-            public void onFailure(Call<ResponseBody> call, Throwable t) {
-                t.printStackTrace();
+            public void onFailure(String errorMessage) {
                 rl_Loader.setVisibility(View.GONE);
-                CustomSnakbar.showSnakabar(ViewProfileActivity.this, v, getString(R.string.connection_error));
+                CustomSnakbar.showErrorSnakabar(ViewProfileActivity.this, v, errorMessage);
             }
         });
     }

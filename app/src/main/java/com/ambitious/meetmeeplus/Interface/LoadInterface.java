@@ -44,6 +44,29 @@ public interface LoadInterface {
                               @Query("register_id") String register_id,
                               @Part MultipartBody.Part body);
 
+    @POST("signup")
+    Call<ResponseBody> signup(@Query("name") String name,
+                              @Query("username") String username,
+                              @Query("mobile") String mobile,
+                              @Query("email") String email,
+                              @Query("password") String password,
+                              @Query("dob") String dob,
+                              @Query("gender") String gender,
+                              @Query("address") String address,
+                              @Query("lat") String lat,
+                              @Query("lng") String lon,
+                              @Query("state") String state,
+                              @Query("looking_gender") String looking_gender,
+                              @Query("looking_min_age") String looking_min_age,
+                              @Query("looking_max_age") String looking_max_age,
+                              @Query("facebook_link") String facebook_link,
+                              @Query("twitter_link") String twitter_link,
+                              @Query("insta_link") String insta_link,
+                              @Query("skype_link") String skype_link,
+                              @Query("telegram_link") String telegram_link,
+                              @Query("bio") String bio,
+                              @Query("register_id") String register_id);
+
     @Multipart
     @POST("update_profile")
     Call<ResponseBody> update_profile(@Query("user_id") String user_id,

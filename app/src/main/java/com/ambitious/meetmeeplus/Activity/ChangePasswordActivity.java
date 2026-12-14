@@ -88,37 +88,18 @@ public class ChangePasswordActivity extends AppCompatActivity implements View.On
 
     private void changePasswordCall(final View v) {
         rl_Loader.setVisibility(View.VISIBLE);
-        Call<ResponseBody> call = AppConfig.loadInterface().change_password(user_id, old_pass, password);
-        call.enqueue(new Callback<ResponseBody>() {
+        com.ambitious.meetmeeplus.App.FirestoreHelper.changePassword(user_id, old_pass, password, new com.ambitious.meetmeeplus.App.FirestoreHelper.FirestoreCallback<Void>() {
             @Override
-            public void onResponse(Call<ResponseBody> call, Response<ResponseBody> response) {
+            public void onSuccess(Void result) {
                 rl_Loader.setVisibility(View.GONE);
-                try {
-                    if (response.isSuccessful()) {
-                        String responseData = response.body().string();
-                        JSONObject object = new JSONObject(responseData);
-                      //  System.out.println("Login" + object);
-                        if (object.getString("status").equals("1")) {
-                            Log.e("Change Password", "---->Success");
-                            Toast.makeText(ChangePasswordActivity.this, getResources().getString(R.string.str_sucess), Toast.LENGTH_SHORT).show();
-                            finish();
-                        } else {
-                            CustomSnakbar.showSnakabar(ChangePasswordActivity.this, v, ""+object.getString("result"));
-                        }
-                    } else {
-                        CustomSnakbar.showSnakabar(ChangePasswordActivity.this, v, getString(R.string.str_fail));
-                    }
-
-                } catch (IOException | JSONException e) {
-                    e.printStackTrace();
-                }
+                Toast.makeText(ChangePasswordActivity.this, getResources().getString(R.string.str_sucess), Toast.LENGTH_SHORT).show();
+                finish();
             }
 
             @Override
-            public void onFailure(Call<ResponseBody> call, Throwable t) {
-                t.printStackTrace();
+            public void onFailure(String errorMessage) {
                 rl_Loader.setVisibility(View.GONE);
-                CustomSnakbar.showSnakabar(ChangePasswordActivity.this, v, getString(R.string.connection_error));
+                CustomSnakbar.showErrorSnakabar(ChangePasswordActivity.this, v, errorMessage);
             }
         });
     }

@@ -4,6 +4,8 @@ import static com.ambitious.meetmeeplus.App.MySharedPref.getData;
 
 import androidx.activity.result.ActivityResultLauncher;
 import androidx.activity.result.contract.ActivityResultContracts;
+
+import android.graphics.Bitmap;
 import android.net.Uri;
 import java.io.FileOutputStream;
 import java.io.InputStream;
@@ -42,6 +44,7 @@ import com.ambitious.meetmeeplus.App.CustomSnakbar;
 import com.ambitious.meetmeeplus.App.GPSTracker;
 import com.ambitious.meetmeeplus.R;
 import com.bumptech.glide.Glide;
+import com.google.firebase.database.annotations.Nullable;
 import com.rilixtech.widget.countrycodepicker.Country;
 import com.rilixtech.widget.countrycodepicker.CountryCodePicker;
 
@@ -194,6 +197,38 @@ public class PersonalInformationActivity extends AppCompatActivity implements Vi
         txt_dob.setOnClickListener(this);
     }
 
+    private void showImageSelectionDialog() {
+
+        String[] options = {"Vybrať z galérie", "Odfotiť telefónom"};
+
+        androidx.appcompat.app.AlertDialog.Builder builder = new androidx.appcompat.app.AlertDialog.Builder(this);
+
+        builder.setTitle("Vybrať profilovú fotku");
+
+        builder.setItems(options, new android.content.DialogInterface.OnClickListener() {
+
+            @Override
+
+            public void onClick(android.content.DialogInterface dialog, int which) {
+
+                if (which == 0) {
+
+                    openGallery(); // Otvorí galériu
+
+                } else if (which == 1) {
+
+                    openCamera();  // Otvorí foťák
+
+                }
+
+            }
+
+        });
+
+        builder.show();
+
+    }
+
     @Override
     public void onClick(View view) {
         if (view == next_btn) {
@@ -211,16 +246,18 @@ public class PersonalInformationActivity extends AppCompatActivity implements Vi
         } else if (view == date_img) {
             datePicker();
         } else if (view == profile_image) {
-            imagePickerLauncher.launch("image/*");
+            //imagePickerLauncher.launch("image/*");
             //intent.putExtra(ImageSelectActivity.FLAG_COMPRESS, true);//default is true
             //intent.putExtra(ImageSelectActivity.FLAG_CAMERA, true);//default is true
             //intent.putExtra(ImageSelectActivity.FLAG_GALLERY, true);//default is true
             //startActivityForResult(intent, 200);
+            showImageSelectionDialog(); // <--- TU zavoláme naše vyskakovacie menu!
+
         } else if (view == txt_dob) {
             datePicker();
         }
     }
-
+/*
     @Override
     public void onActivityResult(int requestCode, int resultCode, Intent data) {
         super.onActivityResult(requestCode, resultCode, data);
@@ -242,6 +279,75 @@ public class PersonalInformationActivity extends AppCompatActivity implements Vi
             }
         }
     }
+*/
+
+
+    @Override
+
+    protected void onActivityResult(int requestCode, int resultCode, @Nullable Intent data) {
+
+        super.onActivityResult(requestCode, resultCode, data);
+
+        if (resultCode == RESULT_OK) {
+
+            Bitmap bitmap = null;
+
+
+            if (requestCode == 101 && data != null) { // 1. Galéria
+
+                try {
+
+                    android.net.Uri imageUri = data.getData();
+
+                    bitmap = android.provider.MediaStore.Images.Media.getBitmap(this.getContentResolver(), imageUri);
+
+                } catch (Exception e) {
+
+                    e.printStackTrace();
+
+                }
+
+            } else if (requestCode == 102 && data != null) { // 2. Fotoaparát
+
+                Bundle extras = data.getExtras();
+
+                if (extras != null) {
+
+                    bitmap = (Bitmap) extras.get("data");
+
+                }
+
+            }
+
+
+            // 3. Ak máme bitmapu, skomprimujeme ju a uložíme priamo do premennej user_image!
+
+            if (bitmap != null) {
+
+                String base64Image = convertBitmapToBase64(bitmap);
+
+
+
+                // Uložíme Base64 text s prefixom priamo do premennej user_image
+
+                user_image = "data:image/jpeg;base64," + base64Image;
+
+
+                // Zobrazíme vybraný obrázok v kruhu na registračnej obrazovke
+
+                profile_image.setImageBitmap(bitmap);
+
+
+
+                Log.d("MEETMEE_DEBUG", "Base64 fotka úspešne pripravená na registráciu!");
+
+            }
+
+        }
+
+    }
+
+
 
     private void validate() {
         username = edt_username.getText().toString();
@@ -253,8 +359,9 @@ public class PersonalInformationActivity extends AppCompatActivity implements Vi
         password = edt_password.getText().toString();
         cpassword = edt_cpassword.getText().toString();
         if (user_image == null) {
-            CustomSnakbar.showErrorSnakabar(this, edt_about, getString(R.string.setect_image));
-        } else if (gender.equalsIgnoreCase("")) {
+            user_image = "";
+        }
+        if (gender.equalsIgnoreCase("")) {
             CustomSnakbar.showErrorSnakabar(this, edt_about, getString(R.string.select_gender));
         } else if (username.equalsIgnoreCase("")) {
             CustomSnakbar.showErrorSnakabar(this, edt_about, getString(R.string.enter_username));
@@ -262,20 +369,12 @@ public class PersonalInformationActivity extends AppCompatActivity implements Vi
             CustomSnakbar.showErrorSnakabar(this, edt_about, getString(R.string.enter_full_name));
         } else if (mobile.equalsIgnoreCase("")) {
             CustomSnakbar.showErrorSnakabar(this, edt_about, getString(R.string.enter_mobile_number));
-        } else if (dob.equalsIgnoreCase("")) {
-            CustomSnakbar.showErrorSnakabar(this, edt_about, getString(R.string.enter_dob));
-        } else if (address.equalsIgnoreCase("")) {
-            CustomSnakbar.showErrorSnakabar(this, edt_about, getString(R.string.enter_address));
-        } else if (state.equalsIgnoreCase("")) {
-            CustomSnakbar.showErrorSnakabar(this, edt_about, getString(R.string.enter_state));
         } else if (password.equalsIgnoreCase("")) {
             CustomSnakbar.showErrorSnakabar(this, edt_about, getString(R.string.enter_password));
         } else if (cpassword.equalsIgnoreCase("")) {
             CustomSnakbar.showErrorSnakabar(this, edt_about, getString(R.string.enter_password));
         } else if (!password.equals(cpassword)) {
             CustomSnakbar.showErrorSnakabar(this, edt_about, getString(R.string.password_not_match));
-        } else if (about.equalsIgnoreCase("")) {
-            CustomSnakbar.showErrorSnakabar(this, edt_about, getString(R.string.enter_about));
         } else {
             mobile = phone_code + "-" + mobile;
             if (type.equalsIgnoreCase("edit")) {
@@ -285,10 +384,10 @@ public class PersonalInformationActivity extends AppCompatActivity implements Vi
                 i.putExtra("gender", gender);
                 i.putExtra("username", username);
                 i.putExtra("name", name);
-                i.putExtra("dob", dob);
+                i.putExtra("dob", dob != null ? dob : "");
                 i.putExtra("address", address);
-                i.putExtra("latitude", "" + String.format("%.5f", latitude));
-                i.putExtra("longitude", "" + String.format("%.5f", longitude));
+                i.putExtra("latitude", latitude != null ? "" + String.format("%.5f", latitude) : "");
+                i.putExtra("longitude", longitude != null ? "" + String.format("%.5f", longitude) : "");
                 i.putExtra("state", state);
                 i.putExtra("password", password);
                 i.putExtra("about", about);
@@ -340,38 +439,69 @@ public class PersonalInformationActivity extends AppCompatActivity implements Vi
     }
 
     private void datePicker() {
-        final Calendar c = Calendar.getInstance();
-        int mYear = c.get(Calendar.YEAR);
-        int mMonth = c.get(Calendar.MONTH);
-        int mDay = c.get(Calendar.DAY_OF_MONTH);
+        androidx.appcompat.app.AlertDialog.Builder builder = new androidx.appcompat.app.AlertDialog.Builder(this);
+        View dialogView = getLayoutInflater().inflate(R.layout.date_picker_dialog, null);
 
-        DatePickerDialog datePickerDialog = new DatePickerDialog(this,
-                new DatePickerDialog.OnDateSetListener() {
+        final android.widget.NumberPicker dayPicker = dialogView.findViewById(R.id.picker_day);
+        final android.widget.NumberPicker monthPicker = dialogView.findViewById(R.id.picker_month);
+        final android.widget.NumberPicker yearPicker = dialogView.findViewById(R.id.picker_year);
+
+        final Calendar c = Calendar.getInstance();
+        int currentYear = c.get(Calendar.YEAR);
+
+        dayPicker.setMinValue(1);
+        dayPicker.setMaxValue(31);
+        dayPicker.setValue(15);
+
+        monthPicker.setMinValue(1);
+        monthPicker.setMaxValue(12);
+        monthPicker.setValue(6);
+
+        yearPicker.setMinValue(1940);
+        yearPicker.setMaxValue(currentYear);
+        yearPicker.setValue(1995);
+
+        if (dob != null && dob.contains("-")) {
+            try {
+                String[] parts = dob.split("-");
+                if (parts.length == 3) {
+                    yearPicker.setValue(Integer.parseInt(parts[0]));
+                    monthPicker.setValue(Integer.parseInt(parts[1]));
+                    dayPicker.setValue(Integer.parseInt(parts[2]));
+                }
+            } catch (Exception ignored) {}
+        }
+
+        builder.setView(dialogView)
+                .setPositiveButton(R.string.ok, new android.content.DialogInterface.OnClickListener() {
                     @RequiresApi(api = Build.VERSION_CODES.O)
                     @Override
-                    public void onDateSet(DatePicker view, int year, int monthOfYear, int dayOfMonth) {
-                        monthOfYear = monthOfYear + 1;
+                    public void onClick(android.content.DialogInterface dialogInterface, int i) {
+                        int selectedYear = yearPicker.getValue();
+                        int selectedMonth = monthPicker.getValue();
+                        int selectedDay = dayPicker.getValue();
 
-                        int age = getAge(year, monthOfYear, dayOfMonth);
+                        int age = getAge(selectedYear, selectedMonth, selectedDay);
                         if (age < 18) {
                             CustomSnakbar.showErrorSnakabar(PersonalInformationActivity.this, edt_about, getString(R.string.age_error));
                         } else {
-                            String str_monthOfYear = "" + monthOfYear;
-                            if (monthOfYear < 10) {
-                                str_monthOfYear = "0" + monthOfYear;
-                            }
-                            if (dayOfMonth < 10) {
-                                dob = year + "-" + str_monthOfYear + "-0" + dayOfMonth;
-                                txt_dob.setText("0" + dayOfMonth + "-" + str_monthOfYear + "-" + year);
-                            } else {
-                                dob = year + "-" + str_monthOfYear + "-" + dayOfMonth;
-                                txt_dob.setText(dayOfMonth + "-" + str_monthOfYear + "-" + year);
-                            }
+                            String strMonth = selectedMonth < 10 ? "0" + selectedMonth : "" + selectedMonth;
+                            String strDay = selectedDay < 10 ? "0" + selectedDay : "" + selectedDay;
+
+                            dob = selectedYear + "-" + strMonth + "-" + strDay;
+                            txt_dob.setText(strDay + "-" + strMonth + "-" + selectedYear);
                         }
                     }
-                }, mYear, mMonth, mDay);
-        datePickerDialog.getDatePicker().setMaxDate(System.currentTimeMillis() - 1000);
-        datePickerDialog.show();
+                })
+                .setNegativeButton(R.string.cancel, new android.content.DialogInterface.OnClickListener() {
+                    @Override
+                    public void onClick(android.content.DialogInterface dialogInterface, int i) {
+                        dialogInterface.dismiss();
+                    }
+                });
+
+        androidx.appcompat.app.AlertDialog alertDialog = builder.create();
+        alertDialog.show();
     }
 
     @RequiresApi(api = Build.VERSION_CODES.O)
@@ -429,49 +559,35 @@ public class PersonalInformationActivity extends AppCompatActivity implements Vi
 
     private void getUsersCall(final View v) {
         rl_Loader.setVisibility(View.VISIBLE);
-        Call<ResponseBody> call = AppConfig.loadInterface().get_users(mobile, "");
-        call.enqueue(new Callback<ResponseBody>() {
+        com.ambitious.meetmeeplus.App.FirestoreHelper.checkMobileExists(mobile, new com.ambitious.meetmeeplus.App.FirestoreHelper.FirestoreCallback<Boolean>() {
             @Override
-            public void onResponse(Call<ResponseBody> call, Response<ResponseBody> response) {
-                try {
-                    rl_Loader.setVisibility(View.GONE);
-                    if (response.isSuccessful()) {
-                        String responseData = response.body().string();
-                        JSONObject object = new JSONObject(responseData);
-                        //System.out.println("Login" + object);
-                        if (object.getString("status").equalsIgnoreCase("1")) {
-                            CustomSnakbar.showErrorSnakabar(PersonalInformationActivity.this, edt_about, getString(R.string.str_mobile_erorr));
-                        } else {
-                            Intent i = new Intent(getApplicationContext(), ImlookingActivity.class);
-                            i.putExtra("mobile", mobile);
-                            i.putExtra("user_image", user_image);
-                            i.putExtra("gender", gender);
-                            i.putExtra("username", username);
-                            i.putExtra("name", name);
-                            i.putExtra("dob", dob);
-                            i.putExtra("address", address);
-                            i.putExtra("latitude", "" + latitude);
-                            i.putExtra("longitude", "" + longitude);
-                            i.putExtra("state", state);
-                            i.putExtra("password", password);
-                            i.putExtra("about", about);
-                            i.putExtra("type", type);
-                            startActivity(i);
-                        }
-                    } else {
-                        CustomSnakbar.showErrorSnakabar(PersonalInformationActivity.this, edt_about, getString(R.string.str_fail));
-                    }
-
-                } catch (IOException | JSONException e) {
-                    e.printStackTrace();
+            public void onSuccess(Boolean exists) {
+                rl_Loader.setVisibility(View.GONE);
+                if (exists) {
+                    CustomSnakbar.showErrorSnakabar(PersonalInformationActivity.this, edt_about, getString(R.string.str_mobile_erorr));
+                } else {
+                    Intent i = new Intent(getApplicationContext(), ImlookingActivity.class);
+                    i.putExtra("mobile", mobile);
+                    i.putExtra("user_image", user_image);
+                    i.putExtra("gender", gender);
+                    i.putExtra("username", username);
+                    i.putExtra("name", name);
+                    i.putExtra("dob", dob);
+                    i.putExtra("address", address);
+                    i.putExtra("latitude", "" + latitude);
+                    i.putExtra("longitude", "" + longitude);
+                    i.putExtra("state", state);
+                    i.putExtra("password", password);
+                    i.putExtra("about", about);
+                    i.putExtra("type", type);
+                    startActivity(i);
                 }
             }
 
             @Override
-            public void onFailure(Call<ResponseBody> call, Throwable t) {
-                t.printStackTrace();
+            public void onFailure(String errorMessage) {
                 rl_Loader.setVisibility(View.GONE);
-                CustomSnakbar.showErrorSnakabar(PersonalInformationActivity.this, edt_about, getString(R.string.connection_error));
+                CustomSnakbar.showErrorSnakabar(PersonalInformationActivity.this, edt_about, errorMessage);
             }
         });
     }
@@ -552,50 +668,36 @@ public class PersonalInformationActivity extends AppCompatActivity implements Vi
     }
 
     private void getProfileCall(final View v, String username) {
-        Call<ResponseBody> call = AppConfig.loadInterface().get_check(username);
-        call.enqueue(new Callback<ResponseBody>() {
-            @Override
-            public void onResponse(Call<ResponseBody> call, Response<ResponseBody> response) {
-                try {
-                    if (response.isSuccessful()) {
-                        String responseData = response.body().string();
-                        JSONObject object = new JSONObject(responseData);
-                        System.out.println("Login" + object);
-                        String text = edt_username.getText().toString();
-                        int textLength = text.length();
-                        if (textLength > 3) {
-                            if (object.getString("status").equals("1")) {
-                                txt_error.setVisibility(View.VISIBLE);
-                                txt_error.setTextColor(getResources().getColor(R.color.colorRed));
-                                txt_error.setText(getResources().getString(R.string.username_error));
-                                isNameCorrect = false;
-                            } else {
-                                txt_error.setVisibility(View.VISIBLE);
-                                txt_error.setTextColor(getResources().getColor(R.color.colorGreen));
-                                txt_error.setText(getResources().getString(R.string.username_success));
-                                isNameCorrect = true;
-                            }
-                        } else {
-                            txt_error.setVisibility(View.VISIBLE);
-                            txt_error.setTextColor(getResources().getColor(R.color.colorRed));
-                            txt_error.setText(getResources().getString(R.string.minimum_length_must_be_4_characters));
-                            isNameCorrect = false;
-                        }
+        String text = edt_username.getText().toString();
+        int textLength = text.length();
+        if (textLength > 3) {
+            com.ambitious.meetmeeplus.App.FirestoreHelper.checkUsernameExists(username, new com.ambitious.meetmeeplus.App.FirestoreHelper.FirestoreCallback<Boolean>() {
+                @Override
+                public void onSuccess(Boolean exists) {
+                    if (exists) {
+                        txt_error.setVisibility(View.VISIBLE);
+                        txt_error.setTextColor(getResources().getColor(R.color.colorRed));
+                        txt_error.setText(getResources().getString(R.string.username_error));
+                        isNameCorrect = false;
                     } else {
-                        CustomSnakbar.showErrorSnakabar(PersonalInformationActivity.this, edt_about, getString(R.string.str_fail));
+                        txt_error.setVisibility(View.VISIBLE);
+                        txt_error.setTextColor(getResources().getColor(R.color.colorGreen));
+                        txt_error.setText(getResources().getString(R.string.username_success));
+                        isNameCorrect = true;
                     }
-
-                } catch (IOException | JSONException e) {
-                    e.printStackTrace();
                 }
-            }
 
-            @Override
-            public void onFailure(Call<ResponseBody> call, Throwable t) {
-                t.printStackTrace();
-                CustomSnakbar.showErrorSnakabar(PersonalInformationActivity.this, edt_about, getString(R.string.connection_error));
-            }
-        });
+                @Override
+                public void onFailure(String errorMessage) {
+                    Log.e("PersonalInformation", "Username check failed: " + errorMessage);
+                }
+            });
+        } else {
+            txt_error.setVisibility(View.VISIBLE);
+            txt_error.setTextColor(getResources().getColor(R.color.colorRed));
+            txt_error.setText(getResources().getString(R.string.minimum_length_must_be_4_characters));
+            isNameCorrect = false;
+        }
     }
 
     private File copyUriToCache(Uri uri) {
@@ -618,5 +720,44 @@ public class PersonalInformationActivity extends AppCompatActivity implements Vi
             return null;
         }
     }
+
+    private String convertBitmapToBase64(Bitmap bitmap) {
+        // 1. Proporčne zmenšíme obrázok na max 300px pre nízku veľkosť v DB
+        int maxDimension = 300;
+        int originalWidth = bitmap.getWidth();
+        int originalHeight = bitmap.getHeight();
+        int newWidth = maxDimension;
+        int newHeight = maxDimension;
+
+        if (originalWidth > originalHeight) {
+            newHeight = (int) (maxDimension * ((float) originalHeight / originalWidth));
+        } else if (originalHeight > originalWidth) {
+            newWidth = (int) (maxDimension * ((float) originalWidth / originalHeight));
+        }
+        Bitmap scaledBitmap = Bitmap.createScaledBitmap(bitmap, newWidth, newHeight, true);
+
+        // 2. Skomprimujeme bitmapu do JPEG s kvalitou 60%
+        java.io.ByteArrayOutputStream baos = new java.io.ByteArrayOutputStream();
+        scaledBitmap.compress(Bitmap.CompressFormat.JPEG, 60, baos);
+        byte[] imageBytes = baos.toByteArray();
+
+        // 3. Prevedieme bajty na Base64 reťazec
+        return android.util.Base64.encodeToString(imageBytes, android.util.Base64.DEFAULT);
+    }
+
+    // Otvorenie galérie mobilu
+    private void openGallery() {
+        Intent intent = new Intent(Intent.ACTION_PICK, android.provider.MediaStore.Images.Media.EXTERNAL_CONTENT_URI);
+        startActivityForResult(intent, 101);
+    }
+
+    // Spustenie fotoaparátu
+    private void openCamera() {
+        Intent intent = new Intent(android.provider.MediaStore.ACTION_IMAGE_CAPTURE);
+        startActivityForResult(intent, 102);
+    }
+
+    private String base64UserImage = ""; // Globálna premenná
+
 
 }

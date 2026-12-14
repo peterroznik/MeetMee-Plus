@@ -53,9 +53,7 @@ public class ChatActivity extends AppCompatActivity implements View.OnClickListe
     private AppCompatEditText edt_message;
     private RelativeLayout lay_user;
     private AppCompatImageView img_send;
-    private boolean isTimerRunning = false;
-    private Timer timer;
-    private int size = 0;
+    private com.google.firebase.firestore.ListenerRegistration chatListener;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -67,20 +65,27 @@ public class ChatActivity extends AppCompatActivity implements View.OnClickListe
         name = getIntent().getExtras().getString("name");
         txt_name.setText(name);
         getUsersCall(back_btn);
-        getChat(back_btn);
     }
 
     @Override
     protected void onResume() {
         super.onResume();
         saveData(this, "isChatOn", "1");
-        if (!isTimerRunning) {
-            CustomTimerTast task = new CustomTimerTast(this);
-            isTimerRunning = true;
-            timer = new Timer();
-            timer.scheduleAtFixedRate(task, 2000, 1000);
-        }
+        if (chatListener == null) {
+            chatListener = com.ambitious.meetmeeplus.App.FirestoreHelper.listenForChat(sender_id, receiver_id, new com.ambitious.meetmeeplus.App.FirestoreHelper.FirestoreCallback<java.util.List<com.ambitious.meetmeeplus.Result.ChatResult>>() {
+                @Override
+                public void onSuccess(java.util.List<com.ambitious.meetmeeplus.Result.ChatResult> result) {
+                    ChatLVAdapter adapter = new ChatLVAdapter(ChatActivity.this, result);
+                    chatRecyclerView.setAdapter(adapter);
+                    adapter.notifyDataSetChanged();
+                }
 
+                @Override
+                public void onFailure(String errorMessage) {
+                    Log.e("ChatActivity", "Chat listener error: " + errorMessage);
+                }
+            });
+        }
     }
 
     @Override
@@ -104,10 +109,9 @@ public class ChatActivity extends AppCompatActivity implements View.OnClickListe
     }
 
     private void stopUpdates() {
-        if (isTimerRunning) {
-            timer.cancel();
-            timer = null;
-            isTimerRunning = false;
+        if (chatListener != null) {
+            chatListener.remove();
+            chatListener = null;
         }
     }
 
@@ -134,126 +138,35 @@ public class ChatActivity extends AppCompatActivity implements View.OnClickListe
         }
     }
 
-    public class CustomTimerTast extends TimerTask {
-        Context context;
-
-        public CustomTimerTast(Context context) {
-            this.context = context;
-        }
-
-        @Override
-        public void run() {
-            new Thread(new Runnable() {
-                @Override
-                public void run() {
-                    LongOperation task = new LongOperation();
-                    task.execute();
-                }
-            }).start();
-        }
-    }
-
-    private final class LongOperation extends AsyncTask<Void, Void, String> {
-
-        @Override
-        protected String doInBackground(Void... params) {
-            getChat(edt_message);
-            return "Executed";
-        }
-
-        @Override
-        protected void onPostExecute(String result) {
-
-        }
-
-    }
-
-    private void getChat(final View v) {
-        Call<ResponseBody> call = AppConfig.loadInterface().getChat(sender_id, receiver_id);
-        call.enqueue(new Callback<ResponseBody>() {
-            @Override
-            public void onResponse(Call<ResponseBody> call, Response<ResponseBody> response) {
-                try {
-                    if (response.isSuccessful()) {
-                        String responseData = response.body().string();
-                        JSONObject object = new JSONObject(responseData);
-                        if (object.getString("status").equals("1")) {
-                            Log.e("get Chat", "---->Success");
-                            Gson gson = new Gson();
-                            ChatResponse requestListResponse = gson.fromJson(responseData, ChatResponse.class);
-                            if (requestListResponse.getResult().size() > 0) {
-                                if (requestListResponse.getResult().size() > size) {
-                                    size = requestListResponse.getResult().size();
-                                    ChatLVAdapter adapter = new ChatLVAdapter(ChatActivity.this, requestListResponse.getResult());
-                                    chatRecyclerView.setAdapter(adapter);
-                                    adapter.notifyDataSetChanged();
-                                } else if (requestListResponse.getResult().size() < size) {
-                                    size = requestListResponse.getResult().size();
-                                    ChatLVAdapter adapter = new ChatLVAdapter(ChatActivity.this, requestListResponse.getResult());
-                                    chatRecyclerView.setAdapter(adapter);
-                                    adapter.notifyDataSetChanged();
-                                }
-                            } else {
-
-                            }
-                        } else {
-                            Log.e("Error", "0--" + responseData);
-                        }
-                    } else {
-                        //CustomSnakbar.showSnakabar(ChatActivity.this, v, "Fail");
-                    }
-                } catch (IOException | JSONException e) {
-                    e.printStackTrace();
-                }
-            }
-
-            @Override
-            public void onFailure(Call<ResponseBody> call, Throwable t) {
-                t.printStackTrace();
-                // CustomSnakbar.showSnakabar(ChatActivity.this, v, "Please Check Internet Connection");
-            }
-        });
-    }
-
     private void getUsersCall(final View v) {
-        Call<ResponseBody> call = AppConfig.loadInterface().get_users("", receiver_id);
-        call.enqueue(new Callback<ResponseBody>() {
+        com.ambitious.meetmeeplus.App.FirestoreHelper.getUserProfile(receiver_id, new com.ambitious.meetmeeplus.App.FirestoreHelper.FirestoreCallback<JSONObject>() {
             @Override
-            public void onResponse(Call<ResponseBody> call, Response<ResponseBody> response) {
+            public void onSuccess(JSONObject object) {
                 try {
-                    if (response.isSuccessful()) {
-                        String responseData = response.body().string();
-                        JSONObject object = new JSONObject(responseData);
-                        if (object.getString("status").equals("1")) {
-                            Gson gson = new Gson();
-                            UsersResponse usersResponse = gson.fromJson(responseData, UsersResponse.class);
-                            UsersResult data = usersResponse.getResult().get(0);
-
-                            txt_name.setText(""+data.getName());
-                            txt_age.setText(""+data.getAge()+" Years");
-
-                            Glide.with(ChatActivity.this)
-                                    .load(data.getUserImage())
-                                    .placeholder(R.drawable.logo_1)
-                                    .into(profile_image);
-
-                            lay_user.setVisibility(View.VISIBLE);
-
-                        } else {
-                            Log.e("Error", "0--" + responseData);
+                    txt_name.setText(object.optString("name", name));
+                    String dobStr = object.optString("dob", "");
+                    if (dobStr.contains("-")) {
+                        String[] parts = dobStr.split("-");
+                        if (parts.length == 3 && android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.O) {
+                            int age = java.time.Period.between(java.time.LocalDate.of(Integer.parseInt(parts[0]), Integer.parseInt(parts[1]), Integer.parseInt(parts[2])), java.time.LocalDate.now()).getYears();
+                            txt_age.setText(age + " Years");
                         }
-                    } else {
-                        //CustomSnakbar.showSnakabar(ChatActivity.this, v, "Fail");
                     }
-                } catch (IOException | JSONException e) {
+
+                    Glide.with(ChatActivity.this)
+                            .load(object.optString("user_image", ""))
+                            .placeholder(R.drawable.logo_1)
+                            .into(profile_image);
+
+                    lay_user.setVisibility(View.VISIBLE);
+                } catch (Exception e) {
                     e.printStackTrace();
                 }
             }
 
             @Override
-            public void onFailure(Call<ResponseBody> call, Throwable t) {
-                t.printStackTrace();
-                // CustomSnakbar.showSnakabar(ChatActivity.this, v, "Please Check Internet Connection");
+            public void onFailure(String errorMessage) {
+                Log.e("ChatActivity", "Failed to fetch user profile: " + errorMessage);
             }
         });
     }
@@ -267,37 +180,15 @@ public class ChatActivity extends AppCompatActivity implements View.OnClickListe
     }
 
     private void insert_chat(final View v, String message) {
-        Call<ResponseBody> call = AppConfig.loadInterface().insertChat(sender_id, receiver_id, message, "text");
-        call.enqueue(new Callback<ResponseBody>() {
+        com.ambitious.meetmeeplus.App.FirestoreHelper.sendChatMessage(sender_id, receiver_id, message, new com.ambitious.meetmeeplus.App.FirestoreHelper.FirestoreCallback<Void>() {
             @Override
-            public void onResponse(Call<ResponseBody> call, Response<ResponseBody> response) {
-                try {
-                    if (response.isSuccessful()) {
-                        String responseData = response.body().string();
-                        JSONObject object = new JSONObject(responseData);
-                        //System.out.println("Chat Response :---> " + object);
-                        if (object.getString("status").equals("1")) {
-                            object = object.getJSONObject("result");
-                            Log.e("Insert Chat", "---->Success");
-                        } else {
-                            InputMethodManager imm = (InputMethodManager) getSystemService(Activity.INPUT_METHOD_SERVICE);
-                            imm.hideSoftInputFromWindow(edt_message.getWindowToken(), 0);
-                            CustomSnakbar.showErrorSnakabar(ChatActivity.this, v, "" + object.getString("result"));
-                        }
-
-                    } else {
-//                        CustomSnakbar.showSnakabar(ChatActivity.this, v, "Fail");
-                    }
-
-                } catch (IOException | JSONException e) {
-                    e.printStackTrace();
-                }
+            public void onSuccess(Void result) {
+                Log.e("Insert Chat", "---->Success Firestore");
             }
 
             @Override
-            public void onFailure(Call<ResponseBody> call, Throwable t) {
-                t.printStackTrace();
-//                CustomSnakbar.showSnakabar(ChatActivity.this, v, "Please Check Internet Connection");
+            public void onFailure(String errorMessage) {
+                CustomSnakbar.showErrorSnakabar(ChatActivity.this, v, errorMessage);
             }
         });
     }

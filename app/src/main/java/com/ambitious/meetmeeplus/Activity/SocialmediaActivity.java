@@ -157,23 +157,25 @@ public class SocialmediaActivity extends AppCompatActivity implements View.OnCli
             CustomSnakbar.showErrorSnakabar(this, email_edittext, getString(R.string.email_not_match));
         } else {
             if (type.equalsIgnoreCase("edit")) {
-                if (user_image.contains("https")) {
+                if (user_image != null && user_image.startsWith("http")) {
                     updateCall1(email_edittext);
-                } else {
+                } else if (user_image != null && !user_image.isEmpty() && new File(user_image).exists()) {
                     File file = new File(user_image);
                     RequestBody requestFile = RequestBody.create(MediaType.parse("multipart/form-data"), file);
                     MultipartBody.Part part = MultipartBody.Part.createFormData("user_image", file.getName(), requestFile);
-                    Log.e("latitude", "---->" + latitude);
-                    Log.e("longitude", "---->" + longitude);
                     updateCall(email_edittext, part);
+                } else {
+                    updateCall1(email_edittext);
                 }
             } else {
-                File file = new File(user_image);
-                RequestBody requestFile = RequestBody.create(MediaType.parse("multipart/form-data"), file);
-                MultipartBody.Part part = MultipartBody.Part.createFormData("user_image", file.getName(), requestFile);
-                Log.e("latitude", "---->" + latitude);
-                Log.e("longitude", "---->" + longitude);
-                signupCall(email_edittext, part);
+                if (user_image != null && !user_image.isEmpty() && new File(user_image).exists()) {
+                    File file = new File(user_image);
+                    RequestBody requestFile = RequestBody.create(MediaType.parse("multipart/form-data"), file);
+                    MultipartBody.Part part = MultipartBody.Part.createFormData("user_image", file.getName(), requestFile);
+                    signupCall(email_edittext, part);
+                } else {
+                    signupCall1(email_edittext);
+                }
             }
         }
     }
@@ -280,44 +282,60 @@ public class SocialmediaActivity extends AppCompatActivity implements View.OnCli
     }
 
     private void signupCall(final View v, MultipartBody.Part part) {
+        signupWithFirestore(v);
+    }
+
+    private void signupCall1(final View v) {
+        signupWithFirestore(v);
+    }
+
+    private void signupWithFirestore(final View v) {
         rl_Loader.setVisibility(View.VISIBLE);
-        Call<ResponseBody> call = AppConfig.loadInterface().signup(name, username, mobile, email, password, dob, gender, address, latitude, longitude, state, looking_gender, looking_min_age, looking_max_age, facebook_link, twitter_link, insta_link, skype_link, telegram_link, about, register_id, part);
-        call.enqueue(new Callback<ResponseBody>() {
+        java.util.Map<String, Object> userMap = new java.util.HashMap<>();
+        userMap.put("name", name != null ? name : "");
+        userMap.put("username", username != null ? username : "");
+        userMap.put("mobile", mobile != null ? mobile : "");
+        userMap.put("email", email != null ? email : "");
+        userMap.put("password", password != null ? password : "");
+        userMap.put("dob", dob != null ? dob : "");
+        userMap.put("gender", gender != null ? gender : "");
+        userMap.put("address", address != null ? address : "");
+        userMap.put("lat", latitude != null ? latitude : "");
+        userMap.put("lng", longitude != null ? longitude : "");
+        userMap.put("state", state != null ? state : "");
+        userMap.put("looking_gender", looking_gender != null ? looking_gender : "");
+        userMap.put("looking_min_age", looking_min_age != null ? looking_min_age : "");
+        userMap.put("looking_max_age", looking_max_age != null ? looking_max_age : "");
+        userMap.put("facebook_link", facebook_link != null ? facebook_link : "");
+        userMap.put("twitter_link", twitter_link != null ? twitter_link : "");
+        userMap.put("insta_link", insta_link != null ? insta_link : "");
+        userMap.put("skype_link", skype_link != null ? skype_link : "");
+        userMap.put("telegram_link", telegram_link != null ? telegram_link : "");
+        userMap.put("bio", about != null ? about : "");
+        userMap.put("register_id", register_id != null ? register_id : "");
+        userMap.put("user_image", user_image != null ? user_image : "");
+
+        com.ambitious.meetmeeplus.App.FirestoreHelper.signupUser(userMap, new com.ambitious.meetmeeplus.App.FirestoreHelper.FirestoreCallback<JSONObject>() {
             @Override
-            public void onResponse(Call<ResponseBody> call, Response<ResponseBody> response) {
+            public void onSuccess(JSONObject object) {
                 rl_Loader.setVisibility(View.GONE);
                 try {
-                    if (response.isSuccessful()) {
-                        String responseData = response.body().string();
-                        JSONObject object = new JSONObject(responseData);
-                        System.out.println("Login" + object);
-                        if (object.getString("status").equals("1")) {
-                            object = object.getJSONObject("result");
-                            saveData(getApplicationContext(), "ldata", object + "");
-                            saveData(getApplicationContext(), "user_id", "" + object.getString("user_id"));
-                            Intent i = new Intent(SocialmediaActivity.this, StatusActivity.class);
-                            i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
-                            i.addFlags(Intent.FLAG_ACTIVITY_CLEAR_TASK);
-                            startActivity(i);
-                            finish();
-                        } else {
-                            CustomSnakbar.showErrorSnakabar(SocialmediaActivity.this, v, object.getString("result"));
-                        }
-
-                    } else {
-                        CustomSnakbar.showSnakabar(SocialmediaActivity.this, v, getString(R.string.str_fail));
-                    }
-
-                } catch (IOException | JSONException e) {
+                    saveData(getApplicationContext(), "ldata", object.toString());
+                    saveData(getApplicationContext(), "user_id", object.getString("user_id"));
+                    Intent i = new Intent(SocialmediaActivity.this, StatusActivity.class);
+                    i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+                    i.addFlags(Intent.FLAG_ACTIVITY_CLEAR_TASK);
+                    startActivity(i);
+                    finish();
+                } catch (JSONException e) {
                     e.printStackTrace();
                 }
             }
 
             @Override
-            public void onFailure(Call<ResponseBody> call, Throwable t) {
-                t.printStackTrace();
+            public void onFailure(String errorMessage) {
                 rl_Loader.setVisibility(View.GONE);
-                CustomSnakbar.showSnakabar(SocialmediaActivity.this, v, getString(R.string.connection_error));
+                CustomSnakbar.showErrorSnakabar(SocialmediaActivity.this, v, errorMessage);
             }
         });
     }

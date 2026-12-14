@@ -1,8 +1,8 @@
 {
   "project_info": {
     "project_number": "992580970762",
-    "project_id": "meetmeeplus",
-    "storage_bucket": "meetmeeplus.firebasestorage.app"
+    "project_id": "meetmee-plus",
+    "storage_bucket": "meetmee-plus.firebasestorage.app"
   },
   "client": [
     {
@@ -15,7 +15,7 @@
       "oauth_client": [],
       "api_key": [
         {
-          "current_key": "AIzaSyCechNrHqP23xgRSf_rXXDpZjTz82lrnYc"
+          "current_key": "AIzaSyDIQ-t5eoCOtqCvJ7C0QcupNGil79Y3IJo"
         }
       ],
       "services": {
