@@ -18,6 +18,7 @@ import android.view.View;
 import android.widget.FrameLayout;
 import android.widget.ImageView;
 import android.widget.RelativeLayout;
+import android.widget.TextView;
 import android.widget.Toast;
 
 import com.ambitious.meetmeeplus.App.FirestoreHelper;
@@ -38,9 +39,11 @@ public class MyProfileActivity extends AppCompatActivity implements View.OnClick
     private ImageView back_btn, edit_img;
     private RelativeLayout rl_Loader;
     private String user_id;
-    private AppCompatImageView user_image;
-    private AppCompatTextView txt_username, txt_mobile, txt_address, txt_gender, txt_to_gender, txt_age, txt_about;
-    private AppCompatImageView email_img, facebook_img, twitter_img, instagram_img, skype_img, telegram_img;
+    private ImageView user_image;
+    private TextView txt_username, txt_mobile, txt_address, txt_gender, txt_to_gender, txt_age, txt_about;
+    // Zmeň AppCompatImageView na ImageView:
+    private ImageView email_img, facebook_img, twitter_img, instagram_img, skype_img, telegram_img;
+
     private FrameLayout lay_main;
     private JSONObject object;
 
@@ -80,10 +83,12 @@ public class MyProfileActivity extends AppCompatActivity implements View.OnClick
         txt_age = findViewById(R.id.txt_age);
         txt_about = findViewById(R.id.txt_about);
 
-        back_btn.setOnClickListener(this);
-        edit_img.setOnClickListener(this);
-        user_image.setOnClickListener(this); // PRIDANÉ: Registrovanie kliknutia na fotku
+        // BEZPEČNÉ PRIRADENIE LISTENEROV (Len ak prvky v XML existujú!)
+        if (back_btn != null) back_btn.setOnClickListener(this);
+        if (edit_img != null) edit_img.setOnClickListener(this);
+        if (user_image != null) user_image.setOnClickListener(this);
     }
+
 
     @Override
     public void onClick(View view) {
@@ -97,50 +102,56 @@ public class MyProfileActivity extends AppCompatActivity implements View.OnClick
     }
 
     private void getProfileCall(final View v) {
-        rl_Loader.setVisibility(View.VISIBLE);
+        if (rl_Loader != null) rl_Loader.setVisibility(View.VISIBLE);
+
         FirestoreHelper.getUserProfile(user_id, new FirestoreHelper.FirestoreCallback<JSONObject>() {
             @Override
             public void onSuccess(JSONObject resObj) {
-                rl_Loader.setVisibility(View.GONE);
+                if (rl_Loader != null) rl_Loader.setVisibility(View.GONE);
                 try {
                     object = resObj;
-                    lay_main.setVisibility(View.VISIBLE);
+                    if (lay_main != null) lay_main.setVisibility(View.VISIBLE);
 
-                    Glide.with(MyProfileActivity.this)
-                            .load(object.optString("user_image", ""))
-                            .placeholder(R.drawable.ic_camera_3)
-                            .into(user_image);
+                    if (user_image != null) {
+                        Glide.with(MyProfileActivity.this)
+                                .load(object.optString("user_image", ""))
+                                .placeholder(R.drawable.ic_camera_3)
+                                .into(user_image);
+                    }
 
+                    // --- BEZPEČNÝ VÝPOČET VEKU S NULL POISTKAMI ---
                     String dobStr = object.optString("dob", "");
                     if (dobStr.contains("-")) {
                         try {
                             String dobArray[] = dobStr.split("-");
                             if (dobArray.length == 3 && android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.O) {
                                 int age = getAge(Integer.parseInt(dobArray[0]), Integer.parseInt(dobArray[1]), Integer.parseInt(dobArray[2]));
-                                txt_age.setText("" + age);
+                                if (txt_age != null) txt_age.setText("" + age); // Poistka
                             } else {
-                                txt_age.setText("-");
+                                if (txt_age != null) txt_age.setText("-"); // Poistka
                             }
                         } catch (Exception e) {
-                            txt_age.setText("-");
+                            if (txt_age != null) txt_age.setText("-"); // Poistka
                         }
                     } else {
-                        txt_age.setText("-");
+                        if (txt_age != null) txt_age.setText("-"); // Poistka
                     }
 
-                    txt_username.setText(object.optString("name", "") + " (" + object.optString("username", "") + ")");
-                    txt_mobile.setText(object.optString("mobile", ""));
-                    txt_address.setText(object.optString("address", ""));
-                    txt_gender.setText(object.optString("gender", ""));
-                    txt_to_gender.setText(object.optString("looking_gender", ""));
-                    txt_about.setText(object.optString("bio", ""));
+                    // --- BEZPEČNÉ NASTAVENIE OSTATNÝCH TEXTOV ---
+                    if (txt_username != null) txt_username.setText(object.optString("name", "") + " (" + object.optString("username", "") + ")");
+                    if (txt_mobile != null) txt_mobile.setText(object.optString("mobile", ""));
+                    if (txt_address != null) txt_address.setText(object.optString("address", ""));
+                    if (txt_gender != null) txt_gender.setText(object.optString("gender", ""));
+                    if (txt_to_gender != null) txt_to_gender.setText(object.optString("looking_gender", ""));
+                    if (txt_about != null) txt_about.setText(object.optString("bio", ""));
 
-                    if (!object.optString("email", "").isEmpty()) email_img.setVisibility(View.VISIBLE);
-                    if (!object.optString("facebook_link", "").isEmpty()) facebook_img.setVisibility(View.VISIBLE);
-                    if (!object.optString("twitter_link", "").isEmpty()) twitter_img.setVisibility(View.VISIBLE);
-                    if (!object.optString("insta_link", "").isEmpty()) instagram_img.setVisibility(View.VISIBLE);
-                    if (!object.optString("skype_link", "").isEmpty()) skype_img.setVisibility(View.VISIBLE);
-                    if (!object.optString("telegram_link", "").isEmpty()) telegram_img.setVisibility(View.VISIBLE);
+                    // --- BEZPEČNÉ NASTAVENIE SOCIÁLNYCH IKON ---
+                    if (email_img != null && !object.optString("email", "").isEmpty()) email_img.setVisibility(View.VISIBLE);
+                    if (facebook_img != null && !object.optString("facebook_link", "").isEmpty()) facebook_img.setVisibility(View.VISIBLE);
+                    if (twitter_img != null && !object.optString("twitter_link", "").isEmpty()) twitter_img.setVisibility(View.VISIBLE);
+                    if (instagram_img != null && !object.optString("insta_link", "").isEmpty()) instagram_img.setVisibility(View.VISIBLE);
+                    if (skype_img != null && !object.optString("skype_link", "").isEmpty()) skype_img.setVisibility(View.VISIBLE);
+                    if (telegram_img != null && !object.optString("telegram_link", "").isEmpty()) telegram_img.setVisibility(View.VISIBLE);
 
                 } catch (Exception e) {
                     e.printStackTrace();
@@ -149,11 +160,12 @@ public class MyProfileActivity extends AppCompatActivity implements View.OnClick
 
             @Override
             public void onFailure(String errorMessage) {
-                rl_Loader.setVisibility(View.GONE);
+                if (rl_Loader != null) rl_Loader.setVisibility(View.GONE);
                 CustomSnakbar.showErrorSnakabar(MyProfileActivity.this, v, errorMessage);
             }
         });
     }
+
 
     @RequiresApi(api = Build.VERSION_CODES.O)
     public int getAge(int year, int month, int dayOfMonth) {
@@ -186,7 +198,15 @@ public class MyProfileActivity extends AppCompatActivity implements View.OnClick
 
             if (bitmap != null) {
                 // 1. Zobrazenie loaderu presunieme bezpečne na UI Vlákno
-                runOnUiThread(() -> rl_Loader.setVisibility(View.VISIBLE));
+                //runOnUiThread(() -> rl_Loader.setVisibility(View.VISIBLE));
+                // Poistka na null pre zobrazenie loaderu
+
+                if (rl_Loader != null) {
+
+                    runOnUiThread(() -> rl_Loader.setVisibility(View.VISIBLE));
+
+                }
+
 
                 String base64Image = convertBitmapToBase64(bitmap);
                 String fullBase64 = "data:image/jpeg;base64," + base64Image;
@@ -199,24 +219,36 @@ public class MyProfileActivity extends AppCompatActivity implements View.OnClick
                     @Override
                     public void onSuccess(Void result) {
                         // 2. Úspešné zmeny vizuálu presunieme na UI Vlákno
-                        runOnUiThread(() -> {
-                            rl_Loader.setVisibility(View.GONE);
+                        // Poistka na null pre zobrazenie loaderu
+
+                        if (rl_Loader != null) {
+
+                            runOnUiThread(() -> rl_Loader.setVisibility(View.VISIBLE));
+
+                        }
+
                             Toast.makeText(MyProfileActivity.this, "Fotka úspešne zmenená!", Toast.LENGTH_SHORT).show();
                             Glide.with(MyProfileActivity.this)
                                     .load(fullBase64)
                                     .placeholder(R.drawable.ic_camera_3)
                                     .into(user_image);
-                        });
+                        //});
                     }
 
                     @Override
                     public void onFailure(String errorMessage) {
                         // 3. Chybové hlášky a skrytie loaderu na UI Vlákno
-                        runOnUiThread(() -> {
-                            rl_Loader.setVisibility(View.GONE);
+                        // Poistka na null pre zobrazenie loaderu
+
+                        if (rl_Loader != null) {
+
+                            runOnUiThread(() -> rl_Loader.setVisibility(View.VISIBLE));
+
+                        }
+
                             Toast.makeText(MyProfileActivity.this, "Chyba uloženia: " + errorMessage, Toast.LENGTH_LONG).show();
-                        });
-                    }
+                        };
+                //}
                 });
             }
 

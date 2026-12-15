@@ -2,6 +2,7 @@ package com.ambitious.meetmeeplus.Activity;
 
 import static com.ambitious.meetmeeplus.App.MySharedPref.getData;
 
+import androidx.annotation.NonNull;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
@@ -9,19 +10,26 @@ import androidx.recyclerview.widget.RecyclerView;
 import android.content.Intent;
 import android.os.Bundle;
 import android.util.Log;
+import android.view.LayoutInflater;
 import android.view.View;
+import android.view.ViewGroup;
 import android.widget.ImageView;
 import android.widget.RelativeLayout;
 import android.widget.TextView;
+import android.widget.Toast;
 
 import com.ambitious.meetmeeplus.Adapter.StatusListAdapter;
 import com.ambitious.meetmeeplus.App.FirestoreHelper;
 import com.ambitious.meetmeeplus.App.CustomSnakbar;
 import com.ambitious.meetmeeplus.R;
+import com.google.firebase.firestore.FirebaseFirestore;
 
 import org.json.JSONArray;
 import org.json.JSONException;
 import org.json.JSONObject;
+
+import java.util.ArrayList;
+import java.util.List;
 
 public class ShowStatusActivity extends AppCompatActivity implements View.OnClickListener {
 
@@ -36,9 +44,7 @@ public class ShowStatusActivity extends AppCompatActivity implements View.OnClic
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_show_status);
         findId();
-        //user_id = getData(this, "1797203513177", "");
-        user_id = "1797203513177"; // <--- Zápis priamo do premennej bez SharedPreferences!
-
+        user_id = "1797203513177"; // Zápis priamo do premennej bez SharedPreferences!
     }
 
     @Override
@@ -69,63 +75,124 @@ public class ShowStatusActivity extends AppCompatActivity implements View.OnClic
     private void getProfileCall(final View v) {
         rl_Loader.setVisibility(View.VISIBLE);
 
-        // 1. KONTROLA USER_ID
         if (user_id == null || user_id.isEmpty()) {
             rl_Loader.setVisibility(View.GONE);
-            android.widget.Toast.makeText(ShowStatusActivity.this,
-                    "DEBUG: Chyba! user_id v SharedPreferences je PRÁZDNY!",
-                    android.widget.Toast.LENGTH_LONG).show();
+            android.widget.Toast.makeText(ShowStatusActivity.this, "DEBUG: Error! user_id is empty!", android.widget.Toast.LENGTH_LONG).show();
             return;
         }
 
-        android.widget.Toast.makeText(ShowStatusActivity.this,
-                "DEBUG: Načítavam profil z Firestore pre ID: " + user_id,
-                android.widget.Toast.LENGTH_SHORT).show();
-
-        // 2. NAČÍTANIE Z FIRESTORE
+        // 1. Načítame profil používateľa (jeho vybrané záujmy z "interests")
         FirestoreHelper.getUserProfile(user_id, new FirestoreHelper.FirestoreCallback<JSONObject>() {
             @Override
-            public void onSuccess(JSONObject object) {
-                rl_Loader.setVisibility(View.GONE);
-                try {
-                    if (object.has("questionsGroup")) {
-                        JSONArray array = object.getJSONArray("questionsGroup");
+            public void onSuccess(JSONObject userObj) {
 
-                        LinearLayoutManager manager = new LinearLayoutManager(ShowStatusActivity.this);
-                        manager.setOrientation(LinearLayoutManager.VERTICAL);
-                        rv_status.setLayoutManager(manager);
+                // 2. Načítame všetky kategórie z Firestore kolekcie "categories" [1]
+                FirebaseFirestore.getInstance().collection("categories")
+                        .get()
+                        .addOnSuccessListener(queryDocumentSnapshots -> {
+                            rl_Loader.setVisibility(View.GONE);
+                            try {
+                                // Načítame tvoje záujmy z plochého poľa vo Firestore
+                                java.util.List<String> userInterests = new java.util.ArrayList<>();
+                                if (userObj.has("interests")) {
+                                    JSONArray interestsArray = userObj.getJSONArray("interests");
+                                    for (int i = 0; i < interestsArray.length(); i++) {
+                                        userInterests.add(interestsArray.getString(i));
+                                    }
+                                }
 
-                        StatusListAdapter userListAdapter = new StatusListAdapter(ShowStatusActivity.this, array);
-                        rv_status.setAdapter(userListAdapter);
+                                // Vytvoríme dynamický JSONArray, ktorý očakáva tvoj StatusListAdapter
+                                JSONArray groupedArray = new JSONArray();
 
-                        android.widget.Toast.makeText(ShowStatusActivity.this,
-                                "DEBUG: Záujmy úspešne načítané z Firestore!",
-                                android.widget.Toast.LENGTH_SHORT).show();
-                    } else {
-                        android.widget.Toast.makeText(ShowStatusActivity.this,
-                                "DEBUG: Profil úspešný, ale 'questionsGroup' v databáze chýba.",
-                                android.widget.Toast.LENGTH_LONG).show();
-                        rv_status.setAdapter(new StatusListAdapter(ShowStatusActivity.this, new JSONArray()));
-                    }
-                } catch (JSONException e) {
-                    e.printStackTrace();
-                    android.widget.Toast.makeText(ShowStatusActivity.this,
-                            "DEBUG JSON CHYBA: " + e.getMessage(),
-                            android.widget.Toast.LENGTH_LONG).show();
-                }
+                                for (com.google.firebase.firestore.DocumentSnapshot doc : queryDocumentSnapshots.getDocuments()) {
+                                    String categoryName = doc.getString("name");
+                                    List<String> subcategories = (List<String>) doc.get("subcategories");
+
+                                    if (categoryName != null && subcategories != null) {
+                                        JSONArray matchedQuestions = new JSONArray();
+
+                                        // Skontrolujeme, ktoré záujmy z tejto kategórie si používateľ vybral
+                                        for (String sub : subcategories) {
+                                            if (userInterests.contains(sub)) {
+                                                JSONObject questionObj = new JSONObject();
+                                                questionObj.put("question_name", sub);
+                                                matchedQuestions.put(questionObj);
+                                            }
+                                        }
+
+                                        // Ak vybral aspoň jeden záujem, pridáme celú kategóriu do zoznamu!
+                                        if (matchedQuestions.length() > 0) {
+                                            JSONObject groupObj = new JSONObject();
+                                            groupObj.put("category_name", categoryName);
+                                            groupObj.put("questions", matchedQuestions);
+                                            groupedArray.put(groupObj);
+                                        }
+                                    }
+                                }
+
+                                // 3. Vykreslíme zoznam tvojím pôvodným StatusListAdapter!
+                                LinearLayoutManager manager = new LinearLayoutManager(ShowStatusActivity.this);
+                                manager.setOrientation(LinearLayoutManager.VERTICAL);
+                                rv_status.setLayoutManager(manager);
+
+                                StatusListAdapter userListAdapter = new StatusListAdapter(ShowStatusActivity.this, groupedArray);
+                                rv_status.setAdapter(userListAdapter);
+
+                            } catch (Exception e) {
+                                e.printStackTrace();
+                            }
+                        })
+                        .addOnFailureListener(e -> {
+                            rl_Loader.setVisibility(View.GONE);
+                            Log.e("ShowStatusActivity", "Failed to fetch categories", e);
+                        });
             }
 
             @Override
             public void onFailure(String errorMessage) {
                 rl_Loader.setVisibility(View.GONE);
-                // Zobrazenie presnej Firestore chyby
-                android.widget.Toast.makeText(ShowStatusActivity.this,
-                        "DEBUG FIRESTORE CHYBA: " + errorMessage,
-                        android.widget.Toast.LENGTH_LONG).show();
                 CustomSnakbar.showErrorSnakabar(ShowStatusActivity.this, v, errorMessage);
             }
         });
     }
 
 
+    // --- INTERNÝ ADAPTÉR PRE ZOBRAZENIE ZÁUJMOV ---
+  /*  private class SelectedInterestsAdapter extends RecyclerView.Adapter<SelectedInterestsAdapter.ViewHolder> {
+        private List<String> list;
+
+        public SelectedInterestsAdapter(List<String> list) {
+            this.list = list;
+        }
+
+        @NonNull
+        @Override
+        public ViewHolder onCreateViewHolder(@NonNull ViewGroup parent, int viewType) {
+            View view = LayoutInflater.from(parent.getContext()).inflate(R.layout.text_item, parent, false);
+            return new ViewHolder(view);
+        }
+
+        @Override
+        public void onBindViewHolder(@NonNull ViewHolder holder, int position) {
+            // Zobrazíme indexované záujmy z Firestore v angličtine
+            holder.txt_name.setText((position + 1) + ". " + list.get(position));
+
+            // Skryjeme prepínač pre zobrazenie
+            View switchView = holder.itemView.findViewById(R.id.switch_interest);
+            if (switchView != null) switchView.setVisibility(View.GONE);
+        }
+
+        @Override
+        public int getItemCount() {
+            return list.size();
+        }
+
+        class ViewHolder extends RecyclerView.ViewHolder {
+            TextView txt_name;
+            public ViewHolder(@NonNull View itemView) {
+                super(itemView);
+                txt_name = itemView.findViewById(R.id.txt_name);
+            }
+        }
+    }*/
 }

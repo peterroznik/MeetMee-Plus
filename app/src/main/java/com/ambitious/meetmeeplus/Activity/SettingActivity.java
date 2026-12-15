@@ -33,21 +33,27 @@ public class SettingActivity extends AppCompatActivity implements View.OnClickLi
 
     private ImageView back_btn;
     private RelativeLayout rl_Loader, change_pass_layout, about_layout, term_layout, policy_layout, contact_layout, logout_layout, delete_layout;
-    private ToggleButton toggleButton;
+    private ToggleButton toggleButton, switchtoggleButton; // Pridaný switchtoggleButton pre Firestore zobrazenie
     private String user_id, notification;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
-        setContentView(R.layout.activity_setting);
-        findId();
+        setContentView(R.layout.activity_setting); // 1. NAJSKÔR nastavíme XML rozloženie
+        findId(); // 2. POTOM inicializujeme všetky prvky z XML
+
         user_id = getData(this, "user_id", "");
         notification = getData(this, "notification", "");
+
         if (notification.equalsIgnoreCase("0")) {
             toggleButton.setChecked(true);
         } else {
             toggleButton.setChecked(false);
         }
+
+        // --- NAČÍTANIE STAVU PREPÍNAČA ZOBRAZENIA (Kruh/Štvorec) ---
+        boolean isEdge = getData(this, "marker_style", "circle").equalsIgnoreCase("edge");
+        switchtoggleButton.setChecked(isEdge);
     }
 
     private void findId() {
@@ -60,6 +66,7 @@ public class SettingActivity extends AppCompatActivity implements View.OnClickLi
         logout_layout = findViewById(R.id.logout_layout);
         delete_layout = findViewById(R.id.delete_layout);
         toggleButton = findViewById(R.id.toggleButton);
+        switchtoggleButton = findViewById(R.id.switchtoggleButton); // Inicializácia nášho ToggleButton prepínača
         rl_Loader = findViewById(R.id.rl_Loader);
 
         back_btn.setOnClickListener(this);
@@ -71,6 +78,7 @@ public class SettingActivity extends AppCompatActivity implements View.OnClickLi
         logout_layout.setOnClickListener(this);
         delete_layout.setOnClickListener(this);
 
+        // Prepínač pre notifikácie
         toggleButton.setOnCheckedChangeListener(new CompoundButton.OnCheckedChangeListener() {
             @Override
             public void onCheckedChanged(CompoundButton compoundButton, boolean b) {
@@ -79,6 +87,17 @@ public class SettingActivity extends AppCompatActivity implements View.OnClickLi
                 } else {
                     saveData(getApplicationContext(), "notification", "0");
                 }
+            }
+        });
+
+        // Prepínač pre štýl mapy (Kruh/Štvorec)
+        switchtoggleButton.setOnCheckedChangeListener(new CompoundButton.OnCheckedChangeListener() {
+            @Override
+            public void onCheckedChanged(CompoundButton compoundButton, boolean b) {
+                saveData(getApplicationContext(), "marker_style", b ? "edge" : "circle");
+                Toast.makeText(getApplicationContext(),
+                        "Zobrazenie nastavené na: " + (b ? "Hranaté" : "Okrúhle"),
+                        Toast.LENGTH_SHORT).show();
             }
         });
     }
@@ -100,7 +119,7 @@ public class SettingActivity extends AppCompatActivity implements View.OnClickLi
         } else if (view == logout_layout) {
             saveData(getApplicationContext(), "ldata", null);
             saveData(getApplicationContext(), "user_id", null);
-            Intent intent = new Intent(getApplicationContext(), LoginActivity.class);
+            Intent intent = new Intent(getApplicationContext(), ConfirmActivity.class);
             intent.addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP);
             intent.addFlags(Intent.FLAG_ACTIVITY_CLEAR_TASK);
             startActivity(intent);
@@ -121,7 +140,6 @@ public class SettingActivity extends AppCompatActivity implements View.OnClickLi
                     if (response.isSuccessful()) {
                         String responseData = response.body().string();
                         JSONObject object = new JSONObject(responseData);
-                       // System.out.println("Login" + object);
                         if (object.getString("status").equals("1")) {
                             Toast.makeText(SettingActivity.this, getResources().getString(R.string.str_sucess), Toast.LENGTH_SHORT).show();
                             saveData(getApplicationContext(), "ldata", null);
@@ -137,7 +155,6 @@ public class SettingActivity extends AppCompatActivity implements View.OnClickLi
                     } else {
                         CustomSnakbar.showSnakabar(SettingActivity.this, v, getString(R.string.str_fail));
                     }
-
                 } catch (IOException | JSONException e) {
                     e.printStackTrace();
                 }

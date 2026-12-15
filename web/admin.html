@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>MeetMee-Plus Admin</title>
+    <style>
+        body { font-family: Arial, sans-serif; padding: 20px; max-width: 700px; margin: auto; background: #f4f6f9; }
+        h1 { color: #0f172a; }
+        .card { background: white; padding: 20px; border-radius: 8px; margin-bottom: 20px; box-shadow: 0 4px 6px rgba(0,0,0,0.1); }
+        input, button { padding: 10px; margin: 5px 0; display: block; width: 100%; box-sizing: border-box; }
+        button { background: #1d4ed8; color: white; border: none; border-radius: 4px; cursor: pointer; font-weight: bold; }
+        ul { list-style: none; padding: 0; }
+        li { background: #f1f5f9; padding: 12px; margin: 5px 0; border-radius: 4px; border-left: 4px solid #1d4ed8; }
+    </style>
+</head>
+<body>
+    <h1>MeetMee-Plus Admin Panel</h1>
+    
+    <!-- Formulár na pridanie kategórie -->
+    <div class="card">
+        <h3>Add / Edit Category</h3>
+        <input id="catId" placeholder="Category ID (e.g., sports_id)" />
+        <input id="catName" placeholder="Category Name (e.g., Hobbies)" />
+        <input id="subCats" placeholder="Subcategories (comma separated: Sports, Music, Books)" />
+        <button id="btnSave">Save to Firestore</button>
+    </div>
+
+    <!-- Zoznam kategórií v reálnom čase -->
+    <div class="card">
+        <h3>Current Database Categories</h3>
+        <ul id="list">Loading...</ul>
+    </div>
+
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-app.js";
+        import { getFirestore, collection, doc, setDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js";
+
+        // --- TVOJA KOMPLETNÁ KONFIGURÁCIA Z FIRESTORE ---
+        const firebaseConfig = {
+            apiKey: "AIzaSyDIQ-t5eoCOtqCvJ7C0QcupNGil79Y3IJo",
+            authDomain: "meetmee-plus.firebaseapp.com",
+            projectId: "meetmee-plus",
+            storageBucket: "meetmee-plus.firebasestorage.app",
+            messagingSenderId: "992580970762",
+            appId: "1:992580970762:web:7c704025e39f9d5147b2f3",
+            measurementId: "G-5PLSGQDKLR"
+        };
+
+        const app = initializeApp(firebaseConfig);
+        const db = getFirestore(app);
+
+        // Načítanie kategórií z databázy v reálnom čase
+        onSnapshot(collection(db, "categories"), (snapshot) => {
+            const listElement = document.getElementById("list");
+            listElement.innerHTML = "";
+            snapshot.forEach(docSnap => {
+                const data = docSnap.data();
+                const li = document.createElement("li");
+                li.innerHTML = `<strong>${data.name}</strong> (ID: <code>${docSnap.id}</code>)<br/>
+                                <small style="color:#555;">Subcategories: ${data.subcategories ? data.subcategories.join(", ") : "None"}</small>`;
+                listElement.appendChild(li);
+            });
+        });
+
+        // Zápis/Úprava kategórií do Firestore
+        document.getElementById("btnSave").addEventListener("click", async () => {
+            const id = document.getElementById("catId").value.trim();
+            const name = document.getElementById("catName").value.trim();
+            const subsInput = document.getElementById("subCats").value;
+            const subs = subsInput ? subsInput.split(",").map(s => s.trim()) : [];
+
+            if (id && name) {
+                await setDoc(doc(db, "categories", id), { name: name, subcategories: subs });
+                document.getElementById("catId").value = "";
+                document.getElementById("catName").value = "";
+                document.getElementById("subCats").value = "";
+                alert("Category successfully saved to Firestore!");
+            } else {
+                alert("Please enter both Category ID and Name!");
+            }
+        });
+    </script>
+
+</body>
+</html>

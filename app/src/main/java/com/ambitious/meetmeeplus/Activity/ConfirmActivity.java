@@ -15,19 +15,40 @@ public class ConfirmActivity extends AppCompatActivity {
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_confirm);
+
+        // --- AUTOMATICKÝ DIALÓG PRE VÝBER JAZYKA PRI ŠTARTE ---
+        // Zobrazí sa iba vtedy, ak používateľ ešte nemá vybraný žiadny jazyk
+        String currentLocale = androidx.appcompat.app.AppCompatDelegate.getApplicationLocales().toLanguageTags();
+        if (currentLocale.isEmpty()) {
+            showLanguageSelectionDialog();
+        }
+
         ok_btn = findViewById(R.id.ok_btn);
         ok_btn.setOnClickListener(view -> {
-            startActivity(new Intent(getApplicationContext(), CookiesActivity.class));  //LoginActivity
+            startActivity(new Intent(getApplicationContext(), CookiesActivity.class));
             finish();
         });
     }
 
-    @Override
-    public void onBackPressed() {
-        super.onBackPressed();
-        finish();
+    // Pomocná metóda na zobrazenie výberu jazyka
+    private void showLanguageSelectionDialog() {
+        String[] languages = {"English (EN)", "Slovenčina (SK)"};
+        androidx.appcompat.app.AlertDialog.Builder builder = new androidx.appcompat.app.AlertDialog.Builder(this);
+        builder.setTitle("Select Language / Zvoľte jazyk");
+        builder.setCancelable(false); // Používateľ musí vybrať jednu z možností
+        builder.setItems(languages, (dialog, which) -> {
+            androidx.core.os.LocaleListCompat appLocale;
+            if (which == 0) {
+                // Prepne do angličtiny ("en")
+                appLocale = androidx.core.os.LocaleListCompat.forLanguageTags("en");
+            } else {
+                // Prepne do slovenčiny ("sk")
+                appLocale = androidx.core.os.LocaleListCompat.forLanguageTags("sk");
+            }
+            // Systémový zápis voľby do AndroidX (uloží si to natrvalo!)
+            androidx.appcompat.app.AppCompatDelegate.setApplicationLocales(appLocale);
+        });
+        builder.show();
     }
-
-
 
 }

@@ -11,6 +11,7 @@ import androidx.appcompat.widget.AppCompatImageView;
 import androidx.appcompat.widget.AppCompatTextView;
 
 import android.app.Dialog;
+import android.content.Context;
 import android.content.Intent;
 import android.graphics.Bitmap;
 import android.graphics.Canvas;
@@ -71,6 +72,7 @@ import org.json.JSONException;
 import org.json.JSONObject;
 
 import java.io.IOException;
+import java.util.ArrayList;
 import java.util.List;
 
 import de.hdodenhof.circleimageview.CircleImageView;
@@ -115,6 +117,15 @@ public class HomeActivity extends AppCompatActivity implements View.OnClickListe
     private boolean isFirst = true;
     private Handler handler;
     private boolean isMarkerRotating = false;
+
+    private List<String> myInterests = new ArrayList<>(); // Tvoje záujmy pre porovnanie
+
+    private java.util.Set<String> shownMatchPopups = new java.util.HashSet<>();
+
+    private android.location.LocationManager locationManager;
+    private android.location.LocationListener locationListener;
+
+
 
     @Override
 
@@ -232,77 +243,70 @@ public class HomeActivity extends AppCompatActivity implements View.OnClickListe
 
     }
 
+    @Override
 
-    private void locationUpdate() {
+    protected void onPause() {
 
-        handler = new Handler();
+        super.onPause();
 
-        handler.postDelayed(new Runnable() {
+        // Vypneme GPS zameriavač, keď je aplikácia na pozadí (šetrí to 100% batérie!)
 
-            public void run() {
+        if (locationManager != null && locationListener != null) {
 
-                handler.postDelayed(this, 3000);
+            locationManager.removeUpdates(locationListener);
 
-                try {
-
-                    GPSTracker track = new GPSTracker(HomeActivity.this);
-
-                    if (track.canGetLocation()) {
-
-                        new_latitude = track.getLatitude();
-
-                        new_longitude = track.getLongitude();
-
-
-                        Location startPoint = new Location("locationA");
-
-                        startPoint.setLatitude(latitude);
-
-                        startPoint.setLongitude(longitude);
-
-
-                        Location endPoint = new Location("locationB");
-
-                        endPoint.setLatitude(new_latitude);
-
-                        endPoint.setLongitude(new_longitude);
-
-                        double distance = startPoint.distanceTo(endPoint);
-
-
-                        if (distance > 100) {
-
-                            if (myMarker != null) {
-
-                                moveVechile(myMarker, track.getLocation());
-
-                                CameraUpdate location = CameraUpdateFactory.newLatLngZoom(new LatLng(new_latitude, new_longitude), 17);
-
-                                mMap.animateCamera(location);
-
-
-
-                                // Voláme uloženie do Firestore
-
-                                updateProfileInFirestore();
-
-                            }
-
-                        }
-
-                    }
-
-                } catch (Exception e) {
-
-                    e.printStackTrace();
-
-                }
-
-            }
-
-        }, 3000);
+        }
 
     }
+
+
+
+    private void locationUpdate() {
+        try {
+            locationManager = (android.location.LocationManager) getSystemService(Context.LOCATION_SERVICE);
+
+            locationListener = new android.location.LocationListener() {
+                @Override
+                public void onLocationChanged(@NonNull android.location.Location location) {
+                    new_latitude = location.getLatitude();
+                    new_longitude = location.getLongitude();
+
+                    Log.d("MEETMEE_DEBUG", "Nová poloha (reálny pohyb o > 3m): " + new_latitude + ", " + new_longitude);
+
+                    latitude = new_latitude;
+                    longitude = new_longitude;
+
+                    // Okamžite posunieme marker na mape
+                    if (myMarker != null) {
+                        myMarker.setPosition(new LatLng(latitude, longitude));
+                    }
+
+                    // Zapíšeme novú polohu do Firestore
+                    updateProfileInFirestore();
+                }
+
+                @Override
+                public void onStatusChanged(String provider, int status, Bundle extras) {}
+                @Override
+                public void onProviderEnabled(@NonNull String provider) {}
+                @Override
+                public void onProviderDisabled(@NonNull String provider) {}
+            };
+
+            // REGISTRÁCIA ODBERU POLOHY:
+            // - 10000 ms (10 sekúnd): Časová ochrana Spark planu (pri rýchlej jazde zapíše max raz za 10s)
+            // - 3 metre: Zameriavač sa spustí IBA vtedy, ak sa reálne pohneš o 3 metre!
+            if (androidx.core.content.ContextCompat.checkSelfPermission(this, android.Manifest.permission.ACCESS_FINE_LOCATION) == android.content.pm.PackageManager.PERMISSION_GRANTED) {
+                locationManager.requestLocationUpdates(android.location.LocationManager.GPS_PROVIDER, 10000, 3, locationListener);
+            }
+        } catch (Exception e) {
+            e.printStackTrace();
+        }
+    }
+
+
+
+
 
 
     private void findId() {
@@ -444,60 +448,10 @@ public class HomeActivity extends AppCompatActivity implements View.OnClickListe
     public void onMapReady(@NonNull GoogleMap googleMap) {
         mMap = googleMap;
 
-        // 1. Správne otváranie a zatváranie po kliknutí na obrázok
-
-        mMap.setOnMarkerClickListener(new GoogleMap.OnMarkerClickListener() {
-
-            @Override
-
-            public boolean onMarkerClick(@NonNull Marker marker) {
-
-                if (currentlyOpenMarker != null && currentlyOpenMarker.getId().equals(marker.getId())) {
-
-                    // Ak klikneš na rovnaký obrázok, okno sa zatvorí
-
-                    marker.hideInfoWindow();
-
-                    currentlyOpenMarker = null;
-
-                } else {
-
-                    // Ak klikneš na iný obrázok, otvorí sa nové okno
-
-                    marker.showInfoWindow();
-
-                    currentlyOpenMarker = marker;
-
-                }
-
-                return true; // Spotrebuje kliknutie
-
-            }
-
-        });
-
-
-// 2. Resetovanie premennej, ak klikneš na prázdnu mapu (vtedy mapa okno skryje sama)
-
-        mMap.setOnMapClickListener(new GoogleMap.OnMapClickListener() {
-
-            @Override
-
-            public void onMapClick(@NonNull LatLng latLng) {
-
-                currentlyOpenMarker = null;
-
-            }
-
-        });
-
-
-
         // 1. Povieme mape, aby používala tvoje vlastné okienko s informáciami
         mMap.setInfoWindowAdapter(new MyInfoWindowAdapter());
 
-        // 2. Vypneme tie dve otravné Google navigačné tlačidlá v pravom dolnom rohu
-
+        // 2. Vypneme dve otravné Google navigačné tlačidlá v pravom dolnom rohu
         mMap.getUiSettings().setMapToolbarEnabled(false);
 
         mMap.setMapType(GoogleMap.MAP_TYPE_NORMAL);
@@ -505,11 +459,11 @@ public class HomeActivity extends AppCompatActivity implements View.OnClickListe
         mMap.getUiSettings().setZoomGesturesEnabled(true);
         mMap.getUiSettings().setCompassEnabled(true);
         mMap.setPadding(0, 0, 0, 100);
+
         GPSTracker track = new GPSTracker(this);
         if (track.canGetLocation()) {
             latitude = track.getLatitude();
             longitude = track.getLongitude();
-            //getMatchedUserCall(img_list);
 
             CameraUpdate location = CameraUpdateFactory.newLatLngZoom(new LatLng(latitude, longitude), zoomSize);
             mMap.animateCamera(location);
@@ -520,23 +474,132 @@ public class HomeActivity extends AppCompatActivity implements View.OnClickListe
             track.showSettingsAlert();
         }
 
-        mMap.setOnInfoWindowClickListener(new GoogleMap.OnInfoWindowClickListener() {
+        // 3. TU PO KLIKNUTÍ NA BUBLINU OTVORÍME NAŠE POMOCNÉ VÝBEROVÉ MENU!
+        /*mMap.setOnInfoWindowClickListener(new GoogleMap.OnInfoWindowClickListener() {
             @Override
             public void onInfoWindowClick(Marker marker) {
-                if (marker.getSnippet() != null) {
-                    try {
-                        startActivity(new Intent(HomeActivity.this, MatchProfileActivity.class).putExtra("parent_id", "" + new JSONObject(marker.getSnippet()).getString("1797203513177")));
-                    } catch (JSONException e) {
-                        e.printStackTrace();
-                    }
-                }
+                otvorMenuPreUzivatela(marker); // <--- Volanie našej novej metódy
             }
+        });*/
+
+        // V onMapReady() nastavíme kliknutie PRIAMO NA FOTKU (marker)
+        mMap.setOnMarkerClickListener(new GoogleMap.OnMarkerClickListener() {
+
+            @Override
+
+            public boolean onMarkerClick(@NonNull Marker marker) {
+
+                String title = marker.getTitle() != null ? marker.getTitle() : "Bez mena";
+
+                String snippet = marker.getSnippet();
+
+
+                Log.d("MEETMEE_DEBUG", "Kliknuté na marker: " + title);
+
+                Log.d("MEETMEE_DEBUG", "Snippet: " + snippet);
+
+
+                if (snippet != null && !snippet.isEmpty()) {
+
+                    android.widget.Toast.makeText(HomeActivity.this,
+
+                            "LADENIE: Otváram menu pre: " + title,
+
+                            android.widget.Toast.LENGTH_SHORT).show();
+
+                    otvorMenuPreUzivatela(marker);
+
+                } else {
+
+                    // Ak je snippet prázdny, menu sa neotvorí
+
+                    android.widget.Toast.makeText(HomeActivity.this,
+
+                            "LADENIE CHYBA: Marker '" + title + "' nemá žiadne dáta (Snippet je null)!",
+
+                            android.widget.Toast.LENGTH_LONG).show();
+
+                }
+
+                return true; // Zablokuje starú bublinu
+
+            }
+
         });
+
     }
+
+    private void otvorMenuPreUzivatela(Marker marker) {
+        if (marker.getSnippet() == null) return;
+        try {
+            JSONObject object = new JSONObject(marker.getSnippet());
+
+            // Bezpečne skontrolujeme oba formáty ID (s podčiarnikom aj bez)
+            String tempId = object.optString("user_id", "");
+            if (tempId.isEmpty()) {
+                tempId = object.optString("userId", "");
+            }
+
+            final String parentId = tempId;
+            final String userName = object.optString("name", "Užívateľ");
+
+            if (parentId.isEmpty()) {
+                android.widget.Toast.makeText(HomeActivity.this, "LADENIE CHYBA: V snipete chýba ID používateľa!", android.widget.Toast.LENGTH_LONG).show();
+                return;
+            }
+
+            String[] options = {"Zobraziť profil", "Spustiť čet"};
+            androidx.appcompat.app.AlertDialog.Builder builder = new androidx.appcompat.app.AlertDialog.Builder(HomeActivity.this);
+            builder.setTitle("Čo chcete urobiť s " + userName + "?");
+            builder.setItems(options, new android.content.DialogInterface.OnClickListener() {
+                @Override
+                public void onClick(android.content.DialogInterface dialog, int which) {
+                    if (which == 0) {
+                        // --- 1. MOŽNOSŤ: ZOBRAZIŤ PROFIL ---
+                        if (parentId.equals(user_id)) {
+                            // Ak si klikol na seba ("Ja"), otvoríme tvoj krásny profil (MyProfileActivity)
+                            Intent intent = new Intent(HomeActivity.this, MyProfileActivity.class);
+                            startActivity(intent);
+                        } else {
+                            // Ak na niekoho iného, otvoríme MatchProfileActivity
+                            Intent intent = new Intent(HomeActivity.this, MatchProfileActivity.class);
+                            intent.putExtra("parent_id", parentId);
+                            startActivity(intent);
+                        }
+// Nájdi toto v otvorMenuPreUzivatela() a prepíš HistoryActivity na ChatActivity:
+
+                    } else if (which == 1) {
+
+                        // --- 2. MOŽNOSŤ: SPUSTIŤ ČET PRIAMO S POUŽÍVATEĽOM ---
+
+                        Intent intent = new Intent(HomeActivity.this, ChatActivity.class); // <--- SEM DOPÍŠ ChatActivity namiesto HistoryActivity!
+
+                        intent.putExtra("receiver_id", parentId);
+
+                        intent.putExtra("name", userName);
+
+                        startActivity(intent);
+
+                    }
+
+                }
+            });
+            builder.show();
+        } catch (Exception e) {
+            android.widget.Toast.makeText(HomeActivity.this, "LADENIE DIALÓG CHYBA: " + e.getMessage(), android.widget.Toast.LENGTH_LONG).show();
+            e.printStackTrace();
+        }
+    }
+
+
+
+
+
 
     private void getUsersCall(final View v) {
 
         rl_Loader.setVisibility(View.VISIBLE);
+
 
         com.ambitious.meetmeeplus.App.FirestoreHelper.getUsersList(user_id, new com.ambitious.meetmeeplus.App.FirestoreHelper.FirestoreCallback<List<UsersResult>>() {
 
@@ -563,13 +626,17 @@ public class HomeActivity extends AppCompatActivity implements View.OnClickListe
 
                             final JSONObject myData = new JSONObject();
 
-                            myData.put("name", user_name); // <--- Použije skutočné meno
+                            myData.put("name", user_name);
 
-                            myData.put("age", user_age);   // <--- Použije skutočný vek
+                            myData.put("age", user_age);
 
                             myData.put("distance", String.format("GPS: %.4f, %.4f", latitude, longitude));
 
                             myData.put("user_image", user_image != null ? user_image : "");
+
+                            myData.put("user_id", user_id); // <--- TENTO RIADOK TU DOPÍŠ!
+                            //myData.put("user_id", "1797203513177"); // <--- TENTO RIADOK TU DOPÍŠ!
+
 
 
 
@@ -583,25 +650,28 @@ public class HomeActivity extends AppCompatActivity implements View.OnClickListe
 
                                     .into(new CustomTarget<Bitmap>() {
 
+                                        // Prepíš vnútro Glide úspešného načítania v getUsersCall():
                                         @Override
-
                                         public void onResourceReady(@NonNull Bitmap resource, @Nullable Transition<? super Bitmap> transition) {
+                                            // 1. Načítame voľbu z nastavení
+                                            String style = getData(HomeActivity.this, "marker_style", "circle");
+                                            Bitmap finalMarker;
+                                            String shortGps = String.format("GPS: %.3f, %.3f", latitude, longitude);
 
-                                            Bitmap circularMarker = getCircularBitmap(resource);
-
-
+                                            // 2. Podľa voľby vygenerujeme buď kruh, alebo tvoj nový štvorec s textom!
+                                            if (style.equalsIgnoreCase("edge")) {
+                                                finalMarker = getSquareMarkerBitmap(resource, "Ja", user_age, shortGps);
+                                            } else {
+                                                finalMarker = getCircularBitmap(resource);
+                                            }
 
                                             myMarker = mMap.addMarker(new MarkerOptions()
-
                                                     .position(new LatLng(latitude, longitude))
-
-                                                    .snippet(myData.toString()) // Týmto priradíme tvoje údaje k kliknutiu!
-
+                                                    .snippet(myData.toString())
                                                     .title("Ja")
-
-                                                    .icon(BitmapDescriptorFactory.fromBitmap(circularMarker)));
-
+                                                    .icon(BitmapDescriptorFactory.fromBitmap(finalMarker))); // <--- Použije správny štýl!
                                         }
+
 
 
                                         @Override
@@ -620,37 +690,49 @@ public class HomeActivity extends AppCompatActivity implements View.OnClickListe
 
 
 
-                    // --- 2. VYKRESLENIE OSTATNÝCH POUŽÍVATEĽOV ---
-
+// --- 2. VYKRESLENIE OSTATNÝCH POUŽÍVATEĽOV (S VÝPOČTOM ZHODY) ---
                     if (list != null) {
-
                         for (int i = 0; i < list.size(); i++) {
-
                             String uLat = list.get(i).getLat();
-
                             String uLng = list.get(i).getLng();
 
                             if (uLat != null && uLng != null && !uLat.isEmpty() && !uLng.isEmpty()) {
-
                                 try {
-
                                     double lat = Double.parseDouble(uLat);
-
                                     double lng = Double.parseDouble(uLng);
 
-                                    addCustomMarker(lat, lng, list.get(i).getUserImage(), list.get(i).getName(), "" + list.get(i).getDistance(), new Gson().toJson(list.get(i)));
+                                    // 1. Získame záujmy tohto konkrétneho používateľa z Firestore
+                                    List<String> otherInterests = list.get(i).getInterests();
+
+                                    // 2. Vypočítame percentuálnu zhodu s tvojimi záujmami
+                                    int matchPercent = calculateMatchPercentage(myInterests, otherInterests);
+
+                                    // --- SEM PRIDAJ TENTO NOVÝ BLOK PRE 100% POPUP ---
+
+                                    if (matchPercent == 100) {
+
+                                        showInterestMatchDialog(list.get(i)); // Vyvolá popup pre 100% zhodu!
+
+                                    }
+
+
+                                    // 3. Ak máte aspoň 1 spoločný záujem, ukážeme zhodu, inak vzdialenosť v km
+                                    String textToShow = matchPercent > 0
+                                            ? "Match " + matchPercent + "%"
+                                            : list.get(i).getDistance() + " km";
+
+                                    // 4. Vykreslíme okrúhly marker s textom zhody
+                                    addCustomMarker(lat, lng, list.get(i).getUserImage(), list.get(i).getName(), textToShow, new Gson().toJson(list.get(i)));
+
+
 
                                 } catch (Exception e) {
-
                                     e.printStackTrace();
-
                                 }
-
                             }
-
                         }
-
                     }
+
 
                 }
 
@@ -664,6 +746,44 @@ public class HomeActivity extends AppCompatActivity implements View.OnClickListe
 
             }
 
+            private void showInterestMatchDialog(UsersResult user) {
+                if (shownMatchPopups.contains(user.getUserId())) return; // Poistka proti opakovaniu
+                shownMatchPopups.add(user.getUserId());
+
+                // Tento kód doplň priamo do showInterestMatchDialog a showProximityMatchDialog pri úspešnom matchi:
+                Map<String, Object> matchData = new HashMap<>();
+                matchData.put("sender_id", user_id);
+                matchData.put("receiver_id", user.getUserId());
+                matchData.put("chat_message", "Match Detected! Let's start chatting."); // Prvá uvítacia správa [1]
+                matchData.put("type", "text");
+                matchData.put("timestamp", System.currentTimeMillis());
+
+                FirebaseFirestore.getInstance().collection("chats")
+                        .add(matchData)
+                        .addOnSuccessListener(documentReference -> Log.d("MEETMEE_DEBUG", "Match úspešne zapísaný do histórie."));
+
+
+                // Na tento správny kód (odkaz na HomeActivity):
+
+                android.app.Dialog dialog = new android.app.Dialog(HomeActivity.this); // <--- Zmena na HomeA
+                dialog.setContentView(R.layout.show_match_dialog); // Tvoj pekný xml layout pre match
+
+                // Nastavenie textu v popup okne
+                TextView txt_title = dialog.findViewById(R.id.txt_name); // Alebo tvoje ID textu
+                txt_title.setText("You have 100% match with " + user.getName() + "!");
+
+                dialog.findViewById(R.id.img_user).setOnClickListener(v -> {
+                    // Otvorí priamy čet
+                    // Na správny čistý kód (v oboch metódach):
+
+                    Intent intent = new Intent(HomeActivity.this, ChatActivity.class); // <--- Vymaž [1]!
+                    intent.putExtra("receiver_id", user.getUserId());
+                    intent.putExtra("name", user.getName());
+                    startActivity(intent);
+                    dialog.dismiss();
+                });
+                dialog.show();
+            }
 
             @Override
 
@@ -677,33 +797,37 @@ public class HomeActivity extends AppCompatActivity implements View.OnClickListe
 
         });
 
+
+
     }
 
 
     private Marker addCustomMarker(double latitude, double longitude, String image, String name, String distance, String data) {
-        LatLng latLng = new LatLng(latitude, longitude);
-        //  Log.e("Location of " + name, " :- " + latLng);
-        Marker marker = null;
 
-//        BitmapDrawable bitmapdraw = (BitmapDrawable) getResources().getDrawable(R.drawable.user_marker);
-//        Bitmap b = bitmapdraw.getBitmap();
-//        Bitmap imageBitmap = Bitmap.createScaledBitmap(b, 80, 120, false);
+        LatLng latLng = new LatLng(latitude, longitude);
 
         Bitmap imageBitmap = createStoreMarker(image, name, distance);
 
-        if (chk_info.isChecked()) {
-            marker = mMap.addMarker(new MarkerOptions()
-                    .position(latLng)
-                    .snippet(data)
-                    .icon(BitmapDescriptorFactory.fromBitmap(imageBitmap)));
-            marker.setTitle(name);
-        } else {
-            marker = mMap.addMarker(new MarkerOptions()
-                    .position(latLng)
-                    .icon(BitmapDescriptorFactory.fromBitmap(imageBitmap)));
-        }
+
+        // Vždy priradíme snippet(data) a title(name)
+
+        Marker marker = mMap.addMarker(new MarkerOptions()
+
+                .position(latLng)
+
+                .snippet(data) // <--- KRUCIALNY RIADOK pre prenos dát!
+
+                .title(name)
+
+                .icon(BitmapDescriptorFactory.fromBitmap(imageBitmap)));
+
+
+
         return marker;
+
     }
+
+
 
     private Bitmap createStoreMarker(String image, String name, String distance) {
         Bitmap bitmap = null;
@@ -781,6 +905,14 @@ public class HomeActivity extends AppCompatActivity implements View.OnClickListe
         return output;
     }
 
+    private int calculateMatchPercentage(List<String> myInterests, List<String> otherInterests) {
+        if (myInterests == null || otherInterests == null || myInterests.isEmpty()) return 0;
+        int sharedCount = 0;
+        for (String interest : myInterests) {
+            if (otherInterests.contains(interest)) sharedCount++;
+        }
+        return (sharedCount * 100) / myInterests.size();
+    }
 
     //-------------------------------------------------------------
 
@@ -809,6 +941,16 @@ public class HomeActivity extends AppCompatActivity implements View.OnClickListe
                     // --- TU ULOŽÍME MENO A VEK Z FIRESTORE ---
                     user_name = object.optString("name", "Ja");
                     user_age = object.optString("age", "");
+
+                    // Pridaj toto vnútri onSuccess() v getProfileCall():
+                    myInterests.clear();
+                    if (object.has("interests")) {
+                        JSONArray arr = object.getJSONArray("interests");
+                        for (int i = 0; i < arr.length(); i++) {
+                            myInterests.add(arr.getString(i));
+                        }
+                    }
+
 
                     Glide.with(HomeActivity.this)
                             .load(user_image)
@@ -1128,6 +1270,47 @@ public class HomeActivity extends AppCompatActivity implements View.OnClickListe
         return brng;
     }
 
+    private Bitmap getSquareMarkerBitmap(Bitmap bitmap, String name, String age, String gps) {
+        int w = 160;  // Zväčšená šírka markeru (zo 120 na 160)
+        int h = 220;  // Zväčšená výška (160 fotka + 60 textové pole)
+        Bitmap output = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888);
+        Canvas canvas = new Canvas(output);
+
+        android.graphics.Paint paint = new android.graphics.Paint();
+        paint.setAntiAlias(true);
+
+        // 1. Biele pozadie a výraznejšie ohraničenie
+        paint.setColor(0xFFFFFFFF);
+        canvas.drawRect(0, 0, w, h, paint);
+
+        paint.setStyle(android.graphics.Paint.Style.STROKE);
+        paint.setColor(0xFFCCCCCC); // Výraznejší sivý okraj
+        paint.setStrokeWidth(4);    // Hrubšie ohraničenie (z 3 na 4)
+        canvas.drawRect(0, 0, w, h, paint);
+
+        // 2. Orezanie a vykreslenie väčšej fotky (štvorec 160x160)
+        paint.setStyle(android.graphics.Paint.Style.FILL);
+        int size = Math.min(bitmap.getWidth(), bitmap.getHeight());
+        Bitmap squarePhoto = Bitmap.createBitmap(bitmap, (bitmap.getWidth() - size) / 2, (bitmap.getHeight() - size) / 2, size, size);
+        Bitmap scaledPhoto = Bitmap.createScaledBitmap(squarePhoto, w, w, true);
+        canvas.drawBitmap(scaledPhoto, 0, 0, paint);
+
+        // 3. Vykreslenie podstatne väčšieho textu (Meno + Vek a GPS)
+        paint.setColor(0xFF222222); // Kontrastnejšia čierna farba
+        paint.setTextSize(15);      // Výrazne zväčšené písmo (z 11 na 15)
+        paint.setFakeBoldText(true);
+        canvas.drawText(name + " (" + age + ")", 8, w + 22, paint);
+
+        paint.setColor(0xFF555555); // Kontrastnejšia sivá pre GPS súradnice
+        paint.setTextSize(11);      // Výrazne zväčšené písmo (z 9 na 11)
+        paint.setFakeBoldText(false);
+        canvas.drawText(gps, 8, w + 44, paint);
+
+        return output;
+    }
+
+
+
     /*
     private void createTestMeeting() {
         FirebaseFirestore db = FirebaseFirestore.getInstance();
@@ -1152,5 +1335,62 @@ public class HomeActivity extends AppCompatActivity implements View.OnClickListe
     }
 
      */
+
+    private void showInterestMatchDialog(UsersResult user) {
+        if (shownMatchPopups.contains(user.getUserId())) return; // Poistka proti opakovaniu
+        shownMatchPopups.add(user.getUserId());
+
+        android.app.Dialog dialog = new android.app.Dialog(this);
+        dialog.setContentView(R.layout.show_match_dialog); // Tvoj pekný xml layout pre match
+
+        // Nastavenie textu v popup okne
+        TextView txt_title = dialog.findViewById(R.id.txt_name); // Alebo tvoje ID textu
+        txt_title.setText("You have 100% match with " + user.getName() + "!");
+
+        dialog.findViewById(R.id.img_user).setOnClickListener(v -> {
+            // Otvorí priamy čet
+            Intent intent = new Intent(HomeActivity.this, ChatActivity.class);
+            intent.putExtra("receiver_id", user.getUserId());
+            intent.putExtra("name", user.getName());
+            startActivity(intent);
+            dialog.dismiss();
+        });
+        dialog.show();
+    }
+
+    private void showProximityMatchDialog(UsersResult user) {
+        if (shownMatchPopups.contains(user.getUserId())) return; // Poistka
+        shownMatchPopups.add(user.getUserId());
+
+        // Tento kód doplň priamo do showInterestMatchDialog a showProximityMatchDialog pri úspešnom matchi:
+        Map<String, Object> matchData = new HashMap<>();
+        matchData.put("sender_id", user_id);
+        matchData.put("receiver_id", user.getUserId());
+        matchData.put("chat_message", "Match Detected! Let's start chatting."); // Prvá uvítacia správa [1]
+        matchData.put("type", "text");
+        matchData.put("timestamp", System.currentTimeMillis());
+
+        FirebaseFirestore.getInstance().collection("chats")
+                .add(matchData)
+                .addOnSuccessListener(documentReference -> Log.d("MEETMEE_DEBUG", "Match úspešne zapísaný do histórie."));
+
+
+        // Na tento správny kód:
+
+        android.app.AlertDialog.Builder builder = new android.app.AlertDialog.Builder(HomeActivity.this); // <--- Zmena na HomeActivity.this
+
+        builder.setTitle("User Nearby!");
+        builder.setMessage("You are near " + user.getName() + " (" + user.getAge() + " years)!\nInterests: " + user.getInterests());
+
+        builder.setPositiveButton("Chat Now", (dialog, which) -> {
+            Intent intent = new Intent(HomeActivity.this, ChatActivity.class);
+            intent.putExtra("receiver_id", user.getUserId());
+            intent.putExtra("name", user.getName());
+            startActivity(intent);
+        });
+        builder.setNegativeButton("Later", (dialog, which) -> dialog.dismiss());
+        builder.show();
+    }
+
 
 }

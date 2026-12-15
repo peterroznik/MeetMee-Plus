@@ -16,90 +16,161 @@
             android:id="@+id/second_lyt"
             android:layout_width="match_parent"
             android:layout_height="match_parent"
+
             android:visibility="visible">
 
+            <!-- UPRAVENÁ MODRÁ LIŠTA (Pozadie ide až navrch, ikony sú bezpečne posunuté pod kameru) -->
+
             <RelativeLayout
+
                 android:id="@+id/lay_main"
+
                 android:layout_width="match_parent"
-                android:layout_height="@dimen/_70sdp"
+
+                android:layout_height="@dimen/_90sdp"
+
+                android:paddingTop="30dp"
+
                 android:background="@drawable/home_top_bg"
+
                 android:backgroundTint="@color/colorPrimaryDark"
+
                 android:elevation="@dimen/_20sdp"
+
                 android:scaleType="fitXY">
 
-                <de.hdodenhof.circleimageview.CircleImageView
-                    android:id="@+id/profile_image"
-                    android:layout_width="@dimen/_35sdp"
-                    android:layout_height="@dimen/_35sdp"
-                    android:layout_centerVertical="true"
-                    android:layout_gravity="center"
-                    android:layout_marginLeft="@dimen/_10sdp"
-                    android:elevation="@dimen/_1sdp"
-                    android:gravity="center"
-                    android:src="@drawable/logo_1" />
+
+            <!-- Profilová fotka -->
+
+            <de.hdodenhof.circleimageview.CircleImageView
+
+                android:id="@+id/profile_image"
+
+                android:layout_width="@dimen/_35sdp"
+
+                android:layout_height="@dimen/_35sdp"
+
+                android:layout_alignParentStart="true"
+
+                android:layout_centerVertical="true"
+
+                android:layout_marginStart="@dimen/_10sdp"
+
+                android:elevation="@dimen/_1sdp"
+
+                android:src="@drawable/logo_1" />
+
+
+            <!-- Tlačidlá vzdialenosti (Vycentrované vnútri bezpečnej zóny) -->
+
+            <LinearLayout
+
+                android:layout_width="wrap_content"
+
+                android:layout_height="wrap_content"
+
+                android:layout_centerInParent="true"
+
+                android:orientation="vertical">
+
 
                 <LinearLayout
+
                     android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_centerHorizontal="true"
-                    android:layout_marginTop="@dimen/_10sdp"
-                    android:orientation="vertical">
+
+                    android:layout_height="@dimen/_30sdp"
+
+                    android:background="@drawable/edit_bg"
+
+                    android:orientation="horizontal"
+
+                    android:paddingLeft="@dimen/_10sdp"
+
+                    android:paddingRight="@dimen/_10sdp">
 
 
-                    <LinearLayout
-                        android:layout_width="wrap_content"
-                        android:layout_height="@dimen/_30sdp"
-                        android:layout_centerInParent="true"
-                        android:layout_marginTop="@dimen/_5sdp"
-                        android:background="@drawable/edit_bg"
-                        android:orientation="horizontal"
-                        android:paddingLeft="@dimen/_10sdp"
-                        android:paddingRight="@dimen/_10sdp">
+                    <TextView
 
-                        <TextView
-                            android:id="@+id/txt_pluse"
-                            android:layout_width="@dimen/_40sdp"
-                            android:layout_height="match_parent"
-                            android:gravity="center"
-                            android:text="+"
-                            android:textColor="@color/white"
-                            android:textSize="@dimen/_20sdp" />
+                        android:id="@+id/txt_pluse"
 
-                        <TextView
-                            android:id="@+id/txt_km"
-                            android:layout_width="@dimen/_40sdp"
-                            android:layout_height="match_parent"
-                            android:gravity="center"
-                            android:text="200 km"
-                            android:textColor="@color/white"
-                            android:textSize="@dimen/_12sdp" />
+                        android:layout_width="@dimen/_40sdp"
 
-                        <TextView
-                            android:id="@+id/txt_minus"
-                            android:layout_width="@dimen/_40sdp"
-                            android:layout_height="match_parent"
-                            android:gravity="center"
-                            android:text="-"
-                            android:textColor="@color/white"
-                            android:textSize="@dimen/_20sdp" />
+                        android:layout_height="match_parent"
 
-                    </LinearLayout>
+                        android:gravity="center"
+
+                        android:text="+"
+
+                        android:textColor="@color/white"
+
+                        android:textSize="@dimen/_20sdp" />
+
+
+                    <TextView
+
+                        android:id="@+id/txt_km"
+
+                        android:layout_width="@dimen/_40sdp"
+
+                        android:layout_height="match_parent"
+
+                        android:gravity="center"
+
+                        android:text="200 km"
+
+                        android:textColor="@color/white"
+
+                        android:textSize="@dimen/_12sdp" />
+
+
+                    <TextView
+
+                        android:id="@+id/txt_minus"
+
+                        android:layout_width="@dimen/_40sdp"
+
+                        android:layout_height="match_parent"
+
+                        android:gravity="center"
+
+                        android:text="-"
+
+                        android:textColor="@color/white"
+
+                        android:textSize="@dimen/_20sdp" />
+
 
                 </LinearLayout>
 
+            </LinearLayout>
 
-                <ImageView
-                    android:id="@+id/img_list"
-                    android:layout_width="@dimen/_40sdp"
-                    android:layout_height="@dimen/_40sdp"
-                    android:layout_alignParentRight="true"
-                    android:layout_centerVertical="true"
-                    android:layout_marginRight="@dimen/_10sdp"
-                    android:padding="@dimen/_10sdp"
-                    android:src="@drawable/icn_list"
-                    app:tint="@color/colorWhite" />
 
-            </RelativeLayout>
+            <!-- Ikona zoznamu -->
+
+            <ImageView
+
+                android:id="@+id/img_list"
+
+                android:layout_width="@dimen/_40sdp"
+
+                android:layout_height="@dimen/_40sdp"
+
+                android:layout_alignParentEnd="true"
+
+                android:layout_centerVertical="true"
+
+                android:layout_marginEnd="@dimen/_10sdp"
+
+                android:padding="@dimen/_10sdp"
+
+                android:src="@drawable/icn_list"
+
+                app:tint="@color/colorWhite" />
+
+
+        </RelativeLayout>
+
+
 
             <FrameLayout
                 android:layout_width="match_parent"

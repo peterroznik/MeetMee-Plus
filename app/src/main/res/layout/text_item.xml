@@ -9,32 +9,37 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content">
 
+        <!-- 1. AKO PRVÝ ZAPÍŠEME PREPÍNAČ (bude fixne na pravej strane) -->
+        <Switch
+            android:id="@+id/switch_interest"
+            android:layout_width="60dp"
+            android:layout_height="@dimen/_35sdp"
+            android:layout_alignParentEnd="true"
+            android:layout_alignParentRight="true"
+            android:layout_centerVertical="true"
+            android:clickable="false"
+            android:focusable="false" />
+
+        <!-- 2. AKO DRUHÝ ZAPÍŠEME TEXT (zarovnaný vľavo a ohraničený prepínačom sprava) -->
         <TextView
             android:id="@+id/txt_name"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_toLeftOf="@+id/img_right"
-            android:fontFamily="@font/montserrat_regular"
-            android:gravity="center_vertical"
-            android:minHeight="@dimen/_35sdp"
-            android:paddingLeft="@dimen/_10sdp"
-            android:text="Dating"
-            android:textColor="@color/black"
-            android:textSize="@dimen/_10sdp" />
-
-        <ImageView
-            android:id="@+id/img_right"
-            android:layout_width="@dimen/_35sdp"
-            android:layout_height="@dimen/_35sdp"
-            android:layout_alignParentRight="true"
-            android:layout_centerVertical="true"
-            android:padding="@dimen/_7sdp"
-            android:src="@drawable/icn_next"
-            app:tint="@color/colorGray" />
+            android:layout_toStartOf="@id/switch_interest"
+        android:layout_toLeftOf="@id/switch_interest"
+        android:layout_alignParentStart="true"
+        android:layout_alignParentLeft="true"
+        android:fontFamily="@font/montserrat_regular"
+        android:gravity="center_vertical"
+        android:minHeight="@dimen/_35sdp"
+        android:paddingLeft="@dimen/_10sdp"
+        android:text="Dating"
+        android:textColor="@color/black"
+        android:textSize="@dimen/_10sdp" />
 
     </RelativeLayout>
 
-
+    <!-- Deliaca čiara -->
     <View
         android:layout_width="match_parent"
         android:layout_height="0.5dp"

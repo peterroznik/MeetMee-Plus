@@ -29,6 +29,7 @@ public class StatusActivity extends AppCompatActivity implements View.OnClickLis
     @Override
     public void onClick(View view) {
         if (view == start_btn) {
+            // Otvorí výber kategórií pre nového používateľa (typ "new")
             Intent intent = new Intent(getApplicationContext(), CategoryListActivity.class);
             intent.putExtra("type", "new");
             intent.addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP);

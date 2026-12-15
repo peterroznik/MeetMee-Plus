@@ -11,6 +11,7 @@ import androidx.annotation.NonNull;
 import androidx.recyclerview.widget.RecyclerView;
 
 import com.ambitious.meetmeeplus.Activity.QuestionsListActivity;
+import com.ambitious.meetmeeplus.Activity.SubCategoryListActivity; // <--- TENTO IMPORT TU CHÝBA!
 import com.ambitious.meetmeeplus.R;
 import com.ambitious.meetmeeplus.Result.CategoryResult;
 
@@ -39,6 +40,13 @@ public class CategoryListAdapter extends RecyclerView.Adapter<CategoryListAdapte
     @Override
     public void onBindViewHolder(@NonNull final MyViewHolder myViewHolder, final int i) {
         myViewHolder.txt_name.setText(result.get(i).getCategoryName());
+
+        // Pridaj na koniec metódy onBindViewHolder() v CategoryListAdapter.java:
+        View switchView = myViewHolder.itemView.findViewById(R.id.switch_interest);
+        if (switchView != null) {
+            switchView.setVisibility(View.GONE); // Skryje okrúhly prepínač pre Dating a Hobbies!
+        }
+
     }
 
 
@@ -53,32 +61,23 @@ public class CategoryListAdapter extends RecyclerView.Adapter<CategoryListAdapte
 
         public MyViewHolder(@NonNull View itemView) {
             super(itemView);
-
             txt_name = itemView.findViewById(R.id.txt_name);
 
             itemView.setOnClickListener(new View.OnClickListener() {
                 @Override
                 public void onClick(View v) {
-//                    if (result.get(getAdapterPosition()).getHaveSubCategory().equalsIgnoreCase("0")) {
-//                        Intent intent = new Intent(context, QuestionsListActivity.class);
-//                        intent.putExtra("category_id", result.get(getAdapterPosition()).getCategoryId());
-//                        intent.putExtra("sub_category_id", "");
-//                        context.startActivity(intent);
-//                    } else {
-//                        Intent intent = new Intent(context, SubCategoryListActivity.class);
-//                        intent.putExtra("category_id", result.get(getAdapterPosition()).getCategoryId());
-//                        context.startActivity(intent);
-//                    }
+                    int pos = getAdapterPosition();
+                    if (pos == RecyclerView.NO_POSITION) return;
 
-                    Intent intent = new Intent(context, QuestionsListActivity.class);
-                    intent.putExtra("category_id", result.get(getAdapterPosition()).getCategoryId());
-                    intent.putExtra("sub_category_id", "");
+                    // --- OPRAVENÉ: Otvoríme našu novú, plne funkčnú SubCategoryListActivity ---
+                    Intent intent = new Intent(context, SubCategoryListActivity.class);
+                    intent.putExtra("category_id", result.get(pos).getCategoryId());
                     intent.putExtra("type", type);
                     context.startActivity(intent);
                 }
             });
-
         }
     }
+
 
 }

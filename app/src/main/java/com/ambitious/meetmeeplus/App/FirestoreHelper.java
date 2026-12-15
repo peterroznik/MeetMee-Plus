@@ -222,6 +222,10 @@ public class FirestoreHelper {
                         user.setRegisterId(doc.getString("register_id"));
 
                         userList.add(user);
+
+                        // Vnútri cyklu pre QueryDocumentSnapshot doc doplň tento riadok:
+                        user.setInterests((List<String>) doc.get("interests")); // Načíta zoznam z Firestore!
+
                     }
                     callback.onSuccess(userList);
                 })

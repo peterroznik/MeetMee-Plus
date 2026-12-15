@@ -4,13 +4,16 @@
     xmlns:tools="http://schemas.android.com/tools"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@color/white">
+    android:background="@color/white"
+    android:fitsSystemWindows="true">
+
 
     <RelativeLayout
         android:id="@+id/rlheader"
         android:layout_width="match_parent"
         android:layout_height="@dimen/_40sdp"
         tools:ignore="UselessParent">
+
 
         <ImageView
             android:id="@+id/back_btn"
@@ -90,7 +93,7 @@
 
     </RelativeLayout>
 
-
+<!--
     <androidx.appcompat.widget.AppCompatButton
         android:id="@+id/submit_btn"
         android:layout_width="match_parent"
@@ -106,5 +109,6 @@
         android:textAllCaps="false"
         android:textColor="@color/colorWhite"
         android:textSize="@dimen/Button_text_size" />
+-->
 
 </RelativeLayout>

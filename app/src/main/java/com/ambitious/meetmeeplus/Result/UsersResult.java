@@ -3,6 +3,8 @@ package com.ambitious.meetmeeplus.Result;
 import com.google.gson.annotations.Expose;
 import com.google.gson.annotations.SerializedName;
 
+import java.util.List;
+
 public class UsersResult {
     @SerializedName("user_id")
     @Expose
@@ -389,4 +391,9 @@ public class UsersResult {
     public void setDistance(String distance) {
         this.distance = distance;
     }
+
+    private List<String> interests;
+    public List<String> getInterests() { return interests; }
+    public void setInterests(List<String> interests) { this.interests = interests; }
+
 }

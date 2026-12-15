@@ -27,7 +27,7 @@ public class CategoryListActivity extends AppCompatActivity implements View.OnCl
     private RecyclerView rv_category;
     private RelativeLayout rl_Loader;
     private String type;
-    private AppCompatButton submit_btn;
+    //private AppCompatButton submit_btn;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -42,23 +42,23 @@ public class CategoryListActivity extends AppCompatActivity implements View.OnCl
         back_btn = findViewById(R.id.back_btn);
         rv_category = findViewById(R.id.rv_category);
         rl_Loader = findViewById(R.id.rl_Loader);
-        submit_btn = findViewById(R.id.submit_btn);
+        //submit_btn = findViewById(R.id.submit_btn);
 
         back_btn.setOnClickListener(this);
-        submit_btn.setOnClickListener(this);
+        //submit_btn.setOnClickListener(this);
     }
 
     @Override
     public void onClick(View view) {
         if (view == back_btn) {
             finish();
-        } else if (view == submit_btn) {
+        } /*else if (view == submit_btn) {
             Intent intent = new Intent(getApplicationContext(), HomeActivity.class);
             intent.addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP);
             intent.addFlags(Intent.FLAG_ACTIVITY_CLEAR_TASK);
             startActivity(intent);
             finish();
-        }
+        }*/
     }
 
     private void getCategoryCall(final View v) {
