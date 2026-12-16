@@ -14,8 +14,6 @@ public class ConfirmActivity extends AppCompatActivity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
-        setContentView(R.layout.activity_confirm);
-
         // --- AUTOMATICKÝ DIALÓG PRE VÝBER JAZYKA PRI ŠTARTE ---
         // Zobrazí sa iba vtedy, ak používateľ ešte nemá vybraný žiadny jazyk
         String currentLocale = androidx.appcompat.app.AppCompatDelegate.getApplicationLocales().toLanguageTags();
@@ -23,11 +21,20 @@ public class ConfirmActivity extends AppCompatActivity {
             showLanguageSelectionDialog();
         }
 
-        ok_btn = findViewById(R.id.ok_btn);
-        ok_btn.setOnClickListener(view -> {
-            startActivity(new Intent(getApplicationContext(), CookiesActivity.class));
-            finish();
-        });
+        if (com.ambitious.meetmeeplus.util.FeatureFlags.ENABLE_CONFIRM_COMPOSE.get()) {
+            com.ambitious.meetmeeplus.ui.confirm.ConfirmScreenKt.setConfirmContent(this, () -> {
+                startActivity(new Intent(getApplicationContext(), CookiesActivity.class));
+                finish();
+            });
+        } else {
+            setContentView(R.layout.activity_confirm);
+
+            ok_btn = findViewById(R.id.ok_btn);
+            ok_btn.setOnClickListener(view -> {
+                startActivity(new Intent(getApplicationContext(), CookiesActivity.class));
+                finish();
+            });
+        }
     }
 
     // Pomocná metóda na zobrazenie výberu jazyka
