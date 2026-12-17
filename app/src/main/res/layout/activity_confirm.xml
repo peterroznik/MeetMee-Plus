@@ -4,7 +4,7 @@
     xmlns:tools="http://schemas.android.com/tools"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@color/colorWhite"
+    android:background="@color/white"
     android:fitsSystemWindows="true"
     android:orientation="vertical">
 
@@ -19,51 +19,51 @@ android:scrollbars="none">
     android:layout_marginBottom="@dimen/_10sdp"
     android:orientation="vertical">
 
-<!-- Hlavný nadpis obrazovky -->
-<TextView
-    android:id="@+id/title_nam"
-    android:layout_width="match_parent"
-    android:layout_height="wrap_content"
-    android:layout_marginStart="@dimen/_20sdp"
-    android:layout_marginTop="@dimen/_30sdp"
-    android:layout_marginEnd="@dimen/_20sdp"
-    android:fontFamily="@font/montserrat_bold"
-    android:gravity="center"
-    android:text="@string/confirm_you_are_an_adult"
-    android:textColor="@color/colorBlue"
-    android:textSize="@dimen/Main_Heading_txt_size"
-    android:textStyle="bold"
-    tools:ignore="RtlHardcoded" />
+    <!-- Hlavný nadpis obrazovky -->
+    <TextView
+        android:id="@+id/title_nam"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginStart="@dimen/_20sdp"
+        android:layout_marginTop="@dimen/_30sdp"
+        android:layout_marginEnd="@dimen/_20sdp"
+        android:fontFamily="@font/montserrat_bold"
+        android:gravity="center"
+        android:text="@string/confirm_you_are_an_adult"
+        android:textColor="@color/colorBlue"
+        android:textSize="@dimen/Main_Heading_txt_size"
+        android:textStyle="bold"
+        tools:ignore="RtlHardcoded" />
 
-<!-- Uvítací text s podmienkami -->
-<androidx.appcompat.widget.AppCompatTextView
-    android:layout_width="wrap_content"
-    android:layout_height="wrap_content"
-    android:layout_marginStart="@dimen/Margin"
-    android:layout_marginTop="@dimen/_40sdp"
-    android:layout_marginEnd="@dimen/Margin"
-    android:fontFamily="@font/montserrat_regular"
-    android:lineSpacingExtra="@dimen/_3sdp"
-    android:text="@string/by_pressing_ok"
-    android:textColor="@color/colorBlack"
-    android:textSize="@dimen/_10sdp"
-    android:textStyle="normal" />
+    <!-- Uvítací text s podmienkami -->
+    <androidx.appcompat.widget.AppCompatTextView
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginStart="@dimen/Margin"
+        android:layout_marginTop="@dimen/_40sdp"
+        android:layout_marginEnd="@dimen/Margin"
+        android:fontFamily="@font/montserrat_regular"
+        android:lineSpacingExtra="@dimen/_3sdp"
+        android:text="@string/by_pressing_ok"
+        android:textColor="@color/colorBlack"
+        android:textSize="@dimen/_10sdp"
+        android:textStyle="normal" />
 
-<!-- Pokračovacie tlačidlo OK -->
-<androidx.appcompat.widget.AppCompatButton
-    android:id="@+id/ok_btn"
-    android:layout_width="match_parent"
-    android:layout_height="@dimen/_40sdp"
-    android:layout_marginStart="@dimen/Margin"
-    android:layout_marginTop="@dimen/_40sdp"
-    android:layout_marginEnd="@dimen/Margin"
-    android:layout_marginBottom="@dimen/_20sdp"
-    android:background="@drawable/button_one"
-    android:fontFamily="@font/montserrat_bold"
-    android:text="@string/ok"
-    android:textAllCaps="false"
-    android:textColor="@color/colorWhite"
-    android:textSize="@dimen/Button_text_size" />
+    <!-- Pokračovacie tlačidlo OK -->
+    <androidx.appcompat.widget.AppCompatButton
+        android:id="@+id/ok_btn"
+        android:layout_width="match_parent"
+        android:layout_height="@dimen/_40sdp"
+        android:layout_marginStart="@dimen/Margin"
+        android:layout_marginTop="@dimen/_40sdp"
+        android:layout_marginEnd="@dimen/Margin"
+        android:layout_marginBottom="@dimen/_20sdp"
+        android:background="@drawable/button_one"
+        android:fontFamily="@font/montserrat_bold"
+        android:text="@string/ok"
+        android:textAllCaps="false"
+        android:textColor="@color/colorWhite"
+        android:textSize="@dimen/Button_text_size" />
 </LinearLayout>
-    </androidx.core.widget.NestedScrollView>
+</androidx.core.widget.NestedScrollView>
     </LinearLayout>

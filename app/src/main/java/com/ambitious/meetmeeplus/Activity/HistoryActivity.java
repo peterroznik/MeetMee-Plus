@@ -33,6 +33,12 @@ public class HistoryActivity extends AppCompatActivity implements View.OnClickLi
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_history);
+        if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.LOLLIPOP) {
+
+            getWindow().setStatusBarColor(android.graphics.Color.parseColor("#1d4ed8"));
+
+        }
+
         findId();
         user_id = getData(this, "user_id", "");
     }

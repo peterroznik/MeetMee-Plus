@@ -1,41 +1,57 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="sk">
 <head>
     <meta charset="UTF-8">
-    <title>MeetMee-Plus Admin</title>
+    <title>MeetMee-Plus Admin Panel</title>
     <style>
         body { font-family: Arial, sans-serif; padding: 20px; max-width: 700px; margin: auto; background: #f4f6f9; }
-        h1 { color: #0f172a; }
+        h1 { color: #0f172a; text-align: center; }
         .card { background: white; padding: 20px; border-radius: 8px; margin-bottom: 20px; box-shadow: 0 4px 6px rgba(0,0,0,0.1); }
         input, button { padding: 10px; margin: 5px 0; display: block; width: 100%; box-sizing: border-box; }
         button { background: #1d4ed8; color: white; border: none; border-radius: 4px; cursor: pointer; font-weight: bold; }
+        button:hover { background: #1e40af; }
         ul { list-style: none; padding: 0; }
-        li { background: #f1f5f9; padding: 12px; margin: 5px 0; border-radius: 4px; border-left: 4px solid #1d4ed8; }
+        li { background: #f1f5f9; padding: 12px; margin: 5px 0; border-radius: 4px; border-left: 4px solid #1d4ed8; display: flex; justify-content: space-between; align-items: center; }
     </style>
 </head>
 <body>
     <h1>MeetMee-Plus Admin Panel</h1>
     
-    <!-- Formulár na pridanie kategórie -->
+    <!-- 1. SEKCIJA: Kategórie -->
     <div class="card">
         <h3>Add / Edit Category</h3>
         <input id="catId" placeholder="Category ID (e.g., sports_id)" />
         <input id="catName" placeholder="Category Name (e.g., Hobbies)" />
         <input id="subCats" placeholder="Subcategories (comma separated: Sports, Music, Books)" />
-        <button id="btnSave">Save to Firestore</button>
+        <button id="btnSave">Save Category to Firestore</button>
     </div>
 
-    <!-- Zoznam kategórií v reálnom čase -->
     <div class="card">
         <h3>Current Database Categories</h3>
         <ul id="list">Loading...</ul>
     </div>
 
+    <!-- 2. SEKCIJA: Preklady -->
+    <div class="card">
+        <h3>Správa prekladov</h3>
+        <input id="lang" placeholder="Jazyk (napr. SK, EN)" />
+        <input id="key" placeholder="Kľúč (napr. welcome_msg)" />
+        <input id="val" placeholder="Text prekladu" />
+        <button id="btnSaveTrans">Uložiť preklad</button>
+    </div>
+
+    <!-- 3. SEKCIJA: Záujmy (Interests) -->
+    <div class="card">
+        <h3>Správa Interests (Záujmov)</h3>
+        <input id="interest" placeholder="Názov záujmu (napr. Šport)" />
+        <button id="btnSaveInterest">Pridať záujem</button>
+        <ul id="interestsList"></ul>
+    </div>
+
     <script type="module">
         import { initializeApp } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-app.js";
-        import { getFirestore, collection, doc, setDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js";
+        import { getFirestore, collection, doc, setDoc, onSnapshot, addDoc, deleteDoc } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js";
 
-        // --- TVOJA KOMPLETNÁ KONFIGURÁCIA Z FIRESTORE ---
         const firebaseConfig = {
             apiKey: "AIzaSyDIQ-t5eoCOtqCvJ7C0QcupNGil79Y3IJo",
             authDomain: "meetmee-plus.firebaseapp.com",
@@ -49,20 +65,19 @@
         const app = initializeApp(firebaseConfig);
         const db = getFirestore(app);
 
-        // Načítanie kategórií z databázy v reálnom čase
+        // --- 1. LOGIKA PRE KATEGÓRIE ---
         onSnapshot(collection(db, "categories"), (snapshot) => {
             const listElement = document.getElementById("list");
             listElement.innerHTML = "";
             snapshot.forEach(docSnap => {
                 const data = docSnap.data();
                 const li = document.createElement("li");
-                li.innerHTML = `<strong>${data.name}</strong> (ID: <code>${docSnap.id}</code>)<br/>
-                                <small style="color:#555;">Subcategories: ${data.subcategories ? data.subcategories.join(", ") : "None"}</small>`;
+                li.innerHTML = `<div><strong>${data.name}</strong> (ID: <code>${docSnap.id}</code>)<br/>
+                                <small style="color:#555;">Subcategories: ${data.subcategories ? data.subcategories.join(", ") : "None"}</small></div>`;
                 listElement.appendChild(li);
             });
         });
 
-        // Zápis/Úprava kategórií do Firestore
         document.getElementById("btnSave").addEventListener("click", async () => {
             const id = document.getElementById("catId").value.trim();
             const name = document.getElementById("catName").value.trim();
@@ -74,12 +89,46 @@
                 document.getElementById("catId").value = "";
                 document.getElementById("catName").value = "";
                 document.getElementById("subCats").value = "";
-                alert("Category successfully saved to Firestore!");
+                alert("Category successfully saved!");
             } else {
                 alert("Please enter both Category ID and Name!");
             }
         });
-    </script>
 
+        // --- 2. LOGIKA PRE PREKLADY ---
+        document.getElementById("btnSaveTrans").addEventListener("click", async () => {
+            const lang = document.getElementById('lang').value.trim().toUpperCase();
+            const key = document.getElementById('key').value.trim();
+            const val = document.getElementById('val').value.trim();
+            if (!lang || !key || !val) return alert("Vyplňte všetky polia prekladu!");
+            
+            await setDoc(doc(db, "preklady", lang), { [key]: val }, { merge: true });
+            alert(`Preklad '${key}' pre ${lang} bol úspešne uložený!`);
+        });
+
+        // --- 3. LOGIKA PRE ZÁUJMY (INTERESTS) ---
+        document.getElementById("btnSaveInterest").addEventListener("click", async () => {
+            const name = document.getElementById('interest').value.trim();
+            if (!name) return alert("Zadajte názov záujmu!");
+            
+            await addDoc(collection(db, "interests"), { name });
+            document.getElementById('interest').value = "";
+        });
+
+        onSnapshot(collection(db, "interests"), (snap) => {
+            const list = document.getElementById("interestsList");
+            list.innerHTML = "";
+            snap.forEach(docSnap => {
+                const li = document.createElement("li");
+                li.innerHTML = `<span>${docSnap.data().name}</span> 
+                                <button style="width:auto; background:red; padding:5px 10px;" id="del-${docSnap.id}">Zmazať</button>`;
+                list.appendChild(li);
+                
+                document.getElementById(`del-${docSnap.id}`).addEventListener("click", async () => {
+                    await deleteDoc(doc(db, "interests", docSnap.id));
+                });
+            });
+        });
+    </script>
 </body>
 </html>

@@ -52,6 +52,13 @@ public class ViewProfileActivity extends AppCompatActivity implements View.OnCli
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_view_profile);
+        if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.LOLLIPOP) {
+
+            getWindow().setStatusBarColor(android.graphics.Color.parseColor("#1d4ed8"));
+
+        }
+
+
         findId();
         user_id = getIntent().getExtras().getString("user_id");
         getProfileCall(back_btn);

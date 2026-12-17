@@ -4,8 +4,9 @@
     xmlns:tools="http://schemas.android.com/tools"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:fitsSystemWindows="true"
-    android:background="@color/white">
+    android:background="#1d4ed8"
+    android:fitsSystemWindows="true">
+
 
     <RelativeLayout
         android:id="@+id/rlheader"
@@ -29,24 +30,46 @@
             android:layout_centerInParent="true"
             android:fontFamily="@font/montserrat_bold"
             android:text="@string/status"
-            android:textColor="@color/colorBlue"
+            android:textColor="#ffffff"
             android:textSize="@dimen/Main_Heading_txt_size"
             android:textStyle="bold"
             tools:ignore="RtlHardcoded" />
 
-        <!--<TextView -->
+        <!-- TextV view -->
         <androidx.appcompat.widget.AppCompatButton
+
             android:id="@+id/edit_tv"
+
             android:layout_width="wrap_content"
+
             android:layout_height="wrap_content"
+
+            android:minHeight="0dp"
+
+            android:minWidth="0dp"
+
+            android:paddingStart="14dp"
+
+            android:paddingEnd="14dp"
+
+            android:paddingTop="5dp"
+
+            android:paddingBottom="5dp"
+
             android:text="Edit"
+
             android:textColor="#FFFFFF"
+
             android:background="@color/colorBlue"
-            android:padding="14dp"
+
             android:layout_alignParentEnd="true"
+
             android:layout_centerVertical="true"
+
             android:layout_marginEnd="12dp"
+
             android:textAllCaps="false" />
+
 
 
         <View
@@ -67,9 +90,11 @@
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="@dimen/_10sdp"
+            android:layout_marginTop="0dp"
             android:gravity="center"
-            android:orientation="vertical">
+            android:orientation="vertical"
+            android:background="#f4f6f9">
+
 
             <androidx.recyclerview.widget.RecyclerView
                 android:id="@+id/rv_status"

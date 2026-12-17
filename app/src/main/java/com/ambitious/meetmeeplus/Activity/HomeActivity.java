@@ -44,6 +44,7 @@ import android.widget.TextView;
 
 import com.ambitious.meetmeeplus.App.AppConfig;
 import com.ambitious.meetmeeplus.App.CustomSnakbar;
+import com.ambitious.meetmeeplus.App.FirestoreHelper;
 import com.ambitious.meetmeeplus.App.GPSTracker;
 import com.ambitious.meetmeeplus.App.MyBounceInterpolator;
 import com.ambitious.meetmeeplus.R;
@@ -158,9 +159,7 @@ public class HomeActivity extends AppCompatActivity implements View.OnClickListe
         getFirebaseToken();
 
 
-        //user_id = getData(this, "user_id", "");
-
-        user_id = "1797203513177"; // <--- Zápis natvrdo
+        user_id = getData(this, "user_id", "");
 
 
         chk_info.setOnCheckedChangeListener(new CompoundButton.OnCheckedChangeListener() {
@@ -460,6 +459,33 @@ public class HomeActivity extends AppCompatActivity implements View.OnClickListe
         mMap.getUiSettings().setCompassEnabled(true);
         mMap.setPadding(0, 0, 0, 100);
 
+        mMap.setOnCameraIdleListener(new GoogleMap.OnCameraIdleListener() {
+
+            @Override
+
+            public void onCameraIdle() {
+
+                // Získame presný stred mapy, na ktorý sa používateľ pozera
+
+                LatLng center = mMap.getCameraPosition().target;
+
+
+
+                double centerLat = center.latitude;
+
+                double centerLng = center.longitude;
+
+
+
+                // Spustíme načítanie z Firestore pre tieto nové "stredové" súradnice!
+
+                getUsersCallForLocation(centerLat, centerLng);
+
+            }
+
+        });
+
+
         GPSTracker track = new GPSTracker(this);
         if (track.canGetLocation()) {
             latitude = track.getLatitude();
@@ -528,6 +554,92 @@ public class HomeActivity extends AppCompatActivity implements View.OnClickListe
         });
 
     }
+
+    private void getUsersCallForLocation(double centerLat, double centerLng) {
+        FirestoreHelper.getUsersList(user_id, new FirestoreHelper.FirestoreCallback<List<UsersResult>>() {
+            @Override
+            public void onSuccess(List<UsersResult> resultList) {
+                if (mMap == null) return;
+
+                mMap.clear(); // Vyčistíme mapu
+
+                // 1. Nakreslíme najprv váš vlastný profil lokálne z GPS (vždy spoľahlivé!)
+                drawMyOwnMarker();
+
+                // 2. Vykreslíme ostatných používateľov
+                for (UsersResult user : resultList) {
+                    // Seba preskočíme, keďže sme sa nakreslili vyššie
+                    if (user.getUserId().equalsIgnoreCase(user_id)) continue;
+                    if (user.getLat() == null || user.getLng() == null) continue;
+
+                    try {
+                        double userLat = Double.parseDouble(user.getLat());
+                        double userLng = Double.parseDouble(user.getLng());
+
+                        float[] results = new float[1];
+                        android.location.Location.distanceBetween(centerLat, centerLng, userLat, userLng, results);
+                        float distanceInKm = results[0] / 1000;
+
+                        // Použijeme vašu reálne nastavenú premennú distance (napr. 402 km)!
+                        if (distanceInKm <= distance) {
+                            LatLng userLatLng = new LatLng(userLat, userLng);
+                            addCustomMarker(userLat, userLng, user.getUserImage(), user.getName(), String.format("%.0f km", distanceInKm), new Gson().toJson(user));
+                        }
+                    } catch (NumberFormatException e) {
+                        Log.e("HomeActivity", "Chyba pri prevode súradníc", e);
+                    }
+                }
+            }
+
+            @Override
+            public void onFailure(String errorMessage) {
+                Log.e("HomeActivity", "Nepodarilo sa načítať používateľov: " + errorMessage);
+            }
+        });
+    }
+
+    private void drawMyOwnMarker() {
+        if (latitude != null && longitude != null) {
+            try {
+                final JSONObject myData = new JSONObject();
+                myData.put("name", user_name);
+                myData.put("age", user_age);
+                myData.put("distance", "Ja");
+                myData.put("user_image", user_image != null ? user_image : "");
+                myData.put("user_id", user_id);
+
+                Glide.with(HomeActivity.this)
+                        .asBitmap()
+                        .load(user_image != null && !user_image.isEmpty() ? user_image : R.drawable.logo_1)
+                        .into(new CustomTarget<Bitmap>() {
+                            @Override
+                            public void onResourceReady(@NonNull Bitmap resource, @Nullable Transition<? super Bitmap> transition) {
+                                String style = getData(HomeActivity.this, "marker_style", "edge");
+                                Bitmap finalMarker;
+                                String shortGps = String.format("GPS: %.3f, %.3f", latitude, longitude);
+
+                                if (style.equalsIgnoreCase("edge")) {
+                                    finalMarker = getSquareMarkerBitmap(resource, "Ja", user_age, shortGps);
+                                } else {
+                                    finalMarker = getCircularBitmap(resource);
+                                }
+
+                                myMarker = mMap.addMarker(new MarkerOptions()
+                                        .position(new LatLng(latitude, longitude))
+                                        .snippet(myData.toString())
+                                        .title("Ja")
+                                        .icon(BitmapDescriptorFactory.fromBitmap(finalMarker)));
+                            }
+
+                            @Override
+                            public void onLoadCleared(@Nullable Drawable placeholder) {}
+                        });
+            } catch (Exception e) {
+                e.printStackTrace();
+            }
+        }
+    }
+
 
     private void otvorMenuPreUzivatela(Marker marker) {
         if (marker.getSnippet() == null) return;
@@ -654,7 +766,7 @@ public class HomeActivity extends AppCompatActivity implements View.OnClickListe
                                         @Override
                                         public void onResourceReady(@NonNull Bitmap resource, @Nullable Transition<? super Bitmap> transition) {
                                             // 1. Načítame voľbu z nastavení
-                                            String style = getData(HomeActivity.this, "marker_style", "circle");
+                                            String style = getData(HomeActivity.this, "marker_style", "edge");
                                             Bitmap finalMarker;
                                             String shortGps = String.format("GPS: %.3f, %.3f", latitude, longitude);
 
@@ -1271,8 +1383,11 @@ public class HomeActivity extends AppCompatActivity implements View.OnClickListe
     }
 
     private Bitmap getSquareMarkerBitmap(Bitmap bitmap, String name, String age, String gps) {
-        int w = 160;  // Zväčšená šírka markeru (zo 120 na 160)
-        int h = 220;  // Zväčšená výška (160 fotka + 60 textové pole)
+// Výpočet veľkosti na základe hustoty aktuálneho displeja (dp) [1]
+        float density = getResources().getDisplayMetrics().density;
+        int w = (int) (60 * density);  // Šírka sa plynule prispôsobí obom displejom [1]
+        int h = (int) (85 * density);  // Výška sa plynule prispôsobí obom displejom [1]
+
         Bitmap output = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888);
         Canvas canvas = new Canvas(output);
 

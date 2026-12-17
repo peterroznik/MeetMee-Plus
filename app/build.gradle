@@ -18,6 +18,10 @@ android {
         versionName = "1.0"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+
+        // Pridáme všetky podporované jazyky, aby ich Gradle nevymazal z APK súboru
+        resConfigs("en", "sk", "cs", "de", "es", "fr", "it", "pl", "hu", 'ru' )
+
     }
 
     testOptions {

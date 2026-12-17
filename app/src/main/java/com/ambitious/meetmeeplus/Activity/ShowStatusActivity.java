@@ -43,8 +43,17 @@ public class ShowStatusActivity extends AppCompatActivity implements View.OnClic
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_show_status);
+        if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.LOLLIPOP) {
+
+            getWindow().setStatusBarColor(android.graphics.Color.parseColor("#1d4ed8"));
+
+        }
+
+
         findId();
-        user_id = "1797203513177"; // Zápis priamo do premennej bez SharedPreferences!
+
+        user_id = getData(this, "user_id", "");
+
     }
 
     @Override

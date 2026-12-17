@@ -172,22 +172,40 @@ public class LoginActivity extends AppCompatActivity implements View.OnClickList
     private void loginCall(final View v) {
         rl_Loader.setVisibility(View.VISIBLE);
         com.ambitious.meetmeeplus.App.FirestoreHelper.loginUser(username, password, firebaseToken, new com.ambitious.meetmeeplus.App.FirestoreHelper.FirestoreCallback<JSONObject>() {
+            // Prepíš vnútro onSuccess() v metóde loginCall() v LoginActivity.java:
             @Override
             public void onSuccess(JSONObject object) {
                 rl_Loader.setVisibility(View.GONE);
                 try {
                     Log.e("Login", "---->Success Firestore");
+                    String uid = object.getString("user_id");
+
                     saveData(getApplicationContext(), "ldata", object.toString());
-                    saveData(getApplicationContext(), "user_id", object.getString("user_id"));
-                    Intent intent = new Intent(getApplicationContext(), HomeActivity.class);
-                    intent.addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP);
-                    intent.addFlags(Intent.FLAG_ACTIVITY_CLEAR_TASK);
-                    startActivity(intent);
-                    finish();
+                    saveData(getApplicationContext(), "user_id", uid);
+
+                    // --- ZAPÍŠEME IS_ONLINE = TRUE PRED PRECHODOM NA MAPU ---
+                    java.util.Map<String, Object> updates = new java.util.HashMap<>();
+                    updates.put("is_online", true);
+
+                    com.ambitious.meetmeeplus.App.FirestoreHelper.updateProfile(uid, updates, new com.ambitious.meetmeeplus.App.FirestoreHelper.FirestoreCallback<Void>() {
+                        @Override
+                        public void onSuccess(Void result) {
+                            Intent intent = new Intent(getApplicationContext(), HomeActivity.class);
+                            intent.addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP);
+                            intent.addFlags(Intent.FLAG_ACTIVITY_CLEAR_TASK);
+                            startActivity(intent);
+                            finish();
+                        }
+
+                        @Override
+                        public void onFailure(String errorMessage) {}
+                    });
+
                 } catch (JSONException e) {
                     e.printStackTrace();
                 }
             }
+
 
             @Override
             public void onFailure(String errorMessage) {

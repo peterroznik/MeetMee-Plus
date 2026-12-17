@@ -1,5 +1,6 @@
 package com.ambitious.meetmeeplus.App;
 
+import android.app.ActivityManager;
 import android.util.Log;
 
 import com.ambitious.meetmeeplus.Result.ChatResult;
@@ -36,7 +37,7 @@ public class FirestoreHelper {
 
     // --- 1. SIGNUP / REGISTER USER ---
     public static void signupUser(Map<String, Object> userData, FirestoreCallback<JSONObject> callback) {
-        String userId = (String) userData.get("user_id");
+        String userId = (String) userData.get("username");
         if (userId == null || userId.isEmpty()) {
             userId = System.currentTimeMillis() + "";
             userData.put("user_id", userId);
@@ -107,6 +108,7 @@ public class FirestoreHelper {
 
     public static void updateInterests(String userId, List<String> interests, FirestoreCallback<Void> callback) {
 
+
         getDb().collection(USERS_COLLECTION)
 
                 .document(userId)
@@ -116,8 +118,10 @@ public class FirestoreHelper {
                 .addOnSuccessListener(aVoid -> callback.onSuccess(null))
 
                 .addOnFailureListener(e -> callback.onFailure(e.getMessage()));
+        
 
     }
+
 
     // --- 14. GET RECENT CHAT PARTNERS ---
     public static void getRecentConversations(String currentUserId, FirestoreCallback<List<UsersResult>> callback) {
@@ -200,13 +204,15 @@ public class FirestoreHelper {
     // --- 5. GET USERS LIST ---
     public static void getUsersList(String currentUserId, FirestoreCallback<List<UsersResult>> callback) {
         getDb().collection(USERS_COLLECTION)
+                .whereEqualTo("is_online", true) // <--- TENTO JEDEN RIADOK ODOSLE FILTRÁCIU NA MAPU! [1]
+
                 .get()
                 .addOnSuccessListener(snapshots -> {
                     List<UsersResult> userList = new ArrayList<>();
                     for (QueryDocumentSnapshot doc : snapshots) {
-                        if (currentUserId != null && !currentUserId.isEmpty() && currentUserId.equalsIgnoreCase(doc.getId())) {
+                        /*if (currentUserId != null && !currentUserId.isEmpty() && currentUserId.equalsIgnoreCase(doc.getId())) {
                             continue;
-                        }
+                        }*/
                         UsersResult user = new UsersResult();
                         user.setUserId(doc.getId());
                         user.setName(doc.getString("name"));
@@ -370,4 +376,47 @@ public class FirestoreHelper {
                 .addOnSuccessListener(aVoid -> callback.onSuccess(null))
                 .addOnFailureListener(e -> callback.onFailure(e.getMessage()));
     }
+
+    public interface PaginatedCallback<T> {
+        void onSuccess(T result, DocumentSnapshot lastDocument);
+        void onFailure(String errorMessage);
+    }
+
+    public static void getUsersListPaginated(String currentUserId, DocumentSnapshot lastVisible, int limit, PaginatedCallback<List<UsersResult>> callback) {
+        com.google.firebase.firestore.Query query = getDb().collection(USERS_COLLECTION)
+                .whereEqualTo("is_online", true)
+                .orderBy("username") // Zoradenie je potrebné pre funkčnosť kurzora
+                .limit(limit);
+
+        if (lastVisible != null) {
+            query = query.startAfter(lastVisible);
+        }
+
+        query.get().addOnSuccessListener(snapshots -> {
+            List<UsersResult> userList = new ArrayList<>();
+            DocumentSnapshot newLastVisible = snapshots.isEmpty() ? null : snapshots.getDocuments().get(snapshots.size() - 1);
+
+            for (QueryDocumentSnapshot doc : snapshots) {
+                //if (currentUserId != null && currentUserId.equalsIgnoreCase(doc.getId())) continue;
+                UsersResult user = new UsersResult();
+                user.setUserId(doc.getId());
+                user.setName(doc.getString("name"));
+                user.setUsername(doc.getString("username"));
+                user.setMobile(doc.getString("mobile"));
+                user.setEmail(doc.getString("email"));
+                user.setGender(doc.getString("gender"));
+                user.setAddress(doc.getString("address"));
+                user.setUserImage(doc.getString("user_image"));
+                user.setLat(doc.getString("lat"));
+                user.setLng(doc.getString("lng"));
+                user.setBio(doc.getString("bio"));
+                user.setRegisterId(doc.getString("register_id"));
+                user.setInterests((List<String>) doc.get("interests"));
+                userList.add(user);
+            }
+            callback.onSuccess(userList, newLastVisible);
+        }).addOnFailureListener(e -> callback.onFailure(e.getMessage()));
+    }
+
+
 }

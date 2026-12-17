@@ -235,4 +235,7 @@ With respect to advertising, we and selected third parties, may use precise geol
     <string name="expire_date">Expire Date</string>
     <string name="str_cvv">CVV</string>
     <string name="cancel">Cancel</string>
+    <string name="set_view_to_circular_edge">Set View to circular/edge</string>
+
+
 </resources>

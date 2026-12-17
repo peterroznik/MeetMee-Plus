@@ -234,17 +234,6 @@
 
                     </LinearLayout>
 
-                    <ImageView
-                        android:id="@+id/img_gps"
-                        android:layout_width="@dimen/_35sdp"
-                        android:layout_height="@dimen/_35sdp"
-                        android:layout_alignParentRight="true"
-                        android:layout_alignParentBottom="true"
-                        android:layout_marginRight="@dimen/_5sdp"
-                        android:layout_marginBottom="@dimen/_120sdp"
-                        android:elevation="@dimen/_10sdp"
-                        android:padding="@dimen/_8sdp"
-                        android:src="@drawable/gps" />
 
                 </RelativeLayout>
 
@@ -444,6 +433,34 @@
         </RelativeLayout>
     </LinearLayout>
 
+    <!-- Tlačidlo GPS, ktoré bude vždy navrchu a klikateľné -->
+    <ImageView
+
+        android:id="@+id/img_gps"
+
+        android:layout_width="@dimen/_35sdp"
+
+        android:layout_height="@dimen/_35sdp"
+
+        android:layout_alignParentStart="true"
+
+    android:layout_alignParentBottom="true"
+
+    android:layout_marginStart="16dp"
+
+    android:layout_marginBottom="140dp"
+
+    android:elevation="@dimen/_30sdp"
+
+    android:padding="@dimen/_8sdp"
+
+    android:clickable="true"
+
+    android:focusable="true"
+
+    android:src="@drawable/gps" />
+
+    <!-- Čistý loader bez akejkoľvek duplicity -->
     <RelativeLayout
         android:id="@+id/rl_Loader"
         android:layout_width="match_parent"
@@ -457,10 +474,9 @@
             android:layout_width="@dimen/_75sdp"
             android:layout_height="@dimen/_75sdp"
             android:layout_centerInParent="true"
-            android:layout_gravity="center"
             android:src="@drawable/logo_1" />
 
-        <com.github.ybq.android.spinkit.SpinKitView xmlns:app="http://schemas.android.com/apk/res-auto"
+        <com.github.ybq.android.spinkit.SpinKitView
             android:id="@+id/spin_kit"
             style="@style/SpinKitView.Large.PulseRing"
             android:layout_width="@dimen/_120sdp"
@@ -468,7 +484,5 @@
             android:layout_centerInParent="true"
             android:elevation="@dimen/_10sdp"
             app:SpinKit_Color="@color/colorWhite" />
-
     </RelativeLayout>
-
 </RelativeLayout>

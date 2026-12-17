@@ -33,14 +33,21 @@ public class SettingActivity extends AppCompatActivity implements View.OnClickLi
 
     private ImageView back_btn;
     private RelativeLayout rl_Loader, change_pass_layout, about_layout, term_layout, policy_layout, contact_layout, logout_layout, delete_layout;
-    private ToggleButton toggleButton, switchtoggleButton; // Pridaný switchtoggleButton pre Firestore zobrazenie
+    private ToggleButton toggleButton, switchtoggleButton; // Prepínač zobrazenia na mape
     private String user_id, notification;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
-        setContentView(R.layout.activity_setting); // 1. NAJSKÔR nastavíme XML rozloženie
-        findId(); // 2. POTOM inicializujeme všetky prvky z XML
+        setContentView(R.layout.activity_setting);
+        if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.LOLLIPOP) {
+
+            getWindow().setStatusBarColor(android.graphics.Color.parseColor("#1d4ed8"));
+
+        }
+
+
+        findId();
 
         user_id = getData(this, "user_id", "");
         notification = getData(this, "notification", "");
@@ -51,7 +58,7 @@ public class SettingActivity extends AppCompatActivity implements View.OnClickLi
             toggleButton.setChecked(false);
         }
 
-        // --- NAČÍTANIE STAVU PREPÍNAČA ZOBRAZENIA (Kruh/Štvorec) ---
+        // Načítanie stavu prepínača zobrazenia
         boolean isEdge = getData(this, "marker_style", "circle").equalsIgnoreCase("edge");
         switchtoggleButton.setChecked(isEdge);
     }
@@ -66,7 +73,7 @@ public class SettingActivity extends AppCompatActivity implements View.OnClickLi
         logout_layout = findViewById(R.id.logout_layout);
         delete_layout = findViewById(R.id.delete_layout);
         toggleButton = findViewById(R.id.toggleButton);
-        switchtoggleButton = findViewById(R.id.switchtoggleButton); // Inicializácia nášho ToggleButton prepínača
+        switchtoggleButton = findViewById(R.id.switchtoggleButton);
         rl_Loader = findViewById(R.id.rl_Loader);
 
         back_btn.setOnClickListener(this);
@@ -109,21 +116,45 @@ public class SettingActivity extends AppCompatActivity implements View.OnClickLi
         } else if (view == change_pass_layout) {
             startActivity(new Intent(getApplicationContext(), ChangePasswordActivity.class));
         } else if (view == about_layout) {
-            startActivity(new Intent(getApplicationContext(), WebViewActivity.class).putExtra("name", getResources().getString(R.string.about_us)).putExtra("url", BASE_URL + "page/About%20Us"));
+            startActivity(new Intent(getApplicationContext(), WebViewActivity.class)
+                    .putExtra("name", getResources().getString(R.string.about_us))
+                    .putExtra("page_id", "about_us")); // Bezpečne prepojené s ID
         } else if (view == term_layout) {
-            startActivity(new Intent(getApplicationContext(), WebViewActivity.class).putExtra("name", getResources().getString(R.string.terms_conditions1)).putExtra("url", BASE_URL + "page/Terms"));
+            startActivity(new Intent(getApplicationContext(), WebViewActivity.class)
+                    .putExtra("name", getResources().getString(R.string.terms_conditions1))
+                    .putExtra("page_id", "terms")); // Bezpečne prepojené s ID
         } else if (view == policy_layout) {
-            startActivity(new Intent(getApplicationContext(), WebViewActivity.class).putExtra("name", getResources().getString(R.string.privacy_policy)).putExtra("url", BASE_URL + "page/Privacy"));
+            startActivity(new Intent(getApplicationContext(), WebViewActivity.class)
+                    .putExtra("name", getResources().getString(R.string.privacy_policy))
+                    .putExtra("page_id", "privacy")); // Bezpečne prepojené s ID
         } else if (view == contact_layout) {
             startActivity(new Intent(getApplicationContext(), ContactusActivity.class));
         } else if (view == logout_layout) {
-            saveData(getApplicationContext(), "ldata", null);
-            saveData(getApplicationContext(), "user_id", null);
-            Intent intent = new Intent(getApplicationContext(), ConfirmActivity.class);
-            intent.addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP);
-            intent.addFlags(Intent.FLAG_ACTIVITY_CLEAR_TASK);
-            startActivity(intent);
-            finish();
+            rl_Loader.setVisibility(View.VISIBLE);
+
+            // Pred odhlásením bezpečne zapíšeme is_online = false [1]
+            java.util.Map<String, Object> updates = new java.util.HashMap<>();
+            updates.put("is_online", false);
+
+            com.ambitious.meetmeeplus.App.FirestoreHelper.updateProfile(user_id, updates, new com.ambitious.meetmeeplus.App.FirestoreHelper.FirestoreCallback<Void>() {
+                @Override
+                public void onSuccess(Void result) {
+                    rl_Loader.setVisibility(View.GONE);
+                    saveData(getApplicationContext(), "ldata", null);
+                    saveData(getApplicationContext(), "user_id", null);
+
+                    Intent intent = new Intent(getApplicationContext(), ConfirmActivity.class);
+                    intent.addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP);
+                    intent.addFlags(Intent.FLAG_ACTIVITY_CLEAR_TASK);
+                    startActivity(intent);
+                    finish();
+                }
+
+                @Override
+                public void onFailure(String errorMessage) {
+                    rl_Loader.setVisibility(View.GONE);
+                }
+            });
         } else if (view == delete_layout) {
             deleteUserCall(about_layout);
         }
@@ -144,7 +175,8 @@ public class SettingActivity extends AppCompatActivity implements View.OnClickLi
                             Toast.makeText(SettingActivity.this, getResources().getString(R.string.str_sucess), Toast.LENGTH_SHORT).show();
                             saveData(getApplicationContext(), "ldata", null);
                             saveData(getApplicationContext(), "user_id", null);
-                            Intent intent = new Intent(getApplicationContext(), LoginActivity.class);
+
+                            Intent intent = new Intent(getApplicationContext(), ConfirmActivity.class);
                             intent.addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP);
                             intent.addFlags(Intent.FLAG_ACTIVITY_CLEAR_TASK);
                             startActivity(intent);

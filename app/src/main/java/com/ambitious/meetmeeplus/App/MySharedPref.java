@@ -7,6 +7,7 @@ public class MySharedPref {
 
     public static SharedPreferences sp;
 
+
     public static void saveData(Context context, String key, String value) {
         sp = context.getSharedPreferences("meetmee_pluse", context.MODE_PRIVATE);
         SharedPreferences.Editor editor = sp.edit();
@@ -35,5 +36,6 @@ public class MySharedPref {
         editor.putString(key, null);
         editor.commit();
     }
+
 
 }

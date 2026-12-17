@@ -17,6 +17,7 @@ import com.ambitious.meetmeeplus.App.CustomSnakbar;
 import com.ambitious.meetmeeplus.App.GPSTracker;
 import com.ambitious.meetmeeplus.R;
 import com.ambitious.meetmeeplus.Response.UsersResponse;
+import com.google.firebase.firestore.DocumentSnapshot;
 import com.google.gson.Gson;
 
 import org.json.JSONException;
@@ -38,10 +39,24 @@ public class UserListActivity extends AppCompatActivity implements View.OnClickL
     private Double latitude, longitude;
     private int distance;
 
+    private DocumentSnapshot lastVisibleDocument = null;
+
+    private boolean isLastPageReached = false;
+
+    private boolean isLoading = false;
+
+    private java.util.List<com.ambitious.meetmeeplus.Result.UsersResult> totalUserList = new java.util.ArrayList<>();
+
+    private UserListAdapter userListAdapter;
+
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_user_list);
+        if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.LOLLIPOP) {
+            getWindow().setStatusBarColor(android.graphics.Color.parseColor("#1d4ed8"));
+        }
+
         findId();
         user_id = getData(this, "user_id", "");
         distance= Integer.parseInt(getIntent().getExtras().getString("distance"));
@@ -69,24 +84,89 @@ public class UserListActivity extends AppCompatActivity implements View.OnClickL
     }
 
     private void getUsersCall(final View v) {
-        rl_Loader.setVisibility(View.VISIBLE);
-        com.ambitious.meetmeeplus.App.FirestoreHelper.getUsersList(user_id, new com.ambitious.meetmeeplus.App.FirestoreHelper.FirestoreCallback<java.util.List<com.ambitious.meetmeeplus.Result.UsersResult>>() {
-            @Override
-            public void onSuccess(java.util.List<com.ambitious.meetmeeplus.Result.UsersResult> resultList) {
-                rl_Loader.setVisibility(View.GONE);
-                LinearLayoutManager manager = new LinearLayoutManager(UserListActivity.this);
-                manager.setOrientation(LinearLayoutManager.VERTICAL);
-                rv_user.setLayoutManager(manager);
-                UserListAdapter userListAdapter = new UserListAdapter(UserListActivity.this, resultList);
-                rv_user.setAdapter(userListAdapter);
-            }
 
-            @Override
-            public void onFailure(String errorMessage) {
-                rl_Loader.setVisibility(View.GONE);
-                CustomSnakbar.showErrorSnakabar(UserListActivity.this, v, errorMessage);
-            }
-        });
+        if (isLoading || isLastPageReached) return;
+
+        isLoading = true;
+
+        rl_Loader.setVisibility(View.VISIBLE);
+
+
+        com.ambitious.meetmeeplus.App.FirestoreHelper.getUsersListPaginated(user_id, lastVisibleDocument, 15,
+
+                new com.ambitious.meetmeeplus.App.FirestoreHelper.PaginatedCallback<java.util.List<com.ambitious.meetmeeplus.Result.UsersResult>>() {
+
+                    @Override
+
+                    public void onSuccess(java.util.List<com.ambitious.meetmeeplus.Result.UsersResult> resultList, DocumentSnapshot lastDocument) {
+
+                        rl_Loader.setVisibility(View.GONE);
+
+                        isLoading = false;
+
+                        if (resultList.size() < 15) isLastPageReached = true;
+
+                        lastVisibleDocument = lastDocument;
+
+
+                        if (userListAdapter == null) {
+
+                            totalUserList.addAll(resultList);
+
+                            LinearLayoutManager manager = new LinearLayoutManager(UserListActivity.this);
+
+                            rv_user.setLayoutManager(manager);
+
+                            userListAdapter = new UserListAdapter(UserListActivity.this, totalUserList);
+
+                            rv_user.setAdapter(userListAdapter);
+
+
+
+                            // Detekcia rolovania na spodok
+
+                            rv_user.addOnScrollListener(new RecyclerView.OnScrollListener() {
+
+                                @Override
+
+                                public void onScrolled(RecyclerView r, int dx, int dy) {
+
+                                    if (dy > 0 && (manager.getChildCount() + manager.findFirstVisibleItemPosition()) >= manager.getItemCount()) {
+
+                                        getUsersCall(v);
+
+                                    }
+
+                                }
+
+                            });
+
+                        } else {
+
+                            totalUserList.addAll(resultList);
+
+                            userListAdapter.notifyDataSetChanged();
+
+                        }
+
+                    }
+
+
+                    @Override
+
+                    public void onFailure(String errorMessage) {
+
+                        rl_Loader.setVisibility(View.GONE);
+
+                        isLoading = false;
+
+                        CustomSnakbar.showErrorSnakabar(UserListActivity.this, v, errorMessage);
+
+                    }
+
+                });
+
     }
+
 
 }

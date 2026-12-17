@@ -4,373 +4,60 @@
     xmlns:tools="http://schemas.android.com/tools"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@color/white">
+    android:background="#1d4ed8"
+    android:fitsSystemWindows="true">
 
+    <!-- Fixná modrá hlavička, ktorá nezachádza pod status bar -->
+    <RelativeLayout
+        android:id="@+id/rlheader"
+        android:layout_width="match_parent"
+        android:layout_height="@dimen/_40sdp"
+        android:elevation="2dp"
+        android:visibility="visible"
+        tools:ignore="UselessParent">
+
+        <ImageView
+            android:id="@+id/back_btn"
+            android:layout_width="@dimen/_40sdp"
+            android:layout_height="match_parent"
+            android:src="@drawable/ic_back"
+            android:padding="@dimen/_12sdp"
+            android:layout_alignParentStart="true" />
+
+        <TextView
+            android:id="@+id/title_nam"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_centerInParent="true"
+            android:fontFamily="@font/montserrat_bold"
+            android:gravity="center"
+            android:text="All Users"
+            android:textColor="@color/white"
+            android:textSize="@dimen/Main_Heading_txt_size"
+            android:textStyle="bold" />
+    </RelativeLayout>
+
+    <!-- Zoznam používateľov má sivé pozadie pod hlavičkou -->
     <androidx.core.widget.NestedScrollView
         android:layout_width="match_parent"
         android:layout_height="match_parent"
+        android:layout_below="@+id/rlheader"
+        android:background="#f4f6f9"
         android:scrollbars="none">
 
         <LinearLayout
             android:layout_width="match_parent"
-            android:layout_height="match_parent"
+            android:layout_height="wrap_content"
             android:orientation="vertical">
-
-            <RelativeLayout
-                android:id="@+id/rlheader"
-                android:layout_width="match_parent"
-                android:layout_height="@dimen/_40sdp"
-                android:elevation="2dp"
-                android:visibility="visible"
-                tools:ignore="UselessParent">
-
-                <ImageView
-                    android:id="@+id/back_btn"
-                    android:layout_width="@dimen/_40sdp"
-                    android:layout_height="match_parent"
-                    android:src="@drawable/ic_back"
-                    android:padding="@dimen/_12sdp" />
-
-                <TextView
-                    android:id="@+id/title_nam"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_centerInParent="true"
-                    android:fontFamily="@font/montserrat_bold"
-                    android:gravity="center"
-                    android:text="All Users"
-                    android:textColor="@color/colorBlue"
-                    android:textSize="@dimen/Main_Heading_txt_size"
-                    android:textStyle="bold"
-                    tools:ignore="RtlHardcoded" />
-            </RelativeLayout>
 
             <androidx.recyclerview.widget.RecyclerView
                 android:id="@+id/rv_user"
                 android:layout_width="match_parent"
-                android:layout_height="match_parent"
-                android:layout_marginTop="@dimen/_25sdp"
-                />
-
-            <!--  <LinearLayout
-                 android:layout_width="match_parent"
-                 android:layout_height="@dimen/_100sdp"
-                 android:layout_marginStart="@dimen/_20sdp"
-                 android:layout_marginTop="@dimen/_30sdp"
-                 android:background="@drawable/basic"
-                 android:orientation="horizontal"
-                 android:weightSum="1"
-                 android:layout_marginEnd="@dimen/_20sdp">
-                 <LinearLayout
-                     android:layout_width="0dp"
-                     android:layout_height="match_parent"
-                     android:orientation="vertical"
-                     android:layout_gravity="left|center"
-                     android:layout_marginStart="@dimen/_10sdp"
-                     android:layout_marginTop="@dimen/_10sdp"
-                     android:layout_marginBottom="@dimen/_10sdp"
-                     android:layout_weight="0.65">
-                     <androidx.appcompat.widget.AppCompatTextView
-                         android:layout_width="wrap_content"
-                         android:layout_height="wrap_content"
-                         android:fontFamily="@font/montserrat_bold"
-                         android:text="@string/basic_plans"
-                         android:textColor="@color/white"
-                         android:textSize="@dimen/Heading_txt_size"
-                         android:textStyle="bold" />
-                     <androidx.appcompat.widget.AppCompatTextView
-                         android:layout_width="wrap_content"
-                         android:layout_height="wrap_content"
-                         android:fontFamily="@font/montserrat_regular"
-                         android:text="@string/get_200_coins_month"
-                         android:textColor="@color/white"
-                         android:textSize="@dimen/Paragraph_txt_size"
-                         android:textStyle="normal" />
-                     <androidx.appcompat.widget.AppCompatTextView
-                         android:layout_width="wrap_content"
-                         android:layout_height="wrap_content"
-                         android:fontFamily="@font/montserrat_bold"
-                         android:text="@string/free"
-                         android:textColor="@color/white"
-                         android:layout_marginTop="@dimen/_5sdp"
-                         android:textSize="@dimen/Heading_txt_size"
-                         android:textStyle="bold" />
-                     <androidx.appcompat.widget.AppCompatTextView
-                         android:layout_width="wrap_content"
-                         android:layout_height="wrap_content"
-                         android:layout_marginTop="@dimen/_5sdp"
-                         android:fontFamily="@font/montserrat_regular"
-                         android:text="@string/lorem_ipsum_dolor_sit_amet_consectetur_adipiscing_elit"
-                         android:textColor="@color/white"
-                         android:textSize="@dimen/Paragraph_txt_size"
-                         android:textStyle="normal" />
-
-                 </LinearLayout>
-                 <LinearLayout
-                     android:layout_width="0dp"
-                     android:layout_height="match_parent"
-                     android:orientation="vertical"
-                     android:gravity="center"
-                     android:layout_weight="0.35">
-                     <ImageView
-                         android:layout_width="@dimen/_50sdp"
-                         android:layout_height="@dimen/_50sdp"
-                         android:src="@drawable/coins"
-                         />
-                     <androidx.appcompat.widget.AppCompatButton
-                         android:id="@+id/know_more_btn"
-                         android:layout_width="wrap_content"
-                         android:layout_height="@dimen/_25sdp"
-                         android:textColor="@color/black"
-                         android:layout_marginTop="@dimen/_7sdp"
-                         android:background="@drawable/yellow_btn"
-                         android:textSize="@dimen/_9sdp"
-                         android:textAllCaps="false"
-                         android:text="Know more"
-                         />
-
-                 </LinearLayout>
-             </LinearLayout>
-            <LinearLayout
-                 android:layout_width="match_parent"
-                 android:layout_height="@dimen/_100sdp"
-                 android:layout_marginStart="@dimen/_20sdp"
-                 android:layout_marginTop="@dimen/_10sdp"
-                 android:background="@drawable/silver"
-                 android:orientation="horizontal"
-                 android:weightSum="1"
-                 android:layout_marginEnd="@dimen/_20sdp">
-                 <LinearLayout
-                     android:layout_width="0dp"
-                     android:layout_height="match_parent"
-                     android:orientation="vertical"
-                     android:layout_gravity="left|center"
-                     android:layout_marginStart="@dimen/_10sdp"
-                     android:layout_marginTop="@dimen/_10sdp"
-                     android:layout_marginBottom="@dimen/_10sdp"
-                     android:layout_weight="0.65">
-                     <androidx.appcompat.widget.AppCompatTextView
-                         android:layout_width="wrap_content"
-                         android:layout_height="wrap_content"
-                         android:fontFamily="@font/montserrat_bold"
-                         android:text="@string/silver_plans"
-                         android:textColor="@color/white"
-                         android:textSize="@dimen/Heading_txt_size"
-                         android:textStyle="bold" />
-                     <androidx.appcompat.widget.AppCompatTextView
-                         android:layout_width="wrap_content"
-                         android:layout_height="wrap_content"
-                         android:fontFamily="@font/montserrat_regular"
-                         android:text="@string/get_1500_coins"
-                         android:textColor="@color/white"
-                         android:textSize="@dimen/Paragraph_txt_size"
-                         android:textStyle="normal" />
-                     <androidx.appcompat.widget.AppCompatTextView
-                         android:layout_width="wrap_content"
-                         android:layout_height="wrap_content"
-                         android:fontFamily="@font/montserrat_bold"
-                         android:text="@string/_50_00_month"
-                         android:textColor="@color/white"
-                         android:layout_marginTop="@dimen/_5sdp"
-                         android:textSize="@dimen/Heading_txt_size"
-                         android:textStyle="bold" />
-                     <androidx.appcompat.widget.AppCompatTextView
-                         android:layout_width="wrap_content"
-                         android:layout_height="wrap_content"
-                         android:layout_marginTop="@dimen/_5sdp"
-                         android:fontFamily="@font/montserrat_regular"
-                         android:text="@string/lorem_ipsum_dolor_sit_amet_consectetur_adipiscing_elit"
-                         android:textColor="@color/white"
-                         android:textSize="@dimen/Paragraph_txt_size"
-                         android:textStyle="normal" />
-
-                 </LinearLayout>
-                 <LinearLayout
-                     android:layout_width="0dp"
-                     android:layout_height="match_parent"
-                     android:orientation="vertical"
-                     android:gravity="center"
-                     android:layout_weight="0.35">
-                     <ImageView
-                         android:layout_width="@dimen/_50sdp"
-                         android:layout_height="@dimen/_50sdp"
-                         android:src="@drawable/coins"
-                         />
-                     <androidx.appcompat.widget.AppCompatButton
-                         android:id="@+id/know_more_btn1"
-                         android:layout_width="wrap_content"
-                         android:layout_height="@dimen/_25sdp"
-                         android:textColor="@color/black"
-                         android:layout_marginTop="@dimen/_7sdp"
-                         android:background="@drawable/yellow_btn"
-                         android:textSize="@dimen/_9sdp"
-                         android:textAllCaps="false"
-                         android:text="Know more"
-                         />
-
-                 </LinearLayout>
-             </LinearLayout>
-             <LinearLayout
-                 android:layout_width="match_parent"
-                 android:layout_height="@dimen/_100sdp"
-                 android:layout_marginStart="@dimen/_20sdp"
-                 android:layout_marginTop="@dimen/_10sdp"
-                 android:background="@drawable/gold"
-                 android:orientation="horizontal"
-                 android:weightSum="1"
-                 android:layout_marginEnd="@dimen/_20sdp">
-                 <LinearLayout
-                     android:layout_width="0dp"
-                     android:layout_height="match_parent"
-                     android:orientation="vertical"
-                     android:layout_gravity="left|center"
-                     android:layout_marginStart="@dimen/_10sdp"
-                     android:layout_marginTop="@dimen/_10sdp"
-                     android:layout_marginBottom="@dimen/_10sdp"
-                     android:layout_weight="0.65">
-                     <androidx.appcompat.widget.AppCompatTextView
-                         android:layout_width="wrap_content"
-                         android:layout_height="wrap_content"
-                         android:fontFamily="@font/montserrat_bold"
-                         android:text="@string/gold_plans"
-                         android:textColor="@color/white"
-                         android:textSize="@dimen/Heading_txt_size"
-                         android:textStyle="bold" />
-                     <androidx.appcompat.widget.AppCompatTextView
-                         android:layout_width="wrap_content"
-                         android:layout_height="wrap_content"
-                         android:fontFamily="@font/montserrat_regular"
-                         android:text="@string/get_4000_coins"
-                         android:textColor="@color/white"
-                         android:textSize="@dimen/Paragraph_txt_size"
-                         android:textStyle="normal" />
-                     <androidx.appcompat.widget.AppCompatTextView
-                         android:layout_width="wrap_content"
-                         android:layout_height="wrap_content"
-                         android:fontFamily="@font/montserrat_bold"
-                         android:text="@string/_100_00_month"
-                         android:textColor="@color/white"
-                         android:layout_marginTop="@dimen/_5sdp"
-                         android:textSize="@dimen/Heading_txt_size"
-                         android:textStyle="bold" />
-                     <androidx.appcompat.widget.AppCompatTextView
-                         android:layout_width="wrap_content"
-                         android:layout_height="wrap_content"
-                         android:layout_marginTop="@dimen/_5sdp"
-                         android:fontFamily="@font/montserrat_regular"
-                         android:text="@string/lorem_ipsum_dolor_sit_amet_consectetur_adipiscing_elit"
-                         android:textColor="@color/white"
-                         android:textSize="@dimen/Paragraph_txt_size"
-                         android:textStyle="normal" />
-
-                 </LinearLayout>
-                 <LinearLayout
-                     android:layout_width="0dp"
-                     android:layout_height="match_parent"
-                     android:orientation="vertical"
-                     android:gravity="center"
-                     android:layout_weight="0.35">
-                     <ImageView
-                         android:layout_width="@dimen/_50sdp"
-                         android:layout_height="@dimen/_50sdp"
-                         android:src="@drawable/coins"
-                         />
-                     <androidx.appcompat.widget.AppCompatButton
-                         android:id="@+id/know_more_btn2"
-                         android:layout_width="wrap_content"
-                         android:layout_height="@dimen/_25sdp"
-                         android:textColor="@color/black"
-                         android:layout_marginTop="@dimen/_7sdp"
-                         android:background="@drawable/yellow_btn"
-                         android:textSize="@dimen/_9sdp"
-                         android:textAllCaps="false"
-                         android:text="Know more"
-                         />
-
-                 </LinearLayout>
-             </LinearLayout>
-             <LinearLayout
-                 android:layout_width="match_parent"
-                 android:layout_height="@dimen/_100sdp"
-                 android:layout_marginStart="@dimen/_20sdp"
-                 android:layout_marginTop="@dimen/_10sdp"
-                 android:background="@drawable/platinum"
-                 android:orientation="horizontal"
-                 android:weightSum="1"
-                 android:layout_marginEnd="@dimen/_20sdp">
-                 <LinearLayout
-                     android:layout_width="0dp"
-                     android:layout_height="match_parent"
-                     android:orientation="vertical"
-                     android:layout_gravity="left|center"
-                     android:layout_marginStart="@dimen/_10sdp"
-                     android:layout_marginTop="@dimen/_10sdp"
-                     android:layout_marginBottom="@dimen/_10sdp"
-                     android:layout_weight="0.65">
-                     <androidx.appcompat.widget.AppCompatTextView
-                         android:layout_width="wrap_content"
-                         android:layout_height="wrap_content"
-                         android:fontFamily="@font/montserrat_bold"
-                         android:text="@string/platinum_plans"
-                         android:textColor="@color/white"
-                         android:textSize="@dimen/Heading_txt_size"
-                         android:textStyle="bold" />
-                     <androidx.appcompat.widget.AppCompatTextView
-                         android:layout_width="wrap_content"
-                         android:layout_height="wrap_content"
-                         android:fontFamily="@font/montserrat_regular"
-                         android:text="@string/get_10000_coins"
-                         android:textColor="@color/white"
-                         android:textSize="@dimen/Paragraph_txt_size"
-                         android:textStyle="normal" />
-                     <androidx.appcompat.widget.AppCompatTextView
-                         android:layout_width="wrap_content"
-                         android:layout_height="wrap_content"
-                         android:fontFamily="@font/montserrat_bold"
-                         android:text="@string/_150_00_month"
-                         android:textColor="@color/white"
-                         android:layout_marginTop="@dimen/_5sdp"
-                         android:textSize="@dimen/Heading_txt_size"
-                         android:textStyle="bold" />
-                     <androidx.appcompat.widget.AppCompatTextView
-                         android:layout_width="wrap_content"
-                         android:layout_height="wrap_content"
-                         android:layout_marginTop="@dimen/_5sdp"
-                         android:fontFamily="@font/montserrat_regular"
-                         android:text="@string/lorem_ipsum_dolor_sit_amet_consectetur_adipiscing_elit"
-                         android:textColor="@color/white"
-                         android:textSize="@dimen/Paragraph_txt_size"
-                         android:textStyle="normal" />
-
-                 </LinearLayout>
-                 <LinearLayout
-                     android:layout_width="0dp"
-                     android:layout_height="match_parent"
-                     android:orientation="vertical"
-                     android:gravity="center"
-                     android:layout_weight="0.35">
-                     <ImageView
-                         android:layout_width="@dimen/_50sdp"
-                         android:layout_height="@dimen/_50sdp"
-                         android:src="@drawable/coins"
-                         />
-                     <androidx.appcompat.widget.AppCompatButton
-                         android:id="@+id/know_more_btn3"
-                         android:layout_width="wrap_content"
-                         android:layout_height="@dimen/_25sdp"
-                         android:textColor="@color/black"
-                         android:layout_marginTop="@dimen/_7sdp"
-                         android:background="@drawable/yellow_btn"
-                         android:textSize="@dimen/_9sdp"
-                         android:textAllCaps="false"
-                         android:text="Know more"
-                         />
-
-                 </LinearLayout>
-             </LinearLayout>-->
-
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/_15sdp" />
         </LinearLayout>
     </androidx.core.widget.NestedScrollView>
+
     <RelativeLayout
         android:id="@+id/rl_Loader"
         android:layout_width="match_parent"
@@ -384,10 +71,9 @@
             android:layout_width="@dimen/_75sdp"
             android:layout_height="@dimen/_75sdp"
             android:layout_centerInParent="true"
-            android:layout_gravity="center"
             android:src="@drawable/logo_1" />
 
-        <com.github.ybq.android.spinkit.SpinKitView xmlns:app="http://schemas.android.com/apk/res-auto"
+        <com.github.ybq.android.spinkit.SpinKitView
             android:id="@+id/spin_kit"
             style="@style/SpinKitView.Large.PulseRing"
             android:layout_width="@dimen/_120sdp"
@@ -395,8 +81,5 @@
             android:layout_centerInParent="true"
             android:elevation="@dimen/_10sdp"
             app:SpinKit_Color="@color/colorWhite" />
-
     </RelativeLayout>
-
-
 </RelativeLayout>
