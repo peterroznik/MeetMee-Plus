@@ -148,25 +148,29 @@ public class SocialmediaActivity extends AppCompatActivity implements View.OnCli
         if (email.equalsIgnoreCase("")) {
             CustomSnakbar.showErrorSnakabar(this, email_edittext, getString(R.string.enter_email_id));
         } else if (!isValidEmail(email)) {
-            CustomSnakbar.showErrorSnakabar(this, email_edittext, getString(R.string.enter_email_vaildi_id));
+            CustomSnakbar.showErrorSnakabar(this, email_edittext, getString(R.string.enter_email_valid));
         } else if (cemail.equalsIgnoreCase("")) {
             CustomSnakbar.showErrorSnakabar(this, email_edittext, getString(R.string.enter_email_id));
         } else if (!isValidEmail(cemail)) {
-            CustomSnakbar.showErrorSnakabar(this, email_edittext, getString(R.string.enter_email_vaildi_id));
+            CustomSnakbar.showErrorSnakabar(this, email_edittext, getString(R.string.enter_email_valid));
         } else if (!email.equals(cemail)) {
             CustomSnakbar.showErrorSnakabar(this, email_edittext, getString(R.string.email_not_match));
         } else {
             if (type.equalsIgnoreCase("edit")) {
+
+                updateProfileWithFirestore(email_edittext);
+
+
                 if (user_image != null && user_image.startsWith("http")) {
-                    updateCall1(email_edittext);
+                    //updateCall1(email_edittext);
                 } else if (user_image != null && !user_image.isEmpty() && new File(user_image).exists()) {
                     File file = new File(user_image);
                     RequestBody requestFile = RequestBody.create(MediaType.parse("multipart/form-data"), file);
                     MultipartBody.Part part = MultipartBody.Part.createFormData("user_image", file.getName(), requestFile);
-                    updateCall(email_edittext, part);
-                } else {
+                    //updateCall(email_edittext, part);
+                } /*else {
                     updateCall1(email_edittext);
-                }
+                }*/
             } else {
                 if (user_image != null && !user_image.isEmpty() && new File(user_image).exists()) {
                     File file = new File(user_image);
@@ -195,91 +199,8 @@ public class SocialmediaActivity extends AppCompatActivity implements View.OnCli
         return isValid;
     }
 
-    private void updateCall(final View v, MultipartBody.Part part) {
-        rl_Loader.setVisibility(View.VISIBLE);
-        Call<ResponseBody> call = AppConfig.loadInterface().update_profile(user_id, name, username, mobile, email, password, dob, gender, address, latitude, longitude, state, looking_gender, looking_min_age, looking_max_age, facebook_link, twitter_link, insta_link, skype_link, telegram_link, about, part);
-        call.enqueue(new Callback<ResponseBody>() {
-            @Override
-            public void onResponse(Call<ResponseBody> call, Response<ResponseBody> response) {
-                rl_Loader.setVisibility(View.GONE);
-                try {
-                    if (response.isSuccessful()) {
-                        String responseData = response.body().string();
-                        JSONObject object = new JSONObject(responseData);
-                        System.out.println("Login" + object);
-                        if (object.getString("status").equals("1")) {
-                            object = object.getJSONObject("result");
-                            saveData(getApplicationContext(), "ldata", object + "");
-                            saveData(getApplicationContext(), "user_id", "" + object.getString("user_id"));
-                            Intent i = new Intent(SocialmediaActivity.this, StatusActivity.class);
-                            i.addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP);
-                            i.addFlags(Intent.FLAG_ACTIVITY_CLEAR_TASK);
-                            startActivity(i);
-                            finish();
-                        } else {
-                            CustomSnakbar.showErrorSnakabar(SocialmediaActivity.this, v, object.getString("result"));
-                        }
 
-                    } else {
-                        CustomSnakbar.showSnakabar(SocialmediaActivity.this, v, getString(R.string.str_fail));
-                    }
 
-                } catch (IOException | JSONException e) {
-                    e.printStackTrace();
-                }
-            }
-
-            @Override
-            public void onFailure(Call<ResponseBody> call, Throwable t) {
-                t.printStackTrace();
-                rl_Loader.setVisibility(View.GONE);
-                CustomSnakbar.showSnakabar(SocialmediaActivity.this, v, getString(R.string.connection_error));
-            }
-        });
-    }
-
-    private void updateCall1(final View v) {
-        rl_Loader.setVisibility(View.VISIBLE);
-        Call<ResponseBody> call = AppConfig.loadInterface().update_profile(user_id, name, username, mobile, email, password, dob, gender, address, latitude, longitude, state, looking_gender, looking_min_age, looking_max_age, facebook_link, twitter_link, insta_link, skype_link, telegram_link, about);
-        call.enqueue(new Callback<ResponseBody>() {
-            @Override
-            public void onResponse(Call<ResponseBody> call, Response<ResponseBody> response) {
-                rl_Loader.setVisibility(View.GONE);
-                try {
-                    if (response.isSuccessful()) {
-                        String responseData = response.body().string();
-                        JSONObject object = new JSONObject(responseData);
-                        System.out.println("Login" + object);
-                        if (object.getString("status").equals("1")) {
-                            object = object.getJSONObject("result");
-                            saveData(getApplicationContext(), "ldata", object + "");
-                            saveData(getApplicationContext(), "user_id", "" + object.getString("user_id"));
-                            Intent i = new Intent(SocialmediaActivity.this, StatusActivity.class);
-                            i.addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP);
-                            i.addFlags(Intent.FLAG_ACTIVITY_CLEAR_TASK);
-                            startActivity(i);
-                            finish();
-                        } else {
-                            CustomSnakbar.showErrorSnakabar(SocialmediaActivity.this, v, object.getString("result"));
-                        }
-
-                    } else {
-                        CustomSnakbar.showSnakabar(SocialmediaActivity.this, v, getString(R.string.str_fail));
-                    }
-
-                } catch (IOException | JSONException e) {
-                    e.printStackTrace();
-                }
-            }
-
-            @Override
-            public void onFailure(Call<ResponseBody> call, Throwable t) {
-                t.printStackTrace();
-                rl_Loader.setVisibility(View.GONE);
-                CustomSnakbar.showSnakabar(SocialmediaActivity.this, v, getString(R.string.connection_error));
-            }
-        });
-    }
 
     private void signupCall(final View v, MultipartBody.Part part) {
         signupWithFirestore(v);
@@ -291,6 +212,7 @@ public class SocialmediaActivity extends AppCompatActivity implements View.OnCli
 
     private void signupWithFirestore(final View v) {
         rl_Loader.setVisibility(View.VISIBLE);
+
         java.util.Map<String, Object> userMap = new java.util.HashMap<>();
         userMap.put("name", name != null ? name : "");
         userMap.put("username", username != null ? username : "");
@@ -314,6 +236,11 @@ public class SocialmediaActivity extends AppCompatActivity implements View.OnCli
         userMap.put("bio", about != null ? about : "");
         userMap.put("register_id", register_id != null ? register_id : "");
         userMap.put("user_image", user_image != null ? user_image : "");
+        // --- PRIDANÝ RIADOK: Vypočítame a zapíšeme reálny vek z 'dob' ---
+        userMap.put("age", String.valueOf(calculateAge(dob)));
+        userMap.put("name", name != null ? name : "");
+        userMap.put("username", username != null ? username : "");
+
 
         com.ambitious.meetmeeplus.App.FirestoreHelper.signupUser(userMap, new com.ambitious.meetmeeplus.App.FirestoreHelper.FirestoreCallback<JSONObject>() {
             @Override
@@ -337,7 +264,123 @@ public class SocialmediaActivity extends AppCompatActivity implements View.OnCli
                 rl_Loader.setVisibility(View.GONE);
                 CustomSnakbar.showErrorSnakabar(SocialmediaActivity.this, v, errorMessage);
             }
+
+
         });
     }
+
+    private int calculateAge(String dobString) {
+        if (dobString == null || dobString.isEmpty()) return 18; // Fallback
+        try {
+            String[] parts = dobString.contains("-") ? dobString.split("-") : dobString.split("/");
+            int year, month, day;
+
+            if (parts[0].length() == 4) { // yyyy-MM-dd
+                year = Integer.parseInt(parts[0]);
+                month = Integer.parseInt(parts[1]);
+                day = Integer.parseInt(parts[2]);
+            } else { // dd-MM-yyyy
+                day = Integer.parseInt(parts[0]);
+                month = Integer.parseInt(parts[1]);
+                year = Integer.parseInt(parts[2]);
+            }
+
+            java.util.Calendar dobCal = java.util.Calendar.getInstance();
+            java.util.Calendar today = java.util.Calendar.getInstance();
+            dobCal.set(year, month - 1, day);
+
+            int age = today.get(java.util.Calendar.YEAR) - dobCal.get(java.util.Calendar.YEAR);
+            if (today.get(java.util.Calendar.DAY_OF_YEAR) < dobCal.get(java.util.Calendar.DAY_OF_YEAR)) {
+                age--;
+            }
+            return age;
+        } catch (Exception e) {
+            Log.e("SocialmediaActivity", "Chyba pri výpočte veku", e);
+            return 18;
+        }
+    }
+
+    private void updateProfileWithFirestore(final View v) {
+        rl_Loader.setVisibility(View.VISIBLE);
+
+        java.util.Map<String, Object> updates = new java.util.HashMap<>();
+        updates.put("name", name != null ? name : "");
+        updates.put("username", username != null ? username : "");
+        updates.put("mobile", mobile != null ? mobile : "");
+        updates.put("email", email != null ? email : "");
+        updates.put("dob", dob != null ? dob : "");
+        updates.put("gender", gender != null ? gender : "");
+        updates.put("address", address != null ? address : "");
+        updates.put("lat", latitude != null ? latitude : "");
+        updates.put("lng", longitude != null ? longitude : "");
+        updates.put("state", state != null ? state : "");
+        updates.put("looking_gender", looking_gender != null ? looking_gender : "");
+        updates.put("looking_min_age", looking_min_age != null ? looking_min_age : "");
+        updates.put("looking_max_age", looking_max_age != null ? looking_max_age : "");
+        updates.put("facebook_link", facebook_link != null ? facebook_link : "");
+        updates.put("twitter_link", twitter_link != null ? twitter_link : "");
+        updates.put("insta_link", insta_link != null ? insta_link : "");
+        updates.put("skype_link", skype_link != null ? skype_link : "");
+        updates.put("telegram_link", telegram_link != null ? telegram_link : "");
+        updates.put("bio", about != null ? about : "");
+        updates.put("age", String.valueOf(calculateAge(dob)));
+
+        if (user_image != null && !user_image.isEmpty()) {
+            updates.put("user_image", user_image);
+        }
+
+        com.ambitious.meetmeeplus.App.FirestoreHelper.updateProfile(user_id, updates, new com.ambitious.meetmeeplus.App.FirestoreHelper.FirestoreCallback<Void>() {
+            @Override
+            public void onSuccess(Void result) {
+                rl_Loader.setVisibility(View.GONE);
+                try {
+                    if (object == null) object = new JSONObject();
+                    object.put("user_id", user_id);
+                    object.put("name", name);
+                    object.put("username", username);
+                    object.put("mobile", mobile);
+                    object.put("email", email);
+                    object.put("dob", dob);
+                    object.put("gender", gender);
+                    object.put("address", address);
+                    object.put("lat", latitude);
+                    object.put("lng", longitude);
+                    object.put("state", state);
+                    object.put("looking_gender", looking_gender);
+                    object.put("looking_min_age", looking_min_age);
+                    object.put("looking_max_age", looking_max_age);
+                    object.put("facebook_link", facebook_link);
+                    object.put("twitter_link", twitter_link);
+                    object.put("insta_link", insta_link);
+                    object.put("skype_link", skype_link);
+                    object.put("telegram_link", telegram_link);
+                    object.put("bio", about);
+                    object.put("age", calculateAge(dob));
+                    if (user_image != null && !user_image.isEmpty()) {
+                        object.put("user_image", user_image);
+                    }
+                } catch (JSONException e) {
+                    e.printStackTrace();
+                }
+
+                saveData(getApplicationContext(), "ldata", object.toString());
+                saveData(getApplicationContext(), "user_id", user_id);
+
+                // Prejdeme na statusy
+                Intent i = new Intent(SocialmediaActivity.this, StatusActivity.class);
+                i.addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_CLEAR_TASK);
+                startActivity(i);
+                finish();
+            }
+
+            @Override
+            public void onFailure(String errorMessage) {
+                rl_Loader.setVisibility(View.GONE);
+                CustomSnakbar.showErrorSnakabar(SocialmediaActivity.this, v, errorMessage);
+            }
+        });
+    }
+
+
 
 }

@@ -1,9 +1,21 @@
 <resources xmlns:tools="http://schemas.android.com/tools">
     <!-- Base application theme. -->
     <style name="Theme.MeetMeepluse" parent="Theme.MaterialComponents.Light.NoActionBar">
+        <item name="bottomSheetDialogTheme">@style/MyBottomSheetTheme</item>
+        <!-- Globálna modrá farba status baru pre celú aplikáciu -->
+        <item name="android:statusBarColor">#1d4ed8</item>
+        <!-- Biela farba pre ikony hodín, batérie a signálu -->
+        <item name="android:windowLightStatusBar">false</item>
         <item name="colorPrimary">@color/colorPrimary</item>
         <item name="colorPrimaryDark">@color/colorPrimaryDark</item>
         <item name="colorAccent">@color/colorAccent</item>
         <item name="android:textColorPrimary">@color/colorGray</item>
     </style>
+
+    <style name="MyBottomSheetTheme" parent="Theme.Design.Light.BottomSheetDialog">
+        <item name="android:statusBarColor">#1d4ed8</item>
+        <item name="android:windowLightStatusBar">false</item>
+    </style>
+
+
 </resources>

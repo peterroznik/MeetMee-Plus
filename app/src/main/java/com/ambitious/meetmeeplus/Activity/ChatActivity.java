@@ -8,40 +8,22 @@ import androidx.appcompat.widget.AppCompatEditText;
 import androidx.appcompat.widget.AppCompatImageView;
 import androidx.appcompat.widget.AppCompatTextView;
 
-import android.app.Activity;
-import android.content.Context;
-import android.os.AsyncTask;
 import android.os.Bundle;
 import android.util.Log;
 import android.view.View;
-import android.view.inputmethod.InputMethodManager;
 import android.widget.ImageView;
 import android.widget.ListView;
 import android.widget.RelativeLayout;
 
 import com.ambitious.meetmeeplus.Adapter.ChatLVAdapter;
-import com.ambitious.meetmeeplus.App.AppConfig;
 import com.ambitious.meetmeeplus.App.CustomSnakbar;
 import com.ambitious.meetmeeplus.R;
-import com.ambitious.meetmeeplus.Response.ChatResponse;
-import com.ambitious.meetmeeplus.Response.UsersResponse;
-import com.ambitious.meetmeeplus.Result.UsersResult;
 import com.bumptech.glide.Glide;
-import com.google.gson.Gson;
 
 import org.apache.commons.lang3.StringEscapeUtils;
-import org.json.JSONException;
 import org.json.JSONObject;
 
-import java.io.IOException;
-import java.util.Timer;
-import java.util.TimerTask;
-
 import de.hdodenhof.circleimageview.CircleImageView;
-import okhttp3.ResponseBody;
-import retrofit2.Call;
-import retrofit2.Callback;
-import retrofit2.Response;
 
 public class ChatActivity extends AppCompatActivity implements View.OnClickListener {
 
@@ -49,7 +31,7 @@ public class ChatActivity extends AppCompatActivity implements View.OnClickListe
     private String name, sender_id, receiver_id;
     private AppCompatTextView txt_name, txt_age;
     private CircleImageView profile_image;
-    private ListView chatRecyclerView;
+    private ListView chatRecyclerView; // Hoci sa volá RecyclerView, je to ListView
     private AppCompatEditText edt_message;
     private RelativeLayout lay_user;
     private AppCompatImageView img_send;
@@ -77,7 +59,9 @@ public class ChatActivity extends AppCompatActivity implements View.OnClickListe
                 public void onSuccess(java.util.List<com.ambitious.meetmeeplus.Result.ChatResult> result) {
                     ChatLVAdapter adapter = new ChatLVAdapter(ChatActivity.this, result);
                     chatRecyclerView.setAdapter(adapter);
-                    adapter.notifyDataSetChanged();
+
+                    // Správne posunutie ListView na spodok:
+                    chatRecyclerView.setSelection(adapter.getCount() - 1);
                 }
 
                 @Override

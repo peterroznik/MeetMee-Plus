@@ -53,9 +53,10 @@ public class UserListActivity extends AppCompatActivity implements View.OnClickL
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_user_list);
+        /*  --- prevzatie dizajnu z hlavneho okna je teraz v themes.xml
         if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.LOLLIPOP) {
             getWindow().setStatusBarColor(android.graphics.Color.parseColor("#1d4ed8"));
-        }
+        }*/
 
         findId();
         user_id = getData(this, "user_id", "");

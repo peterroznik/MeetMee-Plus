@@ -2,103 +2,78 @@ package com.ambitious.meetmeeplus.Activity;
 
 import static com.ambitious.meetmeeplus.App.MySharedPref.getData;
 
-import androidx.appcompat.app.AppCompatActivity;
-import androidx.recyclerview.widget.LinearLayoutManager;
-import androidx.recyclerview.widget.RecyclerView;
-
 import android.os.Bundle;
-import android.view.View;
+import android.widget.Button;
 import android.widget.ImageView;
-import android.widget.RelativeLayout;
-
-import com.ambitious.meetmeeplus.Adapter.PlanListAdapter;
-import com.ambitious.meetmeeplus.App.AppConfig;
-import com.ambitious.meetmeeplus.App.CustomSnakbar;
+import android.widget.Toast;
+import androidx.appcompat.app.AppCompatActivity;
 import com.ambitious.meetmeeplus.R;
-import com.ambitious.meetmeeplus.Response.SubscriptionResponse;
-import com.google.gson.Gson;
 
-import org.json.JSONException;
-import org.json.JSONObject;
+public class SubscriptionActivity extends AppCompatActivity {
 
-import java.io.IOException;
-
-import okhttp3.ResponseBody;
-import retrofit2.Call;
-import retrofit2.Callback;
-import retrofit2.Response;
-
-public class SubscriptionActivity extends AppCompatActivity implements View.OnClickListener {
-
-    private ImageView back_btn;
-    private RecyclerView subscribe_plan_rv;
-    private RelativeLayout rl_Loader;
+    private Button btn_gpay;
+    private ImageView back_btn; // Ak máš v XML tlačidlo späť
     private String user_id;
+
+    private ImageView  close_btn;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+
+        // Nastavenie viditeľnej a modrej systémovej lišty telefónu (Status Bar)
+
+        if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.LOLLIPOP) {
+
+            getWindow().addFlags(android.view.WindowManager.LayoutParams.FLAG_DRAWS_SYSTEM_BAR_BACKGROUNDS);
+
+            getWindow().setStatusBarColor(android.graphics.Color.parseColor("#1d4ed8"));
+
+        }
+
+
         setContentView(R.layout.activity_subscription);
-        findId();
+
         user_id = getData(this, "user_id", "");
-        getPlansCall(subscribe_plan_rv);
+
+        findId(); // Inicializuje prvky z XML
+
+        // Nastavenie akcie po kliknutí na Google Pay
+        btn_gpay.setOnClickListener(v -> {
+            // Tu prepojíš platbu (napr. cez Stripe alebo Braintree SDK, ktoré v Android aplikáciách podporujú platby cez Google Pay)
+            Toast.makeText(this, "Google Pay payment initiated!", Toast.LENGTH_SHORT).show();
+        });
     }
 
     private void findId() {
+
+        btn_gpay = findViewById(R.id.btn_gpay);
+
         back_btn = findViewById(R.id.back_btn);
-        subscribe_plan_rv = findViewById(R.id.subscribe_plan_rv);
-        rl_Loader = findViewById(R.id.rl_Loader);
 
-        back_btn.setOnClickListener(this);
-    }
+        //nechame iba sipku spat
+        //close_btn = findViewById(R.id.close_btn);
 
-    @Override
-    public void onClick(View view) {
-        if (view == back_btn) {
-            finish();
+
+
+        // Tlačidlo späť zatvorí aktivitu
+
+        if (back_btn != null) {
+
+            back_btn.setOnClickListener(v -> finish());
+
         }
-    }
 
-    private void getPlansCall(final View v) {
-        rl_Loader.setVisibility(View.VISIBLE);
-        Call<ResponseBody> call = AppConfig.loadInterface().get_plans(user_id, "");
-        call.enqueue(new Callback<ResponseBody>() {
-            @Override
-            public void onResponse(Call<ResponseBody> call, Response<ResponseBody> response) {
-                rl_Loader.setVisibility(View.GONE);
-                try {
-                    if (response.isSuccessful()) {
-                        String responseData = response.body().string();
-                        JSONObject object = new JSONObject(responseData);
-//                        System.out.println("Login" + object);
-                        if (object.getString("status").equals("1")) {
-                            Gson gson = new Gson();
-                            SubscriptionResponse subscriptionResponse = gson.fromJson(responseData, SubscriptionResponse.class);
-                            LinearLayoutManager manager = new LinearLayoutManager(SubscriptionActivity.this);
-                            manager.setOrientation(LinearLayoutManager.VERTICAL);
-                            subscribe_plan_rv.setLayoutManager(manager);
-                            PlanListAdapter planListAdapter = new PlanListAdapter(SubscriptionActivity.this, subscriptionResponse.getResult());
-                            subscribe_plan_rv.setAdapter(planListAdapter);
-                        } else {
-                            CustomSnakbar.showErrorSnakabar(SubscriptionActivity.this, v, object.getString("result"));
-                        }
 
-                    } else {
-                        CustomSnakbar.showSnakabar(SubscriptionActivity.this, v, getString(R.string.str_fail));
-                    }
 
-                } catch (IOException | JSONException e) {
-                    e.printStackTrace();
-                }
-            }
+        // Krížik taktiež zatvorí aktivitu
 
-            @Override
-            public void onFailure(Call<ResponseBody> call, Throwable t) {
-                t.printStackTrace();
-                rl_Loader.setVisibility(View.GONE);
-                CustomSnakbar.showSnakabar(SubscriptionActivity.this, v, getString(R.string.connection_error));
-            }
-        });
+        if (close_btn != null) {
+
+            close_btn.setOnClickListener(v -> finish());
+
+        }
+
     }
 
 }

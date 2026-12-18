@@ -24,7 +24,7 @@ public class ConfirmActivity extends AppCompatActivity {
 */
         // SPUSTÍME VÝBER JAZYKA VŽDY PRE JEDNODUCHÉ TESTOVANIE:
 
-        showLanguageSelectionDialog();
+        //showLanguageSelectionDialog();
 
         if (com.ambitious.meetmeeplus.util.FeatureFlags.ENABLE_CONFIRM_COMPOSE.get()) {
             com.ambitious.meetmeeplus.ui.confirm.ConfirmScreenKt.setConfirmContent(this, () -> {

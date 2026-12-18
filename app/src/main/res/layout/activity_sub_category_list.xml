@@ -4,8 +4,10 @@
     xmlns:tools="http://schemas.android.com/tools"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@color/white">
+    android:background="#1d4ed8"
+    android:fitsSystemWindows="true">
 
+    <!-- Modrá hlavička -->
     <RelativeLayout
         android:id="@+id/rlheader"
         android:layout_width="match_parent"
@@ -28,7 +30,7 @@
             android:fontFamily="@font/montserrat_bold"
             android:gravity="center"
             android:text="@string/sub_group"
-            android:textColor="@color/colorBlue"
+            android:textColor="@color/white"
             android:textSize="@dimen/Main_Heading_txt_size"
             android:textStyle="bold"
             tools:ignore="RtlHardcoded" />
@@ -37,32 +39,45 @@
             android:layout_width="match_parent"
             android:layout_height="0.5dp"
             android:layout_alignParentBottom="true"
-            android:background="@color/colorGray" />
-
+            android:background="#f4f6f9"/>
     </RelativeLayout>
 
-
+    <!-- Svetlosivé pozadie pre celý obsah pod hlavičkou -->
     <RelativeLayout
         android:layout_width="match_parent"
-        android:layout_height="wrap_content"
+        android:layout_height="match_parent"
         android:layout_below="@+id/rlheader"
-        android:elevation="2dp"
-        android:visibility="visible"
-        tools:ignore="UselessParent">
+        android:layout_alignParentBottom="true"
+        android:background="#f4f6f9">
 
         <androidx.recyclerview.widget.RecyclerView
             android:id="@+id/rv_sub_category"
             android:layout_width="match_parent"
             android:layout_height="match_parent"
             android:layout_above="@+id/submit_btn"
-            android:layout_marginStart="@dimen/_10sdp"
-            android:layout_marginTop="@dimen/_10sdp"
-            android:layout_marginEnd="@dimen/_10sdp"
-            android:layout_marginBottom="@dimen/_10sdp" />
+        android:layout_marginStart="@dimen/_10sdp"
+        android:layout_marginTop="@dimen/_10sdp"
+        android:layout_marginEnd="@dimen/_10sdp"
+        android:layout_marginBottom="@dimen/_10sdp" />
 
+        <!-- TLAČIDLO SUBMIT NA SPODKU -->
+        <androidx.appcompat.widget.AppCompatButton
+            android:id="@+id/submit_btn"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_alignParentBottom="true"
+            android:layout_marginStart="16dp"
+            android:layout_marginEnd="16dp"
+            android:layout_marginTop="16dp"
+            android:layout_marginBottom="25dp"
+            android:text="Submit Status"
+            android:textColor="#FFFFFF"
+            android:background="@color/colorBlue"
+            android:padding="14dp"
+            android:textAllCaps="false" />
     </RelativeLayout>
 
-
+    <!-- Loader -->
     <RelativeLayout
         android:id="@+id/rl_Loader"
         android:layout_width="match_parent"
@@ -76,10 +91,9 @@
             android:layout_width="@dimen/_75sdp"
             android:layout_height="@dimen/_75sdp"
             android:layout_centerInParent="true"
-            android:layout_gravity="center"
             android:src="@drawable/logo_1" />
 
-        <com.github.ybq.android.spinkit.SpinKitView xmlns:app="http://schemas.android.com/apk/res-auto"
+        <com.github.ybq.android.spinkit.SpinKitView
             android:id="@+id/spin_kit"
             style="@style/SpinKitView.Large.PulseRing"
             android:layout_width="@dimen/_120sdp"
@@ -87,37 +101,5 @@
             android:layout_centerInParent="true"
             android:elevation="@dimen/_10sdp"
             app:SpinKit_Color="@color/colorWhite" />
-
-
     </RelativeLayout>
-
-    <!-- TLAČIDLO SUBMIT NA SPODKU STRÁNKY S PREPÍNAČMI -->
-    <androidx.appcompat.widget.AppCompatButton
-        android:id="@+id/submit_btn"
-
-        android:layout_width="match_parent"
-
-        android:layout_height="wrap_content"
-
-        android:layout_alignParentBottom="true"
-
-        android:layout_marginStart="16dp"
-
-        android:layout_marginEnd="16dp"
-
-        android:layout_marginTop="16dp"
-
-        android:layout_marginBottom="45dp"
-
-        android:text="Submit Status"
-
-        android:textColor="#FFFFFF"
-
-       android:background="@color/colorBlue"
-
-        android:padding="14dp"
-
-        android:textAllCaps="false" />
-
-
 </RelativeLayout>

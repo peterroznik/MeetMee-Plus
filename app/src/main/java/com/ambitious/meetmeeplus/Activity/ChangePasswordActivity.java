@@ -92,7 +92,7 @@ public class ChangePasswordActivity extends AppCompatActivity implements View.On
             @Override
             public void onSuccess(Void result) {
                 rl_Loader.setVisibility(View.GONE);
-                Toast.makeText(ChangePasswordActivity.this, getResources().getString(R.string.str_sucess), Toast.LENGTH_SHORT).show();
+                Toast.makeText(ChangePasswordActivity.this, getResources().getString(R.string.str_success), Toast.LENGTH_SHORT).show();
                 finish();
             }
 

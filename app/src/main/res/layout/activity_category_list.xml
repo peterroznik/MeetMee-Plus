@@ -4,16 +4,15 @@
     xmlns:tools="http://schemas.android.com/tools"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@color/white"
+    android:background="#1d4ed8"
     android:fitsSystemWindows="true">
 
-
+    <!-- Modrá hlavička -->
     <RelativeLayout
         android:id="@+id/rlheader"
         android:layout_width="match_parent"
         android:layout_height="@dimen/_40sdp"
         tools:ignore="UselessParent">
-
 
         <ImageView
             android:id="@+id/back_btn"
@@ -31,7 +30,7 @@
             android:fontFamily="@font/montserrat_bold"
             android:gravity="center"
             android:text="@string/groups"
-            android:textColor="@color/colorBlue"
+            android:textColor="@color/white"
             android:textSize="@dimen/Main_Heading_txt_size"
             android:textStyle="bold"
             tools:ignore="RtlHardcoded" />
@@ -41,74 +40,52 @@
             android:layout_height="0.5dp"
             android:layout_alignParentBottom="true"
             android:background="@color/colorGray" />
-
     </RelativeLayout>
 
-
+    <!-- Svetlosivé pozadie pre celý zoznam pod hlavičkou -->
     <RelativeLayout
         android:layout_width="match_parent"
-        android:layout_height="wrap_content"
+        android:layout_height="match_parent"
         android:layout_below="@+id/rlheader"
+        android:layout_alignParentBottom="true"
+        android:background="#f4f6f9"
         android:elevation="2dp"
         android:visibility="visible"
         tools:ignore="UselessParent">
 
-        <androidx.recyclerview.widget.RecyclerView
-            android:id="@+id/rv_category"
-            android:layout_width="match_parent"
-            android:layout_height="match_parent"
-            android:layout_marginStart="@dimen/_10sdp"
-            android:layout_marginTop="@dimen/_10sdp"
-            android:layout_marginEnd="@dimen/_10sdp"
-            android:layout_marginBottom="@dimen/_10sdp" />
-
-    </RelativeLayout>
-
-
-    <RelativeLayout
-        android:id="@+id/rl_Loader"
+    <androidx.recyclerview.widget.RecyclerView
+        android:id="@+id/rv_category"
         android:layout_width="match_parent"
         android:layout_height="match_parent"
-        android:background="#80000000"
-        android:clickable="true"
-        android:elevation="@dimen/_20sdp"
-        android:visibility="gone">
-
-        <ImageView
-            android:layout_width="@dimen/_75sdp"
-            android:layout_height="@dimen/_75sdp"
-            android:layout_centerInParent="true"
-            android:layout_gravity="center"
-            android:src="@drawable/logo_1" />
-
-        <com.github.ybq.android.spinkit.SpinKitView xmlns:app="http://schemas.android.com/apk/res-auto"
-            android:id="@+id/spin_kit"
-            style="@style/SpinKitView.Large.PulseRing"
-            android:layout_width="@dimen/_120sdp"
-            android:layout_height="@dimen/_120sdp"
-            android:layout_centerInParent="true"
-            android:elevation="@dimen/_10sdp"
-            app:SpinKit_Color="@color/colorWhite" />
-
-
-    </RelativeLayout>
-
-<!--
-    <androidx.appcompat.widget.AppCompatButton
-        android:id="@+id/submit_btn"
-        android:layout_width="match_parent"
-        android:layout_height="@dimen/_40sdp"
-        android:layout_alignParentBottom="true"
         android:layout_marginStart="@dimen/_10sdp"
         android:layout_marginTop="@dimen/_10sdp"
         android:layout_marginEnd="@dimen/_10sdp"
-        android:layout_marginBottom="@dimen/_10sdp"
-        android:background="@drawable/button_one"
-        android:fontFamily="@font/montserrat_bold"
-        android:text="@string/submit_status"
-        android:textAllCaps="false"
-        android:textColor="@color/colorWhite"
-        android:textSize="@dimen/Button_text_size" />
--->
-
+        android:layout_marginBottom="@dimen/_10sdp" />
 </RelativeLayout>
+
+    <!-- Loader -->
+<RelativeLayout
+android:id="@+id/rl_Loader"
+android:layout_width="match_parent"
+android:layout_height="match_parent"
+android:background="#f4f6f9"
+android:clickable="true"
+android:elevation="@dimen/_20sdp"
+android:visibility="gone">
+
+<ImageView
+    android:layout_width="@dimen/_75sdp"
+    android:layout_height="@dimen/_75sdp"
+    android:layout_centerInParent="true"
+    android:src="@drawable/logo_1" />
+
+<com.github.ybq.android.spinkit.SpinKitView
+    android:id="@+id/spin_kit"
+    style="@style/SpinKitView.Large.PulseRing"
+    android:layout_width="@dimen/_120sdp"
+    android:layout_height="@dimen/_120sdp"
+    android:layout_centerInParent="true"
+    android:elevation="@dimen/_10sdp"
+    app:SpinKit_Color="@color/colorWhite" />
+</RelativeLayout>
+    </RelativeLayout>

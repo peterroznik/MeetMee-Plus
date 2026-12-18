@@ -1,5 +1,7 @@
 package com.ambitious.meetmeeplus.Activity;
 
+import static com.ambitious.meetmeeplus.App.MySharedPref.saveData;
+
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.appcompat.widget.AppCompatButton;
 
@@ -15,18 +17,24 @@ public class CookiesActivity extends AppCompatActivity {
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_cookies);
+
         accept_btn = findViewById(R.id.accept_btn);
         accept_btn.setOnClickListener(view -> {
             accept_btn.setAlpha((float) 1.0);
-            startActivity(new Intent(getApplicationContext(), SelectLanguageActivity.class));
-            finish();
-            //LoginActivity
 
+            saveData(CookiesActivity.this, "onboarding_completed", "true");
+
+            // OPRAVA: Smerujeme priamo do LoginActivity! [1]
+            startActivity(new Intent(getApplicationContext(), LoginActivity.class));
+            finish();
         });
+
         reject_btn = findViewById(R.id.reject_btn);
         reject_btn.setOnClickListener(view -> {
-            //LoginActivity
             reject_btn.setAlpha((float) 1.0);
+
+            // OPRAVA: Aj pri odmietnutí ideme do LoginActivity (alebo zatvoríme appku, podľa tvojej voľby) [1]
+            startActivity(new Intent(getApplicationContext(), LoginActivity.class));
             finish();
         });
     }

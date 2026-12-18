@@ -1,44 +1,38 @@
 package com.ambitious.meetmeeplus.Activity;
 
-import static com.ambitious.meetmeeplus.App.Config.IMAGE_BASE_URL;
 import static com.ambitious.meetmeeplus.App.MySharedPref.getData;
 
-import androidx.annotation.RequiresApi;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.appcompat.widget.AppCompatButton;
 import androidx.appcompat.widget.AppCompatTextView;
 
 import android.content.Intent;
-import android.os.Build;
 import android.os.Bundle;
-import android.util.Log;
 import android.view.View;
 import android.widget.RelativeLayout;
 
-import com.ambitious.meetmeeplus.App.AppConfig;
+import com.ambitious.meetmeeplus.App.FirestoreHelper;
 import com.ambitious.meetmeeplus.App.CustomSnakbar;
 import com.ambitious.meetmeeplus.R;
 import com.bumptech.glide.Glide;
 
-import org.json.JSONException;
+import org.json.JSONArray;
 import org.json.JSONObject;
 
-import java.io.IOException;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
 
 import de.hdodenhof.circleimageview.CircleImageView;
-import okhttp3.ResponseBody;
-import retrofit2.Call;
-import retrofit2.Callback;
-import retrofit2.Response;
 
 public class MatchProfileActivity extends AppCompatActivity implements View.OnClickListener {
 
-    private AppCompatTextView skip_tv, view_profile_text,tv_congratulation,details_tv2;
+    private AppCompatTextView skip_tv, view_profile_text, tv_congratulation, details_tv2;
     private AppCompatButton Send_message_btn, match_btn;
     private RelativeLayout rl_Loader, lay_main;
     private String user_id, user_name, parent_id;
     private CircleImageView match_partner_image, user_profile_image1;
-
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -83,63 +77,85 @@ public class MatchProfileActivity extends AppCompatActivity implements View.OnCl
 
     private void getMatchCall(final View v) {
         rl_Loader.setVisibility(View.VISIBLE);
-        Call<ResponseBody> call = AppConfig.loadInterface().get_match_percent(user_id, parent_id);
-        call.enqueue(new Callback<ResponseBody>() {
-            @RequiresApi(api = Build.VERSION_CODES.O)
+
+        // 1. Stiahneme tvoj vlastný profil z Firestore
+        FirestoreHelper.getUserProfile(user_id, new FirestoreHelper.FirestoreCallback<JSONObject>() {
             @Override
-            public void onResponse(Call<ResponseBody> call, Response<ResponseBody> response) {
-                rl_Loader.setVisibility(View.GONE);
-                try {
-                    if (response.isSuccessful()) {
-                        String responseData = response.body().string();
-                        JSONObject object = new JSONObject(responseData);
-                        System.out.println("Login" + object);
-                        if (object.getString("status").equals("1")) {
-                            lay_main.setVisibility(View.VISIBLE);
-                            Log.e("Get Match", "---->Success");
-                            object = object.getJSONObject("result");
+            public void onSuccess(JSONObject myProfile) {
+                // 2. Stiahneme profil tvojho partnera z Firestore
+                FirestoreHelper.getUserProfile(parent_id, new FirestoreHelper.FirestoreCallback<JSONObject>() {
+                    @Override
+                    public void onSuccess(JSONObject partnerProfile) {
+                        rl_Loader.setVisibility(View.GONE);
+                        lay_main.setVisibility(View.VISIBLE);
 
-                            Glide.with(MatchProfileActivity.this)
-                                    .load(IMAGE_BASE_URL + "" + object.getJSONObject("user").getString("user_image"))
-                                    .placeholder(R.drawable.ic_camera_3)
-                                    .into(match_partner_image);
+                        try {
+                            String myImage = myProfile.optString("user_image", "");
+                            String partnerImage = partnerProfile.optString("user_image", "");
+                            user_name = partnerProfile.optString("name", "Užívateľ");
 
+                            // Načítame profilovky
                             Glide.with(MatchProfileActivity.this)
-                                    .load(IMAGE_BASE_URL + "" + object.getJSONObject("parent").getString("user_image"))
+                                    .load(myImage != null && !myImage.isEmpty() ? myImage : R.drawable.logo_1)
                                     .placeholder(R.drawable.ic_camera_3)
                                     .into(user_profile_image1);
 
-                            user_name = object.getJSONObject("parent").getString("name");
+                            Glide.with(MatchProfileActivity.this)
+                                    .load(partnerImage != null && !partnerImage.isEmpty() ? partnerImage : R.drawable.logo_1)
+                                    .placeholder(R.drawable.ic_camera_3)
+                                    .into(match_partner_image);
 
-                            match_btn.setText(object.getString("percent") + "" + getResources().getString(R.string.str_matcjh));
+                            // Prevedieme JSONArray záujmov na List<String>
+                            List<String> myInterests = new ArrayList<>();
+                            if (myProfile.has("interests")) {
+                                JSONArray arr = myProfile.getJSONArray("interests");
+                                for (int i = 0; i < arr.length(); i++) myInterests.add(arr.getString(i));
+                            }
 
-                            if (object.getString("percent").equals("0")){
+                            List<String> partnerInterests = new ArrayList<>();
+                            if (partnerProfile.has("interests")) {
+                                JSONArray arr = partnerProfile.getJSONArray("interests");
+                                for (int i = 0; i < arr.length(); i++) partnerInterests.add(arr.getString(i));
+                            }
+
+                            // Vypočítame zhodu priamo v aplikácii!
+                            int percent = calculateMatchPercentage(myInterests, partnerInterests);
+
+                            if (percent == 0) {
                                 tv_congratulation.setText(getResources().getString(R.string.str_oppss));
                                 details_tv2.setText(getResources().getString(R.string.not_matched));
-                            }else {
+                            } else {
                                 tv_congratulation.setText(getResources().getString(R.string.congratulations));
                                 details_tv2.setText(getResources().getString(R.string.do_not_waste_time_and_start_a_conversation_with_each_other_hurry_up));
                             }
 
-                        } else {
-                            CustomSnakbar.showErrorSnakabar(MatchProfileActivity.this, v, object.getString("result"));
+                        } catch (Exception e) {
+                            e.printStackTrace();
                         }
-
-                    } else {
-                        CustomSnakbar.showSnakabar(MatchProfileActivity.this, v, getString(R.string.str_fail));
                     }
 
-                } catch (IOException | JSONException e) {
-                    e.printStackTrace();
-                }
+                    @Override
+                    public void onFailure(String errorMessage) {
+                        rl_Loader.setVisibility(View.GONE);
+                        CustomSnakbar.showErrorSnakabar(MatchProfileActivity.this, v, errorMessage);
+                    }
+                });
             }
 
             @Override
-            public void onFailure(Call<ResponseBody> call, Throwable t) {
-                t.printStackTrace();
+            public void onFailure(String errorMessage) {
                 rl_Loader.setVisibility(View.GONE);
-                CustomSnakbar.showSnakabar(MatchProfileActivity.this, v, getString(R.string.connection_error));
+                CustomSnakbar.showErrorSnakabar(MatchProfileActivity.this, v, errorMessage);
             }
         });
+    }
+
+    private int calculateMatchPercentage(List<String> myInterests, List<String> otherInterests) {
+        if (myInterests == null || otherInterests == null || myInterests.isEmpty()) return 0;
+        int sharedCount = 0;
+        for (String interest : myInterests) {
+            if (otherInterests.contains(interest)) sharedCount++;
+        }
+        return (sharedCount * 100) / myInterests.size();
     }
 }

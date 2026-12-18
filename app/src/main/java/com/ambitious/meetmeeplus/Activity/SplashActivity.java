@@ -58,7 +58,6 @@ public class SplashActivity extends AppCompatActivity {
         new Handler().postDelayed(new Runnable() {
             @Override
             public void run() {
-
                 image = findViewById(R.id.image);
                 Animation animation = AnimationUtils.loadAnimation(SplashActivity.this, R.anim.zoom_in);
                 image.startAnimation(animation);
@@ -68,20 +67,23 @@ public class SplashActivity extends AppCompatActivity {
                     public void run() {
                         String ldata = getData(SplashActivity.this, "ldata", null);
                         String userId = getData(SplashActivity.this, "user_id", null);
+
                         if (ldata != null && userId != null && !userId.isEmpty()) {
+                            // Prihlásený -> ideme na mapu [1]
                             startActivity(new Intent(SplashActivity.this, HomeActivity.class));
                             finish();
                         } else {
-                            startActivity(new Intent(SplashActivity.this, ConfirmActivity.class));
+                            // Neprihlásený -> Ideme PRIAMO na Login! Bez zdržiavania [1].
+                            startActivity(new Intent(SplashActivity.this, LoginActivity.class));
                             finish();
                         }
                     }
-                //}, 2000);
                 }, 0);
             }
-        //}, 2000);
         }, 0);
     }
+
+
 
     @Override
     public void onRequestPermissionsResult(int requestCode, String permissions[], int[] grantResults) {

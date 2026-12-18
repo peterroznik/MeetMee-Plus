@@ -11,6 +11,7 @@ import android.os.Bundle;
 import android.view.View;
 import android.widget.CompoundButton;
 import android.widget.ImageView;
+import android.widget.LinearLayout;
 import android.widget.RelativeLayout;
 import android.widget.Toast;
 import android.widget.ToggleButton;
@@ -32,20 +33,20 @@ import retrofit2.Response;
 public class SettingActivity extends AppCompatActivity implements View.OnClickListener {
 
     private ImageView back_btn;
-    private RelativeLayout rl_Loader, change_pass_layout, about_layout, term_layout, policy_layout, contact_layout, logout_layout, delete_layout;
-    private ToggleButton toggleButton, switchtoggleButton; // Prepínač zobrazenia na mape
+
+    private RelativeLayout rl_Loader, change_pass_layout, about_layout, term_layout, policy_layout, contact_layout, logout_layout, delete_layout, lyt_language;
+
+    private ToggleButton toggleButton, switchtoggleButton;
     private String user_id, notification;
+    //private LinearLayout lyt_language;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_setting);
         if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.LOLLIPOP) {
-
             getWindow().setStatusBarColor(android.graphics.Color.parseColor("#1d4ed8"));
-
         }
-
 
         findId();
 
@@ -58,7 +59,6 @@ public class SettingActivity extends AppCompatActivity implements View.OnClickLi
             toggleButton.setChecked(false);
         }
 
-        // Načítanie stavu prepínača zobrazenia
         boolean isEdge = getData(this, "marker_style", "circle").equalsIgnoreCase("edge");
         switchtoggleButton.setChecked(isEdge);
     }
@@ -85,7 +85,11 @@ public class SettingActivity extends AppCompatActivity implements View.OnClickLi
         logout_layout.setOnClickListener(this);
         delete_layout.setOnClickListener(this);
 
-        // Prepínač pre notifikácie
+        lyt_language = findViewById(R.id.lyt_language);
+        if (lyt_language != null) {
+            lyt_language.setOnClickListener(this);
+        }
+
         toggleButton.setOnCheckedChangeListener(new CompoundButton.OnCheckedChangeListener() {
             @Override
             public void onCheckedChanged(CompoundButton compoundButton, boolean b) {
@@ -97,7 +101,6 @@ public class SettingActivity extends AppCompatActivity implements View.OnClickLi
             }
         });
 
-        // Prepínač pre štýl mapy (Kruh/Štvorec)
         switchtoggleButton.setOnCheckedChangeListener(new CompoundButton.OnCheckedChangeListener() {
             @Override
             public void onCheckedChanged(CompoundButton compoundButton, boolean b) {
@@ -113,47 +116,80 @@ public class SettingActivity extends AppCompatActivity implements View.OnClickLi
     public void onClick(View view) {
         if (view == back_btn) {
             finish();
+        } else if (view == lyt_language) {
+            Intent intent = new Intent(SettingActivity.this, SelectLanguageActivity.class);
+            startActivity(intent);
         } else if (view == change_pass_layout) {
             startActivity(new Intent(getApplicationContext(), ChangePasswordActivity.class));
         } else if (view == about_layout) {
             startActivity(new Intent(getApplicationContext(), WebViewActivity.class)
                     .putExtra("name", getResources().getString(R.string.about_us))
-                    .putExtra("page_id", "about_us")); // Bezpečne prepojené s ID
+                    .putExtra("page_id", "about_us"));
         } else if (view == term_layout) {
             startActivity(new Intent(getApplicationContext(), WebViewActivity.class)
                     .putExtra("name", getResources().getString(R.string.terms_conditions1))
-                    .putExtra("page_id", "terms")); // Bezpečne prepojené s ID
+                    .putExtra("page_id", "terms"));
         } else if (view == policy_layout) {
             startActivity(new Intent(getApplicationContext(), WebViewActivity.class)
                     .putExtra("name", getResources().getString(R.string.privacy_policy))
-                    .putExtra("page_id", "privacy")); // Bezpečne prepojené s ID
+                    .putExtra("page_id", "privacy"));
         } else if (view == contact_layout) {
             startActivity(new Intent(getApplicationContext(), ContactusActivity.class));
         } else if (view == logout_layout) {
+
             rl_Loader.setVisibility(View.VISIBLE);
 
-            // Pred odhlásením bezpečne zapíšeme is_online = false [1]
+
             java.util.Map<String, Object> updates = new java.util.HashMap<>();
+
             updates.put("is_online", false);
 
+
             com.ambitious.meetmeeplus.App.FirestoreHelper.updateProfile(user_id, updates, new com.ambitious.meetmeeplus.App.FirestoreHelper.FirestoreCallback<Void>() {
+
                 @Override
+
                 public void onSuccess(Void result) {
-                    rl_Loader.setVisibility(View.GONE);
-                    saveData(getApplicationContext(), "ldata", null);
-                    saveData(getApplicationContext(), "user_id", null);
 
-                    Intent intent = new Intent(getApplicationContext(), ConfirmActivity.class);
+                    rl_Loader.setVisibility(View.GONE);
+
+
+
+                    // Vymažeme dáta presne tak, ako v tvojom funkčnom tlačidle [1]
+
+                    saveData(getApplicationContext(), "ldata", "");
+
+                    saveData(getApplicationContext(), "user_id", "");
+
+
+                    // Odhlásime z Firebase Auth
+
+                    com.google.firebase.auth.FirebaseAuth.getInstance().signOut();
+
+
+                    // OPRAVA: Ideme PRIAMO na LoginActivity ako pri tvojom funkčnom tlačidle! [1]
+
+                    Intent intent = new Intent(getApplicationContext(), LoginActivity.class);
+
                     intent.addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP);
+
                     intent.addFlags(Intent.FLAG_ACTIVITY_CLEAR_TASK);
+
                     startActivity(intent);
+
                     finish();
+
                 }
+
 
                 @Override
+
                 public void onFailure(String errorMessage) {
+
                     rl_Loader.setVisibility(View.GONE);
+
                 }
+
             });
         } else if (view == delete_layout) {
             deleteUserCall(about_layout);
@@ -172,11 +208,12 @@ public class SettingActivity extends AppCompatActivity implements View.OnClickLi
                         String responseData = response.body().string();
                         JSONObject object = new JSONObject(responseData);
                         if (object.getString("status").equals("1")) {
-                            Toast.makeText(SettingActivity.this, getResources().getString(R.string.str_sucess), Toast.LENGTH_SHORT).show();
+                            Toast.makeText(SettingActivity.this, getResources().getString(R.string.str_success), Toast.LENGTH_SHORT).show();
                             saveData(getApplicationContext(), "ldata", null);
                             saveData(getApplicationContext(), "user_id", null);
 
-                            Intent intent = new Intent(getApplicationContext(), ConfirmActivity.class);
+                            // OPRAVA: Aj vymazanie účtu ťa pošle na SplashActivity pre čistý reštart [1]
+                            Intent intent = new Intent(getApplicationContext(), SplashActivity.class);
                             intent.addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP);
                             intent.addFlags(Intent.FLAG_ACTIVITY_CLEAR_TASK);
                             startActivity(intent);

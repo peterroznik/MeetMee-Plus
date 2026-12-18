@@ -7,7 +7,6 @@
     android:background="#1d4ed8"
     android:fitsSystemWindows="true">
 
-
     <RelativeLayout
         android:id="@+id/rlheader"
         android:layout_width="match_parent"
@@ -61,6 +60,7 @@
             android:layout_height="wrap_content"
             android:gravity="center">
 
+            <!-- NOTIFIKÁCIE -->
             <RelativeLayout
                 android:id="@+id/notification_layout"
                 android:layout_width="match_parent"
@@ -106,7 +106,7 @@
                 android:background="@color/colorGray"
                 android:layerType="software" />
 
-
+            <!-- ZMENA HESLA -->
             <RelativeLayout
                 android:id="@+id/change_pass_layout"
                 android:layout_width="match_parent"
@@ -148,6 +148,7 @@
                 android:background="@color/colorGray"
                 android:layerType="software" />
 
+            <!-- O NÁS -->
             <RelativeLayout
                 android:id="@+id/about_layout"
                 android:layout_width="match_parent"
@@ -189,6 +190,7 @@
                 android:background="@color/colorGray"
                 android:layerType="software" />
 
+            <!-- PODMIENKY -->
             <RelativeLayout
                 android:id="@+id/term_layout"
                 android:layout_width="match_parent"
@@ -230,6 +232,7 @@
                 android:background="@color/colorGray"
                 android:layerType="software" />
 
+            <!-- PRIVACY POLICY -->
             <RelativeLayout
                 android:id="@+id/policy_layout"
                 android:layout_width="match_parent"
@@ -271,6 +274,7 @@
                 android:background="@color/colorGray"
                 android:layerType="software" />
 
+            <!-- KONTAKT -->
             <RelativeLayout
                 android:id="@+id/contact_layout"
                 android:layout_width="match_parent"
@@ -302,21 +306,55 @@
                     tools:ignore="ContentDescription,RtlHardcoded" />
             </RelativeLayout>
 
+            <!-- VÝBER JAZYKA (Umiestnený pod Kontaktom) -->
+            <RelativeLayout
+                android:id="@+id/lyt_language"
+                android:layout_width="match_parent"
+                android:layout_height="@dimen/_35sdp"
+                android:layout_below="@id/contact_layout"
+                android:layout_marginStart="@dimen/Margin"
+                android:layout_marginTop="@dimen/_10sdp"
+                android:layout_marginEnd="@dimen/Margin">
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_centerVertical="true"
+                    android:fontFamily="@font/montserrat_regular"
+                    android:gravity="center"
+                    android:text="@string/select_language"
+                    android:textColor="@color/black"
+                    android:textSize="@dimen/_11sdp"
+                    tools:ignore="RelativeOverlap" />
+
+                <ImageView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_alignParentEnd="true"
+                    android:layout_centerVertical="true"
+                    android:layout_gravity="center"
+                    android:layout_marginBottom="0dp"
+                    android:src="@drawable/ic_baseline_arrow_forward_ios_24"
+                    tools:ignore="ContentDescription,RtlHardcoded" />
+            </RelativeLayout>
+
+            <!-- DELIACA ČIARA (Umiestnená pod Jazykom) -->
             <View
                 android:id="@+id/view5"
                 android:layout_width="match_parent"
                 android:layout_height="@dimen/_1sdp"
-                android:layout_below="@+id/contact_layout"
+                android:layout_below="@+id/lyt_language"
                 android:layout_marginStart="@dimen/Margin"
                 android:layout_marginEnd="@dimen/Margin"
                 android:background="@color/colorGray"
                 android:layerType="software" />
 
+            <!-- ODHLÁSENIE (Umiestnené pod Jazykom/View5) [1] -->
             <RelativeLayout
                 android:id="@+id/logout_layout"
                 android:layout_width="match_parent"
                 android:layout_height="@dimen/_35sdp"
-                android:layout_below="@id/contact_layout"
+                android:layout_below="@id/view5"
                 android:layout_marginStart="@dimen/Margin"
                 android:layout_marginTop="@dimen/_10sdp"
                 android:layout_marginEnd="@dimen/Margin">
@@ -344,73 +382,42 @@
                     tools:ignore="ContentDescription,RtlHardcoded" />
             </RelativeLayout>
 
+            <!-- PREPÍNAČ MAPY (Kruh/Štvorec) -->
             <RelativeLayout
-
                 android:id="@+id/switch_layout"
-
                 android:layout_width="match_parent"
-
                 android:layout_height="@dimen/_35sdp"
-
                 android:layout_below="@id/logout_layout"
-
                 android:layout_marginStart="@dimen/Margin"
-
                 android:layout_marginTop="@dimen/_10sdp"
-
                 android:layout_marginEnd="@dimen/Margin">
 
-
                 <TextView
-
                     android:id="@+id/switch_view"
-
                     android:layout_width="wrap_content"
-
                     android:layout_height="wrap_content"
-
                     android:layout_centerVertical="true"
-
                     android:fontFamily="@font/montserrat_regular"
-
                     android:gravity="center"
-
                     android:text="@string/set_view_to_circular_edge"
-
-
                     android:textColor="@color/black"
-
                     android:textSize="@dimen/_11sdp"
-
                     tools:ignore="RelativeOverlap" />
 
-
                 <ToggleButton
-
                     android:id="@+id/switchtoggleButton"
-
                     android:layout_width="40dp"
-
                     android:layout_height="40dp"
-
                     android:layout_alignParentEnd="true"
-
                     android:layout_centerVertical="true"
-
                     android:layout_gravity="center"
-
                     android:background="@drawable/toggle_selector"
-
                     android:checked="true"
-
                     android:text=" "
-
                     android:textOff=""
-
                     android:textOn="" />
 
             </RelativeLayout>
-
 
             <View
                 android:id="@+id/view6"
@@ -422,7 +429,7 @@
                 android:background="@color/colorGray"
                 android:layerType="software" />
 
-
+            <!-- VYMAZAŤ ÚČET -->
             <RelativeLayout
                 android:id="@+id/delete_layout"
                 android:layout_width="match_parent"
@@ -458,8 +465,7 @@
         </RelativeLayout>
     </androidx.core.widget.NestedScrollView>
 
-
-
+    <!-- LOADER -->
     <RelativeLayout
         android:id="@+id/rl_Loader"
         android:layout_width="match_parent"
@@ -484,7 +490,6 @@
             android:layout_centerInParent="true"
             android:elevation="@dimen/_10sdp"
             app:SpinKit_Color="@color/colorWhite" />
-
 
     </RelativeLayout>
 

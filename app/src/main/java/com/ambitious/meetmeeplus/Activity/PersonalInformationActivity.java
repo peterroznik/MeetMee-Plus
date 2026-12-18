@@ -44,6 +44,7 @@ import com.ambitious.meetmeeplus.App.CustomSnakbar;
 import com.ambitious.meetmeeplus.App.GPSTracker;
 import com.ambitious.meetmeeplus.R;
 import com.bumptech.glide.Glide;
+import com.google.firebase.auth.FirebaseAuth;
 import com.google.firebase.database.annotations.Nullable;
 import com.rilixtech.widget.countrycodepicker.Country;
 import com.rilixtech.widget.countrycodepicker.CountryCodePicker;
@@ -73,7 +74,7 @@ public class PersonalInformationActivity extends AppCompatActivity implements Vi
     private AppCompatImageView trans_img, female_img, male_img;
     private AppCompatTextView trans_tv, female_tv, male_tv, txt_dob;
     private String user_id, type, lng, phone_code, mobile, user_image, gender = "", username = "", name = "", password = "", cpassword = "", dob = "", address = "", state = "", about = "";
-    private CircleImageView profile_image;
+    private ImageView profile_image;
     private ImageView date_img;
     private AppCompatEditText edt_username, edt_name, edt_mobile, edt_address, edt_state, edt_password, edt_cpassword, edt_about;
     private Double latitude, longitude;
@@ -85,6 +86,7 @@ public class PersonalInformationActivity extends AppCompatActivity implements Vi
 
     private final ActivityResultLauncher<String> imagePickerLauncher = registerForActivityResult(
             new ActivityResultContracts.GetContent(),
+
             uri -> {
                 if (uri != null) {
                     File copiedFile = copyUriToCache(uri);
@@ -153,6 +155,15 @@ public class PersonalInformationActivity extends AppCompatActivity implements Vi
                 phone_code = selectedCountry.getPhoneCode();
             }
         });
+
+        if (type.equalsIgnoreCase("edit")) {
+
+            edt_password.setVisibility(View.GONE);
+
+            edt_cpassword.setVisibility(View.GONE);
+
+        }
+
     }
 
     private void findId() {
@@ -335,7 +346,16 @@ public class PersonalInformationActivity extends AppCompatActivity implements Vi
 
                 // Zobrazíme vybraný obrázok v kruhu na registračnej obrazovke
 
-                profile_image.setImageBitmap(bitmap);
+                // Na tento bezpečný Glide kód:
+
+                Glide.with(PersonalInformationActivity.this)
+
+                        .load(bitmap)
+
+                        .placeholder(R.drawable.ic_camera_3)
+
+                        .into(profile_image);
+
 
 
 
@@ -358,9 +378,11 @@ public class PersonalInformationActivity extends AppCompatActivity implements Vi
         about = edt_about.getText().toString();
         password = edt_password.getText().toString();
         cpassword = edt_cpassword.getText().toString();
+
         if (user_image == null) {
             user_image = "";
         }
+
         if (gender.equalsIgnoreCase("")) {
             CustomSnakbar.showErrorSnakabar(this, edt_about, getString(R.string.select_gender));
         } else if (username.equalsIgnoreCase("")) {
@@ -369,12 +391,15 @@ public class PersonalInformationActivity extends AppCompatActivity implements Vi
             CustomSnakbar.showErrorSnakabar(this, edt_about, getString(R.string.enter_full_name));
         } else if (mobile.equalsIgnoreCase("")) {
             CustomSnakbar.showErrorSnakabar(this, edt_about, getString(R.string.enter_mobile_number));
-        } else if (password.equalsIgnoreCase("")) {
+
+            // Tieto tri podmienky overujeme IBA pri registrácii (keď type nie je "edit") [1]
+        } else if (!type.equalsIgnoreCase("edit") && password.equalsIgnoreCase("")) {
             CustomSnakbar.showErrorSnakabar(this, edt_about, getString(R.string.enter_password));
-        } else if (cpassword.equalsIgnoreCase("")) {
+        } else if (!type.equalsIgnoreCase("edit") && cpassword.equalsIgnoreCase("")) {
             CustomSnakbar.showErrorSnakabar(this, edt_about, getString(R.string.enter_password));
-        } else if (!password.equals(cpassword)) {
+        } else if (!type.equalsIgnoreCase("edit") && !password.equals(cpassword)) {
             CustomSnakbar.showErrorSnakabar(this, edt_about, getString(R.string.password_not_match));
+
         } else {
             mobile = phone_code + "-" + mobile;
             if (type.equalsIgnoreCase("edit")) {
@@ -398,7 +423,10 @@ public class PersonalInformationActivity extends AppCompatActivity implements Vi
                 getUsersCall(edt_about);
             }
         }
-    }
+    } // <--- Správne uzatvára celú metódu validate()!
+
+
+
 
     private void initMethod() {
         GPSTracker track = new GPSTracker(PersonalInformationActivity.this);
@@ -564,7 +592,7 @@ public class PersonalInformationActivity extends AppCompatActivity implements Vi
             public void onSuccess(Boolean exists) {
                 rl_Loader.setVisibility(View.GONE);
                 if (exists) {
-                    CustomSnakbar.showErrorSnakabar(PersonalInformationActivity.this, edt_about, getString(R.string.str_mobile_erorr));
+                    CustomSnakbar.showErrorSnakabar(PersonalInformationActivity.this, edt_about, getString(R.string.str_mobile_error));
                 } else {
                     Intent i = new Intent(getApplicationContext(), ImlookingActivity.class);
                     i.putExtra("mobile", mobile);
@@ -594,64 +622,81 @@ public class PersonalInformationActivity extends AppCompatActivity implements Vi
 
     private void getUserProfileCall(final View v) {
         rl_Loader.setVisibility(View.VISIBLE);
-        Call<ResponseBody> call = AppConfig.loadInterface().get_profile(user_id);
-        call.enqueue(new Callback<ResponseBody>() {
+
+        // Načítame profil priamo z Firestore namiesto starého Retrofitu
+        com.ambitious.meetmeeplus.App.FirestoreHelper.getUserProfile(user_id, new com.ambitious.meetmeeplus.App.FirestoreHelper.FirestoreCallback<JSONObject>() {
             @RequiresApi(api = Build.VERSION_CODES.O)
             @Override
-            public void onResponse(Call<ResponseBody> call, Response<ResponseBody> response) {
+            public void onSuccess(JSONObject resObj) {
                 rl_Loader.setVisibility(View.GONE);
+                Log.d("MEETMEE_DEBUG", "Firestore dáta: " + resObj.toString());
                 try {
-                    if (response.isSuccessful()) {
-                        String responseData = response.body().string();
-                        object = new JSONObject(responseData);
-                        System.out.println("Login" + object);
-                        if (object.getString("status").equals("1")) {
-                            object = object.getJSONObject("result");
+                    object = resObj; // Uložíme do globálnej premennej pre registráciu
 
-                            user_image = object.getString("user_image");
+                    user_image = object.optString("user_image", "");
+                    Glide.with(PersonalInformationActivity.this)
+                            .load(user_image != null && !user_image.isEmpty() ? user_image : R.drawable.ic_camera_3)
+                            .placeholder(R.drawable.ic_camera_3)
+                            .into(profile_image);
 
-                            Glide.with(PersonalInformationActivity.this)
-                                    .load(user_image)
-                                    .placeholder(R.drawable.ic_camera_3)
-                                    .into(profile_image);
+                    gender = object.optString("gender", "");
+                    if (gender.equalsIgnoreCase("Male")) {
+                        loadGender(1);
+                    } else if (gender.equalsIgnoreCase("Female")) {
+                        loadGender(2);
+                    } else if (gender.equalsIgnoreCase("Trans")) {
+                        loadGender(3);
+                    }
 
-                            gender = object.getString("gender");
+                    isNameCorrect = true;
+                    txt_error.setVisibility(View.GONE);
 
-                            latitude = Double.valueOf(object.getString("lat"));
-                            longitude = Double.valueOf(object.getString("lng"));
+                    dob = object.optString("dob", "");
 
-                            if (gender.equalsIgnoreCase("Male")) {
-                                loadGender(1);
-                            } else if (gender.equalsIgnoreCase("Female")) {
-                                loadGender(2);
-                            } else {
-                                loadGender(3);
-                            }
+                    // Predvyplnenie všetkých editovateľných polí
+                    edt_username.setText(object.optString("username", ""));
+                    edt_name.setText(object.optString("name", ""));
 
-                            isNameCorrect = true;
-                            txt_error.setVisibility(View.GONE);
+                    String fullMobile = object.optString("mobile", "");
+                    if (fullMobile.contains("-")) {
+                        edt_mobile.setText(fullMobile.split("-")[1]);
+                    } else {
+                        edt_mobile.setText(fullMobile);
+                    }
 
-                            dob = object.getString("dob");
+                    txt_dob.setText(dob);
+                    edt_address.setText(object.optString("address", ""));
+                    edt_state.setText(object.optString("state", ""));
+                    //edt_password.setText(object.optString("password", ""));
+                    //edt_cpassword.setText(object.optString("password", ""));
+                    edt_about.setText(object.optString("bio", "")); // Firestore používa "bio"
 
-                            edt_username.setText(object.getString("username"));
-                            edt_name.setText(object.getString("name"));
-                            edt_mobile.setText(object.getString("mobile").split("-")[1]);
-                            txt_dob.setText(dob);
-                            edt_address.setText(object.getString("address"));
-                            edt_state.setText(object.getString("state"));
-                            edt_password.setText(object.getString("password"));
-                            edt_cpassword.setText(object.getString("password"));
-                            edt_about.setText(object.getString("bio"));
+                    edt_username.setFocusable(false);
 
-                            edt_username.setFocusable(false);
+                    try {
 
-                        } else {
-                            CustomSnakbar.showErrorSnakabar(PersonalInformationActivity.this, v, object.getString("result"));
+                        String latStr = object.optString("lat", "");
+
+                        String lngStr = object.optString("lng", "");
+
+                        if (!latStr.isEmpty() && !latStr.equalsIgnoreCase("null")) {
+
+                            latitude = Double.valueOf(latStr);
+
                         }
 
-                    } else {
-                        CustomSnakbar.showSnakabar(PersonalInformationActivity.this, v, getString(R.string.str_fail));
+                        if (!lngStr.isEmpty() && !lngStr.equalsIgnoreCase("null")) {
+
+                            longitude = Double.valueOf(lngStr);
+
+                        }
+
+                    } catch (Exception e) {
+
+                        Log.e("PersonalInformation", "Chyba pri parsovaní GPS súradníc", e);
+
                     }
+
 
                 } catch (Exception e) {
                     e.printStackTrace();
@@ -659,13 +704,13 @@ public class PersonalInformationActivity extends AppCompatActivity implements Vi
             }
 
             @Override
-            public void onFailure(Call<ResponseBody> call, Throwable t) {
-                t.printStackTrace();
+            public void onFailure(String errorMessage) {
                 rl_Loader.setVisibility(View.GONE);
-                CustomSnakbar.showSnakabar(PersonalInformationActivity.this, v, getString(R.string.connection_error));
+                CustomSnakbar.showErrorSnakabar(PersonalInformationActivity.this, v, errorMessage);
             }
         });
     }
+
 
     private void getProfileCall(final View v, String username) {
         String text = edt_username.getText().toString();

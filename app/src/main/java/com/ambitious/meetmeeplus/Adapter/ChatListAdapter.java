@@ -5,6 +5,7 @@ import android.content.Intent;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
+import android.widget.ImageView;
 
 import androidx.annotation.NonNull;
 import androidx.appcompat.widget.AppCompatTextView;
@@ -63,7 +64,7 @@ public class ChatListAdapter extends RecyclerView.Adapter<ChatListAdapter.MyView
 
     public class MyViewHolder extends RecyclerView.ViewHolder {
 
-        CircleImageView profile_image;
+        ImageView profile_image;
         AppCompatTextView txt_name, txt_message, txt_time;
 
         public MyViewHolder(@NonNull View itemView) {

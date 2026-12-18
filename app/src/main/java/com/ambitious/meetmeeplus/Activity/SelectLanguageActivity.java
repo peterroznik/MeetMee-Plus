@@ -17,6 +17,8 @@ import android.widget.Spinner;
 import com.ambitious.meetmeeplus.R;
 
 import java.util.ArrayList;
+import java.util.Arrays;
+
 
 public class SelectLanguageActivity extends AppCompatActivity implements View.OnClickListener {
     private Spinner language_spinner;
@@ -32,12 +34,14 @@ public class SelectLanguageActivity extends AppCompatActivity implements View.On
 
         language_nameList = new ArrayList<>();
         lan_nameList = new ArrayList<>();
-        language_nameList.add("English");
-        lan_nameList.add("en");
-        language_nameList.add("Slovak");
-        lan_nameList.add("sk");
 
-        saveData(SelectLanguageActivity.this, "lng", lan_nameList.get(0));
+        // Načítanie všetkých 6 jazykov z jedného miesta
+
+        language_nameList.addAll(Arrays.asList(LanguageConfig.NAMES));
+
+        lan_nameList.addAll(Arrays.asList(LanguageConfig.CODES));
+
+        //saveData(SelectLanguageActivity.this, "lng", lan_nameList.get(0));
 
         final ArrayAdapter<String> spinnerArrayAdapter = new ArrayAdapter<String>(this, R.layout.spinner_layout, language_nameList) {
             @Override
@@ -55,19 +59,38 @@ public class SelectLanguageActivity extends AppCompatActivity implements View.On
         spinnerArrayAdapter.setDropDownViewResource(R.layout.spinner_layout);
         language_spinner.setAdapter(spinnerArrayAdapter);
         language_spinner.setOnItemSelectedListener(new AdapterView.OnItemSelectedListener() {
+
             @Override
+
             public void onItemSelected(AdapterView<?> parent, View view, int position, long id) {
-                //
+
                 language_name = language_nameList.get(position);
+
                 Log.e("language_name", language_name);
-                saveData(SelectLanguageActivity.this, "lng", lan_nameList.get(position));
+
+
+
+                String langCode = lan_nameList.get(position).toLowerCase();
+
+                saveData(SelectLanguageActivity.this, "lng", langCode);
+
+
+                // OPRAVA: Povieme systému, aby reálne prepol jazyk aplikácie! [1]
+
+                androidx.core.os.LocaleListCompat appLocale = androidx.core.os.LocaleListCompat.forLanguageTags(langCode);
+
+                androidx.appcompat.app.AppCompatDelegate.setApplicationLocales(appLocale);
+
+
             }
+
 
             @Override
-            public void onNothingSelected(AdapterView<?> adapterView) {
 
-            }
+            public void onNothingSelected(AdapterView<?> adapterView) {}
+
         });
+
 
     }
 
@@ -81,7 +104,7 @@ public class SelectLanguageActivity extends AppCompatActivity implements View.On
     @Override
     public void onClick(View view) {
         if (view == continue_btn) {
-            startActivity(new Intent(getApplicationContext(), LoginActivity.class));
+            //startActivity(new Intent(getApplicationContext(), ConfirmActivity.class));
             finish();
         }
     }

@@ -41,14 +41,13 @@ import retrofit2.Response;
 
 public class LoginActivity extends AppCompatActivity implements View.OnClickListener {
 
-    private CountryCodePicker ccp;
-    private String username, password, lng, phone_code, firebaseToken = "Not Found";
-    private AppCompatEditText edt_mobile, edt_email, edt_password;
+    //private CountryCodePicker ccp;
+    private String username, password, lng, firebaseToken = "Not Found";
+    private AppCompatEditText edt_email, edt_password;
     private AppCompatButton login_btn;
     private RelativeLayout rl_Loader;
     private AppCompatTextView txt_signup, txt_forgot;
-    private Switch switchBt;
-    private LinearLayout lay_email, lay_mobile;
+    private LinearLayout lay_email ;
 
 
     @Override
@@ -61,31 +60,6 @@ public class LoginActivity extends AppCompatActivity implements View.OnClickList
         getFirebaseToken();
 
         lng = "en";
-        phone_code = ccp.getSelectedCountryCode();
-        ccp.registerPhoneNumberTextView(edt_mobile);
-        ccp.setOnCountryChangeListener(new CountryCodePicker.OnCountryChangeListener() {
-            @Override
-            public void onCountrySelected(Country selectedCountry) {
-                phone_code = selectedCountry.getPhoneCode();
-            }
-        });
-
-        if (!switchBt.isChecked()){
-            edt_mobile.setText(getData(LoginActivity.this, "mobile", ""));
-        }
-
-        switchBt.setOnCheckedChangeListener(new CompoundButton.OnCheckedChangeListener() {
-            @Override
-            public void onCheckedChanged(CompoundButton compoundButton, boolean b) {
-                if (b) {
-                    lay_mobile.setVisibility(View.GONE);
-                    lay_email.setVisibility(View.VISIBLE);
-                } else {
-                    lay_mobile.setVisibility(View.VISIBLE);
-                    lay_email.setVisibility(View.GONE);
-                }
-            }
-        });
     }
 
 
@@ -106,8 +80,6 @@ public class LoginActivity extends AppCompatActivity implements View.OnClickList
     }
 
     private void findId() {
-        ccp = (CountryCodePicker) findViewById(R.id.ccp);
-        edt_mobile = findViewById(R.id.edt_mobile);
         edt_email = findViewById(R.id.edt_email);
         edt_password = findViewById(R.id.edt_password);
         login_btn = findViewById(R.id.login_btn);
@@ -115,11 +87,9 @@ public class LoginActivity extends AppCompatActivity implements View.OnClickList
         rl_Loader = findViewById(R.id.rl_Loader);
 
         lay_email = findViewById(R.id.lay_email);
-        lay_mobile = findViewById(R.id.lay_mobile);
 
         txt_signup = findViewById(R.id.txt_signup);
         txt_forgot = findViewById(R.id.txt_forgot);
-        switchBt = findViewById(R.id.switchBt);
 
         login_btn.setOnClickListener(this);
         txt_forgot.setOnClickListener(this);
@@ -130,7 +100,8 @@ public class LoginActivity extends AppCompatActivity implements View.OnClickList
     public void onClick(View view) {
         if (view == login_btn) {
             InputMethodManager imm = (InputMethodManager) getSystemService(Activity.INPUT_METHOD_SERVICE);
-            imm.hideSoftInputFromWindow(edt_mobile.getWindowToken(), 0);
+            imm.hideSoftInputFromWindow(edt_email.getWindowToken(), 0);
+
             validateData();
         } else if (view == txt_signup) {
             Intent i = new Intent(getApplicationContext(), PersonalInformationActivity.class);
@@ -143,31 +114,28 @@ public class LoginActivity extends AppCompatActivity implements View.OnClickList
     }
 
     private void validateData() {
-        password = edt_password.getText().toString();
-        if (!switchBt.isChecked()) {
-            username = edt_mobile.getText().toString();
-        } else {
-            username = edt_email.getText().toString();
-        }
-        if (username.equalsIgnoreCase("")) {
-            if (!switchBt.isChecked()) {
-                CustomSnakbar.showErrorSnakabar(this, edt_mobile, getString(R.string.enter_mobile_number));
-            } else {
-                CustomSnakbar.showErrorSnakabar(this, edt_mobile, getString(R.string.enter_email_id));
-            }
-        } else if (password.equalsIgnoreCase("")) {
-            CustomSnakbar.showErrorSnakabar(this, edt_mobile, getString(R.string.enter_password));
-        } else {
-            if (!switchBt.isChecked()) {
-                saveData(LoginActivity.this, "mobile", username);
-                //String userId = object.optString("user_id", ""); // ten tu nebol , pridal som ho
-                //saveData(LoginActivity.this, "user_id", userId); // <--- TENTO RIADOK TU CHÝBA!
 
-                username = phone_code + "-" + username;
-            }
-            loginCall(edt_mobile);
+        password = edt_password.getText().toString().trim();
+
+        username = edt_email.getText().toString().trim(); // E-mail slúži ako login
+
+
+        if (username.isEmpty()) {
+
+            CustomSnakbar.showErrorSnakabar(this, edt_email, "Zadajte e-mailovú adresu");
+
+        } else if (password.isEmpty()) {
+
+            CustomSnakbar.showErrorSnakabar(this, edt_email, "Zadajte heslo");
+
+        } else {
+
+            loginCall(edt_email); // Spustíme prihlásenie
+
         }
+
     }
+
 
     private void loginCall(final View v) {
         rl_Loader.setVisibility(View.VISIBLE);

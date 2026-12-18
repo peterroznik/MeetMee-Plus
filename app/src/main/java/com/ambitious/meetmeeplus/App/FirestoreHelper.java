@@ -1,6 +1,5 @@
 package com.ambitious.meetmeeplus.App;
 
-import android.app.ActivityManager;
 import android.util.Log;
 
 import com.ambitious.meetmeeplus.Result.ChatResult;
@@ -14,10 +13,10 @@ import org.json.JSONObject;
 
 import java.util.ArrayList;
 import java.util.Collections;
-import java.util.Comparator;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import com.google.firebase.auth.FirebaseAuth;
 
 public class FirestoreHelper {
 
@@ -35,113 +34,107 @@ public class FirestoreHelper {
         return FirebaseFirestore.getInstance();
     }
 
-    // --- 1. SIGNUP / REGISTER USER ---
+    // --- 1. SIGNUP / REGISTER USER (OPRAVENÝ CEZ FIREBASE AUTH) ---
     public static void signupUser(Map<String, Object> userData, FirestoreCallback<JSONObject> callback) {
-        String userId = (String) userData.get("username");
-        if (userId == null || userId.isEmpty()) {
-            userId = System.currentTimeMillis() + "";
-            userData.put("user_id", userId);
+        String email = (String) userData.get("email");
+        String password = (String) userData.get("password");
+
+        if (email == null || email.isEmpty() || password == null || password.isEmpty()) {
+            callback.onFailure("E-mail a heslo sú povinné pre registráciu.");
+            return;
         }
-        if (!userData.containsKey("entrydt")) {
-            userData.put("entrydt", String.valueOf(System.currentTimeMillis()));
-        }
 
-        final String finalUserId = userId;
-        Log.d(TAG, "Writing user document: " + finalUserId);
+        FirebaseAuth.getInstance().createUserWithEmailAndPassword(email, password)
+                .addOnCompleteListener(task -> {
+                    if (task.isSuccessful() && task.getResult().getUser() != null) {
+                        String userId = task.getResult().getUser().getUid();
 
-        // Fire-and-forget background sync to Firestore so UI never blocks on network state
-        getDb().collection(USERS_COLLECTION)
-                .document(finalUserId)
-                .set(userData)
-                .addOnSuccessListener(aVoid -> Log.d(TAG, "Synced to Firestore successfully"))
-                .addOnFailureListener(e -> Log.e(TAG, "Firestore background sync failed", e));
+                        userData.put("user_id", userId);
+                        userData.remove("password");
 
-        try {
-            JSONObject jsonObject = new JSONObject(userData);
-            jsonObject.put("user_id", finalUserId);
-            callback.onSuccess(jsonObject);
-        } catch (Exception e) {
-            Log.e(TAG, "Error building JSON", e);
-            callback.onFailure(e.getMessage());
-        }
-    }
-
-    // --- 2. LOGIN USER ---
-    public static void loginUser(String inputUsername, String inputPassword, String fcmToken, FirestoreCallback<JSONObject> callback) {
-        getDb().collection(USERS_COLLECTION)
-                .get()
-                .addOnSuccessListener(queryDocumentSnapshots -> {
-                    DocumentSnapshot matchedUser = null;
-                    for (DocumentSnapshot doc : queryDocumentSnapshots.getDocuments()) {
-                        String uName = doc.getString("username");
-                        String uMobile = doc.getString("mobile");
-                        String uEmail = doc.getString("email");
-                        String pass = doc.getString("password");
-
-                        if ((inputUsername.equalsIgnoreCase(uName) || inputUsername.equalsIgnoreCase(uMobile) || inputUsername.equalsIgnoreCase(uEmail))
-                                && inputPassword.equals(pass)) {
-                            matchedUser = doc;
-                            break;
+                        if (!userData.containsKey("entrydt")) {
+                            userData.put("entrydt", String.valueOf(System.currentTimeMillis()));
                         }
-                    }
 
-                    if (matchedUser != null) {
-                        String userId = matchedUser.getId();
-                        if (fcmToken != null && !fcmToken.isEmpty()) {
-                            getDb().collection(USERS_COLLECTION).document(userId).update("register_id", fcmToken);
-                        }
-                        Map<String, Object> data = matchedUser.getData();
-                        if (data != null) {
-                            data.put("user_id", userId);
-                            callback.onSuccess(new JSONObject(data));
-                        } else {
-                            callback.onFailure("Používateľské dáta neboli nájdené.");
-                        }
+                        Log.d(TAG, "Writing user document to Firestore: " + userId);
+
+                        getDb().collection(USERS_COLLECTION)
+                                .document(userId)
+                                .set(userData)
+                                .addOnSuccessListener(aVoid -> {
+                                    try {
+                                        JSONObject jsonObject = new JSONObject(userData);
+                                        jsonObject.put("user_id", userId);
+                                        callback.onSuccess(jsonObject);
+                                    } catch (Exception e) {
+                                        Log.e(TAG, "Error building JSON", e);
+                                        callback.onFailure(e.getMessage());
+                                    }
+                                })
+                                .addOnFailureListener(e -> {
+                                    Log.e(TAG, "Firestore sync failed", e);
+                                    callback.onFailure("Účet vytvorený, ale zlyhalo uloženie profilu: " + e.getMessage());
+                                });
                     } else {
-                        callback.onFailure("Nesprávne prihlasovacie meno alebo heslo.");
+                        String errorMsg = task.getException() != null ? task.getException().getMessage() : "Chyba registrácie.";
+                        callback.onFailure(errorMsg);
                     }
-                })
-                .addOnFailureListener(e -> callback.onFailure(e.getMessage()));
+                });
     }
 
-    // --- UPDATE USER INTERESTS ---
+    // --- 2. LOGIN USER (OPRAVENÝ CEZ FIREBASE AUTH) ---
+    public static void loginUser(String inputEmail, String inputPassword, String fcmToken, FirestoreCallback<JSONObject> callback) {
+        FirebaseAuth.getInstance().signInWithEmailAndPassword(inputEmail, inputPassword)
+                .addOnSuccessListener(authResult -> {
+                    String userId = authResult.getUser().getUid();
+
+                    getDb().collection(USERS_COLLECTION).document(userId)
+                            .get()
+                            .addOnSuccessListener(doc -> {
+                                if (doc.exists() && doc.getData() != null) {
+                                    if (fcmToken != null && !fcmToken.isEmpty()) {
+                                        getDb().collection(USERS_COLLECTION).document(userId).update("register_id", fcmToken);
+                                    }
+                                    Map<String, Object> data = doc.getData();
+                                    data.put("user_id", userId);
+                                    callback.onSuccess(new JSONObject(data));
+                                } else {
+                                    callback.onFailure("Profil v databáze neexistuje.");
+                                }
+                            })
+                            .addOnFailureListener(e -> callback.onFailure(e.getMessage()));
+                })
+                .addOnFailureListener(e -> callback.onFailure("Nesprávny e-mail alebo heslo."));
+    }
 
     public static void updateInterests(String userId, List<String> interests, FirestoreCallback<Void> callback) {
-
-
         getDb().collection(USERS_COLLECTION)
-
                 .document(userId)
-
                 .update("interests", interests)
-
                 .addOnSuccessListener(aVoid -> callback.onSuccess(null))
-
                 .addOnFailureListener(e -> callback.onFailure(e.getMessage()));
-        
-
     }
 
-
-    // --- 14. GET RECENT CHAT PARTNERS ---
+    // --- 14. GET RECENT CHAT PARTNERS (OPRAVENÝ A OBMEDZENÝ NA 10 SPRÁV) ---
     public static void getRecentConversations(String currentUserId, FirestoreCallback<List<UsersResult>> callback) {
-        // Načítame správy, kde si bol odosielateľom
         getDb().collection(CHATS_COLLECTION)
                 .whereEqualTo("sender_id", currentUserId)
+                .orderBy("timestamp", com.google.firebase.firestore.Query.Direction.DESCENDING)
+                .limit(10)
                 .get()
                 .addOnSuccessListener(senderSnaps -> {
-                    // Načítame správy, kde si bol príjemcom
                     getDb().collection(CHATS_COLLECTION)
                             .whereEqualTo("receiver_id", currentUserId)
+                            .orderBy("timestamp", com.google.firebase.firestore.Query.Direction.DESCENDING)
+                            .limit(10)
                             .get()
                             .addOnSuccessListener(receiverSnaps -> {
-
                                 java.util.Set<String> partnerIds = new java.util.HashSet<>();
-                                for (com.google.firebase.firestore.DocumentSnapshot doc : senderSnaps.getDocuments()) {
+                                for (DocumentSnapshot doc : senderSnaps.getDocuments()) {
                                     String rId = doc.getString("receiver_id");
                                     if (rId != null) partnerIds.add(rId);
                                 }
-                                for (com.google.firebase.firestore.DocumentSnapshot doc : receiverSnaps.getDocuments()) {
+                                for (DocumentSnapshot doc : receiverSnaps.getDocuments()) {
                                     String sId = doc.getString("sender_id");
                                     if (sId != null) partnerIds.add(sId);
                                 }
@@ -151,12 +144,11 @@ public class FirestoreHelper {
                                     return;
                                 }
 
-                                // Načítame profily četovacích partnerov
                                 getDb().collection(USERS_COLLECTION)
                                         .get()
                                         .addOnSuccessListener(userSnaps -> {
                                             List<UsersResult> chatPartners = new ArrayList<>();
-                                            for (com.google.firebase.firestore.DocumentSnapshot doc : userSnaps.getDocuments()) {
+                                            for (DocumentSnapshot doc : userSnaps.getDocuments()) {
                                                 if (partnerIds.contains(doc.getId())) {
                                                     UsersResult user = new UsersResult();
                                                     user.setUserId(doc.getId());
@@ -173,7 +165,6 @@ public class FirestoreHelper {
                 })
                 .addOnFailureListener(e -> callback.onFailure(e.getMessage()));
     }
-
 
     // --- 3. GET USER PROFILE ---
     public static void getUserProfile(String userId, FirestoreCallback<JSONObject> callback) {
@@ -204,15 +195,11 @@ public class FirestoreHelper {
     // --- 5. GET USERS LIST ---
     public static void getUsersList(String currentUserId, FirestoreCallback<List<UsersResult>> callback) {
         getDb().collection(USERS_COLLECTION)
-                .whereEqualTo("is_online", true) // <--- TENTO JEDEN RIADOK ODOSLE FILTRÁCIU NA MAPU! [1]
-
+                .whereEqualTo("is_online", true)
                 .get()
                 .addOnSuccessListener(snapshots -> {
                     List<UsersResult> userList = new ArrayList<>();
                     for (QueryDocumentSnapshot doc : snapshots) {
-                        /*if (currentUserId != null && !currentUserId.isEmpty() && currentUserId.equalsIgnoreCase(doc.getId())) {
-                            continue;
-                        }*/
                         UsersResult user = new UsersResult();
                         user.setUserId(doc.getId());
                         user.setName(doc.getString("name"));
@@ -226,12 +213,9 @@ public class FirestoreHelper {
                         user.setLng(doc.getString("lng"));
                         user.setBio(doc.getString("bio"));
                         user.setRegisterId(doc.getString("register_id"));
-
                         userList.add(user);
 
-                        // Vnútri cyklu pre QueryDocumentSnapshot doc doplň tento riadok:
-                        user.setInterests((List<String>) doc.get("interests")); // Načíta zoznam z Firestore!
-
+                        user.setInterests((List<String>) doc.get("interests"));
                     }
                     callback.onSuccess(userList);
                 })
@@ -243,6 +227,7 @@ public class FirestoreHelper {
         Map<String, Object> chatMap = new HashMap<>();
         chatMap.put("sender_id", senderId);
         chatMap.put("receiver_id", receiverId);
+        chatMap.put("chat_id", getChatId(senderId, receiverId));
         chatMap.put("chat_message", message);
         chatMap.put("type", "text");
         chatMap.put("timestamp", System.currentTimeMillis());
@@ -254,33 +239,34 @@ public class FirestoreHelper {
     }
 
     // --- 7. REALTIME CHAT LISTENER ---
-    public static ListenerRegistration listenForChat(String senderId, String receiverId, FirestoreCallback<List<ChatResult>> callback) {
-        return getDb().collection(CHATS_COLLECTION)
+    private static String getChatId(String id1, String id2) {
+        return id1.compareTo(id2) < 0 ? id1 + "_" + id2 : id2 + "_" + id1;
+    }
+
+    public static ListenerRegistration getRecentMatches(String userId, FirestoreCallback<List<UsersResult>> callback) {
+        return getDb().collection("matches")
+                .whereEqualTo("user_id", userId)
+                .orderBy("timestamp", com.google.firebase.firestore.Query.Direction.DESCENDING)
+                .limit(10)
                 .addSnapshotListener((snapshots, e) -> {
                     if (e != null) {
                         callback.onFailure(e.getMessage());
                         return;
                     }
                     if (snapshots != null) {
-                        List<ChatResult> list = new ArrayList<>();
+                        List<UsersResult> list = new ArrayList<>();
                         for (DocumentSnapshot doc : snapshots.getDocuments()) {
-                            String sId = doc.getString("sender_id");
-                            String rId = doc.getString("receiver_id");
+                            UsersResult user = doc.toObject(UsersResult.class);
 
-                            if ((senderId.equals(sId) && receiverId.equals(rId)) || (senderId.equals(rId) && receiverId.equals(sId))) {
-                                ChatResult chat = new ChatResult();
-                                chat.setChatId(doc.getId());
-                                chat.setSenderId(sId);
-                                chat.setReceiverId(rId);
-                                chat.setChatMessage(doc.getString("chat_message"));
-                                Long ts = doc.getLong("timestamp");
-                                chat.setDatetime(ts != null ? String.valueOf(ts) : "");
-                                list.add(chat);
+                            if (user != null) {
+
+                                user.setUserId(doc.getId());
+
                             }
+
+
+                            list.add(user);
                         }
-
-                        Collections.sort(list, (o1, o2) -> o1.getDatetime().compareTo(o2.getDatetime()));
-
                         callback.onSuccess(list);
                     }
                 });
@@ -385,7 +371,7 @@ public class FirestoreHelper {
     public static void getUsersListPaginated(String currentUserId, DocumentSnapshot lastVisible, int limit, PaginatedCallback<List<UsersResult>> callback) {
         com.google.firebase.firestore.Query query = getDb().collection(USERS_COLLECTION)
                 .whereEqualTo("is_online", true)
-                .orderBy("username") // Zoradenie je potrebné pre funkčnosť kurzora
+                .orderBy("username")
                 .limit(limit);
 
         if (lastVisible != null) {
@@ -397,7 +383,6 @@ public class FirestoreHelper {
             DocumentSnapshot newLastVisible = snapshots.isEmpty() ? null : snapshots.getDocuments().get(snapshots.size() - 1);
 
             for (QueryDocumentSnapshot doc : snapshots) {
-                //if (currentUserId != null && currentUserId.equalsIgnoreCase(doc.getId())) continue;
                 UsersResult user = new UsersResult();
                 user.setUserId(doc.getId());
                 user.setName(doc.getString("name"));
@@ -418,5 +403,38 @@ public class FirestoreHelper {
         }).addOnFailureListener(e -> callback.onFailure(e.getMessage()));
     }
 
+    public static ListenerRegistration listenForChat(String senderId, String receiverId, FirestoreCallback<List<ChatResult>> callback) {
+        String chatId = getChatId(senderId, receiverId);
 
-}
+        return getDb().collection(CHATS_COLLECTION)
+                .whereEqualTo("chat_id", chatId) // Filtrujeme správy pre tento chat
+                .orderBy("timestamp", com.google.firebase.firestore.Query.Direction.DESCENDING) // Stiahneme najnovšie najprv [1]
+                .limit(20) // Obmedzíme na max 20 najnovších správ [1]
+                .addSnapshotListener((snapshots, e) -> {
+                    if (e != null) {
+                        callback.onFailure(e.getMessage());
+                        return;
+                    }
+                    if (snapshots != null) {
+                        List<ChatResult> list = new ArrayList<>();
+                        for (DocumentSnapshot doc : snapshots.getDocuments()) {
+                            ChatResult chat = new ChatResult();
+                            chat.setChatId(doc.getId());
+                            chat.setSenderId(doc.getString("sender_id"));
+                            chat.setReceiverId(doc.getString("receiver_id"));
+                            chat.setChatMessage(doc.getString("chat_message"));
+                            Long ts = doc.getLong("timestamp");
+                            chat.setDatetime(ts != null ? String.valueOf(ts) : "");
+                            list.add(chat);
+                        }
+
+                        // Otočíme zoznam, aby boli správy zobrazené chronologicky (od najstaršej po najnovšiu) [1]
+                        Collections.reverse(list);
+
+                        callback.onSuccess(list);
+                    }
+                });
+        }
+
+
+    }

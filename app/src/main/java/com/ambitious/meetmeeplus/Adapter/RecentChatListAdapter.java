@@ -5,6 +5,7 @@ import android.content.Intent;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
+import android.widget.ImageView;
 import android.widget.TextView;
 
 import androidx.annotation.NonNull;
@@ -12,13 +13,14 @@ import androidx.recyclerview.widget.RecyclerView;
 
 import com.ambitious.meetmeeplus.Activity.ChatActivity;
 import com.ambitious.meetmeeplus.Activity.MatchProfileActivity;
+import com.ambitious.meetmeeplus.Activity.ViewProfileActivity;
 import com.ambitious.meetmeeplus.R;
 import com.ambitious.meetmeeplus.Result.UsersResult;
 import com.bumptech.glide.Glide;
 
 import java.util.List;
 
-import de.hdodenhof.circleimageview.CircleImageView;
+//import de.hdodenhof.circleimageview.CircleImageView;
 
 
 public class RecentChatListAdapter extends RecyclerView.Adapter<RecentChatListAdapter.MyViewHolder> {
@@ -46,7 +48,7 @@ public class RecentChatListAdapter extends RecyclerView.Adapter<RecentChatListAd
         myViewHolder.txt_uname.setText(user.getName());
 
         // 1. NAČÍTAME ZVOLENÝ ŠTÝL Z SHAREDPREFERENCES
-        String style = com.ambitious.meetmeeplus.App.MySharedPref.getData(context, "marker_style", "circle");
+        String style = com.ambitious.meetmeeplus.App.MySharedPref.getData(context, "marker_style", "edge");
 
         // 2. DYNAMICKÉ NAČÍTANIE FOTKY CEZ GLIDE PODĽA TÉMY
         if (style.equalsIgnoreCase("edge")) {
@@ -75,13 +77,14 @@ public class RecentChatListAdapter extends RecyclerView.Adapter<RecentChatListAd
 
     public class MyViewHolder extends RecyclerView.ViewHolder {
 
-        CircleImageView profile_image;
+        ImageView profile_image;
         TextView txt_uname;
 
         public MyViewHolder(@NonNull View itemView) {
             super(itemView);
 
-            profile_image = itemView.findViewById(R.id.profile_image);
+            profile_image = (ImageView) itemView.findViewById(R.id.profile_image);
+
             txt_uname = itemView.findViewById(R.id.txt_uname);
 
 // Prepíš onClick v RecentChatListAdapter.java:
@@ -102,10 +105,13 @@ public class RecentChatListAdapter extends RecyclerView.Adapter<RecentChatListAd
                         @Override
                         public void onClick(android.content.DialogInterface dialog, int which) {
                             if (which == 0) {
-                                // 1. Zobraziť profil
-                                Intent intent = new Intent(context, MatchProfileActivity.class);
-                                intent.putExtra("parent_id", parentId);
+
+                                Intent intent = new Intent(context, ViewProfileActivity.class);
+
+                                intent.putExtra("user_id", parentId);
+
                                 context.startActivity(intent);
+
                             } else if (which == 1) {
                                 // 2. Spustiť čet
                                 Intent intent = new Intent(context, ChatActivity.class);

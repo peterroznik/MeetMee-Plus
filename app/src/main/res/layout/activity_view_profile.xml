@@ -1,53 +1,168 @@
 <?xml version="1.0" encoding="utf-8"?>
-<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
-    xmlns:tools="http://schemas.android.com/tools"
-    android:id="@+id/lay_main"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:orientation="vertical"
-    android:visibility="gone">
+    android:background="@color/white">
 
-    <androidx.appcompat.widget.AppCompatImageView
-        android:id="@+id/user_image"
+    <FrameLayout
         android:layout_width="match_parent"
-        android:layout_height="match_parent"
-        android:scaleType="centerCrop" />
+        android:layout_height="200dp"
+        android:background="@color/colorBlue">
 
-    <ImageButton
-        android:id="@+id/back_btn"
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:layout_centerVertical="true"
-        android:layout_margin="@dimen/Margin"
-        android:background="@drawable/ic_baseline_arrow_back_24" />
-
-    <include layout="@layout/bottom_sheet" />
-
-    <RelativeLayout
-        android:id="@+id/rl_Loader"
-        android:layout_width="match_parent"
-        android:layout_height="match_parent"
-        android:background="#80000000"
-        android:clickable="true"
-        android:elevation="@dimen/_20sdp"
-        android:visibility="gone">
-
-        <ImageView
-            android:layout_width="@dimen/_75sdp"
-            android:layout_height="@dimen/_75sdp"
-            android:layout_centerInParent="true"
+        <de.hdodenhof.circleimageview.CircleImageView
+            android:id="@+id/user_image"
+            android:layout_width="120dp"
+            android:layout_height="120dp"
             android:layout_gravity="center"
-            android:src="@drawable/logo_1" />
+            android:src="@drawable/ic_camera_3"
+            app:civ_border_color="@color/white"
+            app:civ_border_width="3dp" />
 
-        <com.github.ybq.android.spinkit.SpinKitView xmlns:app="http://schemas.android.com/apk/res-auto"
-            android:id="@+id/spin_kit"
-            style="@style/SpinKitView.Large.PulseRing"
-            android:layout_width="@dimen/_120sdp"
-            android:layout_height="@dimen/_120sdp"
-            android:layout_centerInParent="true"
-            android:elevation="@dimen/_10sdp"
-            app:SpinKit_Color="@color/colorWhite" />
+        <!-- NOVÉ: Obalili sme obrázok aj text do zvislého LinearLayoutu [1] -->
+        <LinearLayout
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_gravity="top|end"
+            android:layout_margin="16dp"
+            android:orientation="vertical"
+            android:gravity="center">
 
-    </RelativeLayout>
-</FrameLayout>
+            <!-- Tvoja ikona pre čet -->
+            <ImageView
+                android:id="@+id/edit_img"
+                android:layout_width="40dp"
+                android:layout_height="40dp"
+                android:padding="8dp"
+                android:src="@drawable/ic_edit" />
+
+            <!-- Nápis presne pod ikonou [1] -->
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="Start Chat"
+                android:textColor="#FFFFFF"
+                android:textSize="10sp"
+                android:textStyle="bold"
+                android:layout_marginTop="4dp" />
+
+        </LinearLayout>
+
+    </FrameLayout>
+
+
+    <androidx.core.widget.NestedScrollView
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1"
+        android:fillViewport="true"
+        android:padding="20dp">
+
+        <LinearLayout
+
+            android:layout_width="match_parent"
+
+            android:layout_height="wrap_content"
+
+            android:orientation="vertical">
+
+
+            <TextView
+
+                android:id="@+id/txt_username"
+
+                android:layout_width="match_parent"
+
+                android:layout_height="wrap_content"
+
+                android:textSize="20sp"
+
+                android:textStyle="bold"
+
+                android:textColor="@color/black" />
+
+
+            <TextView
+
+                android:id="@+id/txt_mobile"
+
+                android:layout_width="match_parent"
+
+                android:layout_height="wrap_content"
+
+                android:layout_marginTop="12dp"
+
+                android:textSize="16sp" />
+
+
+            <TextView
+
+                android:id="@+id/txt_address"
+
+                android:layout_width="match_parent"
+
+                android:layout_height="wrap_content"
+
+                android:layout_marginTop="8dp"
+
+                android:textSize="16sp" />
+
+
+            <TextView
+
+                android:id="@+id/txt_gender"
+
+                android:layout_width="match_parent"
+
+                android:layout_height="wrap_content"
+
+                android:layout_marginTop="8dp"
+
+                android:textSize="16sp" />
+
+
+            <TextView
+
+                android:id="@+id/txt_to_gender"
+
+                android:layout_width="match_parent"
+
+                android:layout_height="wrap_content"
+
+                android:layout_marginTop="8dp"
+
+                android:textSize="16sp" />
+
+
+            <TextView
+
+                android:id="@+id/txt_age"
+
+                android:layout_width="match_parent"
+
+                android:layout_height="wrap_content"
+
+                android:layout_marginTop="8dp"
+
+                android:textSize="16sp" />
+
+
+            <TextView
+
+                android:id="@+id/txt_about"
+
+                android:layout_width="match_parent"
+
+                android:layout_height="wrap_content"
+
+                android:layout_marginTop="15dp"
+
+                android:textSize="15sp"
+
+                android:textColor="#555555" />
+
+        </LinearLayout>
+
+    </androidx.core.widget.NestedScrollView>
+</LinearLayout>

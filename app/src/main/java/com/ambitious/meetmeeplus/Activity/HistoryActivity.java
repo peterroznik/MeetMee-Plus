@@ -21,6 +21,7 @@ import com.ambitious.meetmeeplus.Result.UsersResult;
 
 import java.util.List;
 
+
 public class HistoryActivity extends AppCompatActivity implements View.OnClickListener {
 
     private ImageButton back_btn;
@@ -33,12 +34,6 @@ public class HistoryActivity extends AppCompatActivity implements View.OnClickLi
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_history);
-        if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.LOLLIPOP) {
-
-            getWindow().setStatusBarColor(android.graphics.Color.parseColor("#1d4ed8"));
-
-        }
-
         findId();
         user_id = getData(this, "user_id", "");
     }
@@ -47,6 +42,7 @@ public class HistoryActivity extends AppCompatActivity implements View.OnClickLi
     protected void onResume() {
         super.onResume();
         loadHistory();
+        loadRecentMatches(); // NOVÉ: Spustí načítanie prepojení
     }
 
     private void findId() {
@@ -57,6 +53,12 @@ public class HistoryActivity extends AppCompatActivity implements View.OnClickLi
         rl_Loader = findViewById(R.id.rl_Loader);
 
         back_btn.setOnClickListener(this);
+
+        // NOVÉ: Inicializujeme LayoutManagery hneď tu! Predchádza to pádom pri načítavaní.
+        chats_rv.setLayoutManager(new LinearLayoutManager(this, RecyclerView.VERTICAL, false));
+
+        // Matches sa budú scrollovať horizontálne (zľava doprava):
+        recent_rv.setLayoutManager(new LinearLayoutManager(this, RecyclerView.HORIZONTAL, false));
     }
 
     @Override
@@ -68,26 +70,18 @@ public class HistoryActivity extends AppCompatActivity implements View.OnClickLi
 
     private void loadHistory() {
         rl_Loader.setVisibility(View.VISIBLE);
-
-        // Voláme našu novú metódu na vyhľadanie konverzácií
         FirestoreHelper.getRecentConversations(user_id, new FirestoreHelper.FirestoreCallback<List<UsersResult>>() {
             @Override
             public void onSuccess(List<UsersResult> activeChats) {
                 rl_Loader.setVisibility(View.GONE);
                 if (activeChats != null && !activeChats.isEmpty()) {
-                    LinearLayoutManager manager = new LinearLayoutManager(HistoryActivity.this);
-                    manager.setOrientation(LinearLayoutManager.VERTICAL); // Vertikálny zoznam konverzácií
-                    chats_rv.setLayoutManager(manager);
-
-                    // Nastavíme adaptér pre aktívne čety
                     RecentChatListAdapter adapter = new RecentChatListAdapter(HistoryActivity.this, activeChats);
                     chats_rv.setAdapter(adapter);
-
                     chats_rv.setVisibility(View.VISIBLE);
                     lay_not.setVisibility(View.GONE);
                 } else {
                     chats_rv.setVisibility(View.GONE);
-                    lay_not.setVisibility(View.VISIBLE); // Zobrazí "Žiadne správy"
+                    lay_not.setVisibility(View.VISIBLE);
                 }
             }
 
@@ -99,5 +93,47 @@ public class HistoryActivity extends AppCompatActivity implements View.OnClickLi
             }
         });
     }
+
+    // 2. Uprav metódu na načítanie matches takto:
+
+    private void loadRecentMatches() {
+
+        FirestoreHelper.getRecentMatches(user_id, new FirestoreHelper.FirestoreCallback<List<UsersResult>>() {
+
+            @Override
+
+            public void onSuccess(List<UsersResult> result) {
+
+                if (result != null && !result.isEmpty()) {
+
+                    // Použijeme rovnaký adaptér aj pre Matches! [1.1.4]
+
+                    RecentChatListAdapter adapter = new RecentChatListAdapter(HistoryActivity.this, result);
+
+                    recent_rv.setAdapter(adapter);
+
+                    recent_rv.setVisibility(View.VISIBLE);
+
+                } else {
+
+                    recent_rv.setVisibility(View.GONE);
+
+                }
+
+            }
+
+
+            @Override
+
+            public void onFailure(String errorMessage) {
+
+                Log.e("HistoryActivity", "Matches error: " + errorMessage);
+
+            }
+
+        });
+
+    }
+
 
 }

@@ -62,7 +62,7 @@
                 android:layout_marginTop="@dimen/_15sdp"
                 android:layout_marginEnd="@dimen/Margin"
                 android:fontFamily="@font/montserrat_regular"
-                android:text="@string/tittle"
+                android:text="@string/title"
                 android:textColor="@color/black"
                 android:textSize="@dimen/Paragraph_txt_size"
                 android:textStyle="bold" />
