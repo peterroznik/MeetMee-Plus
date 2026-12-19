@@ -240,7 +240,7 @@ With respect to advertising, we and selected third parties, may use precise geol
     <string name="str_mobile_error">Mobile error</string>
     <string name="enter_email_valid">Enter valid email</string>
     <string name="title">title</string>
-
+    <string name="donation_support_text">This Application is totally no-cost, but if you want to support development, please donate below. Thank you!</string>
 
 
 </resources>

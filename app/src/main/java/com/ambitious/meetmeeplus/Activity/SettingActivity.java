@@ -1,29 +1,37 @@
 package com.ambitious.meetmeeplus.Activity;
 
-import static com.ambitious.meetmeeplus.App.Config.BASE_URL;
 import static com.ambitious.meetmeeplus.App.MySharedPref.getData;
 import static com.ambitious.meetmeeplus.App.MySharedPref.saveData;
 
 import androidx.appcompat.app.AppCompatActivity;
 
+import android.app.Dialog;
 import android.content.Intent;
+import android.os.Build;
 import android.os.Bundle;
 import android.view.View;
+import android.view.Window;
+import android.widget.Button;
 import android.widget.CompoundButton;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.RelativeLayout;
+import android.widget.TextView;
 import android.widget.Toast;
 import android.widget.ToggleButton;
 
 import com.ambitious.meetmeeplus.App.AppConfig;
 import com.ambitious.meetmeeplus.App.CustomSnakbar;
 import com.ambitious.meetmeeplus.R;
+import com.bumptech.glide.Glide;
 
 import org.json.JSONException;
 import org.json.JSONObject;
 
 import java.io.IOException;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.Map;
 
 import okhttp3.ResponseBody;
 import retrofit2.Call;
@@ -33,12 +41,10 @@ import retrofit2.Response;
 public class SettingActivity extends AppCompatActivity implements View.OnClickListener {
 
     private ImageView back_btn;
-
-    private RelativeLayout rl_Loader, change_pass_layout, about_layout, term_layout, policy_layout, contact_layout, logout_layout, delete_layout, lyt_language;
-
+    private RelativeLayout rl_Loader, change_pass_layout, about_layout, term_layout, policy_layout, contact_layout, logout_layout, delete_layout, lyt_language, test_interests_btn, test_proximity_btn;
     private ToggleButton toggleButton, switchtoggleButton;
     private String user_id, notification;
-    //private LinearLayout lyt_language;
+    private String currentLanguage;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -61,7 +67,21 @@ public class SettingActivity extends AppCompatActivity implements View.OnClickLi
 
         boolean isEdge = getData(this, "marker_style", "circle").equalsIgnoreCase("edge");
         switchtoggleButton.setChecked(isEdge);
+
+        //currentLanguage = getData(this, "lng", "en");
     }
+
+    /* DOČASNE ZAKOMENTOVANÉ PRE ZABRÁNENIE NEKONEČNEJ SĽUČKE [1]
+    @Override
+    protected void onResume() {
+        super.onResume();
+        String newLanguage = getData(this, "lng", "en");
+        if (!newLanguage.equalsIgnoreCase(currentLanguage)) {
+            currentLanguage = newLanguage;
+            recreate();
+        }
+    }
+    */
 
     private void findId() {
         back_btn = findViewById(R.id.back_btn);
@@ -136,60 +156,28 @@ public class SettingActivity extends AppCompatActivity implements View.OnClickLi
         } else if (view == contact_layout) {
             startActivity(new Intent(getApplicationContext(), ContactusActivity.class));
         } else if (view == logout_layout) {
-
             rl_Loader.setVisibility(View.VISIBLE);
-
-
-            java.util.Map<String, Object> updates = new java.util.HashMap<>();
-
+            Map<String, Object> updates = new HashMap<>();
             updates.put("is_online", false);
 
-
             com.ambitious.meetmeeplus.App.FirestoreHelper.updateProfile(user_id, updates, new com.ambitious.meetmeeplus.App.FirestoreHelper.FirestoreCallback<Void>() {
-
                 @Override
-
                 public void onSuccess(Void result) {
-
                     rl_Loader.setVisibility(View.GONE);
-
-
-
-                    // Vymažeme dáta presne tak, ako v tvojom funkčnom tlačidle [1]
-
                     saveData(getApplicationContext(), "ldata", "");
-
                     saveData(getApplicationContext(), "user_id", "");
-
-
-                    // Odhlásime z Firebase Auth
-
                     com.google.firebase.auth.FirebaseAuth.getInstance().signOut();
 
-
-                    // OPRAVA: Ideme PRIAMO na LoginActivity ako pri tvojom funkčnom tlačidle! [1]
-
                     Intent intent = new Intent(getApplicationContext(), LoginActivity.class);
-
-                    intent.addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP);
-
-                    intent.addFlags(Intent.FLAG_ACTIVITY_CLEAR_TASK);
-
+                    intent.addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_CLEAR_TASK);
                     startActivity(intent);
-
                     finish();
-
                 }
-
 
                 @Override
-
                 public void onFailure(String errorMessage) {
-
                     rl_Loader.setVisibility(View.GONE);
-
                 }
-
             });
         } else if (view == delete_layout) {
             deleteUserCall(about_layout);
@@ -197,44 +185,61 @@ public class SettingActivity extends AppCompatActivity implements View.OnClickLi
     }
 
     private void deleteUserCall(final View v) {
-        rl_Loader.setVisibility(View.VISIBLE);
-        Call<ResponseBody> call = AppConfig.loadInterface().delete_user(user_id);
-        call.enqueue(new Callback<ResponseBody>() {
-            @Override
-            public void onResponse(Call<ResponseBody> call, Response<ResponseBody> response) {
-                rl_Loader.setVisibility(View.GONE);
-                try {
-                    if (response.isSuccessful()) {
-                        String responseData = response.body().string();
-                        JSONObject object = new JSONObject(responseData);
-                        if (object.getString("status").equals("1")) {
-                            Toast.makeText(SettingActivity.this, getResources().getString(R.string.str_success), Toast.LENGTH_SHORT).show();
-                            saveData(getApplicationContext(), "ldata", null);
-                            saveData(getApplicationContext(), "user_id", null);
+        // 1. Zobrazíme bezpečnostný potvrdzujúci dialóg [1]
+        androidx.appcompat.app.AlertDialog.Builder builder = new androidx.appcompat.app.AlertDialog.Builder(this);
+        builder.setTitle("Delete Account / Vymazať účet");
+        builder.setMessage("Are you sure you want to delete your account? This action cannot be undone.");
+        builder.setCancelable(true);
 
-                            // OPRAVA: Aj vymazanie účtu ťa pošle na SplashActivity pre čistý reštart [1]
-                            Intent intent = new Intent(getApplicationContext(), SplashActivity.class);
-                            intent.addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP);
-                            intent.addFlags(Intent.FLAG_ACTIVITY_CLEAR_TASK);
-                            startActivity(intent);
-                            finish();
-                        } else {
-                            CustomSnakbar.showSnakabar(SettingActivity.this, v, "" + object.getString("result"));
-                        }
+        builder.setPositiveButton("Yes, Delete / Áno, vymazať", (dialog, which) -> {
+            rl_Loader.setVisibility(View.VISIBLE);
+
+            // 2. Najprv vymažeme používateľský dokument z Firestore kolekcie 'users' [1]
+            com.ambitious.meetmeeplus.App.FirestoreHelper.deleteUser(user_id, new com.ambitious.meetmeeplus.App.FirestoreHelper.FirestoreCallback<Void>() {
+                @Override
+                public void onSuccess(Void result) {
+                    // 3. Po zmazaní z databázy vymažeme aj účet z Firebase Authentication [1]
+                    com.google.firebase.auth.FirebaseUser user = com.google.firebase.auth.FirebaseAuth.getInstance().getCurrentUser();
+                    if (user != null) {
+                        user.delete()
+                                .addOnCompleteListener(task -> {
+                                    rl_Loader.setVisibility(View.GONE);
+                                    if (task.isSuccessful()) {
+                                        // Vymazanie úspešné, prečistíme lokálnu pamäť [1]
+                                        saveData(getApplicationContext(), "ldata", null);
+                                        saveData(getApplicationContext(), "user_id", null);
+
+                                        Toast.makeText(SettingActivity.this, "Účet bol úspešne vymazaný.", Toast.LENGTH_SHORT).show();
+
+                                        // Spustíme čistý reštart cez úvodný Splash [1]
+                                        Intent intent = new Intent(getApplicationContext(), SplashActivity.class);
+                                        intent.addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_CLEAR_TASK);
+                                        startActivity(intent);
+                                        finish();
+                                    } else {
+                                        String errMsg = task.getException() != null ? task.getException().getMessage() : "Chyba mazania Authentication.";
+                                        Toast.makeText(SettingActivity.this, "Chyba: " + errMsg, Toast.LENGTH_LONG).show();
+                                    }
+                                });
                     } else {
-                        CustomSnakbar.showSnakabar(SettingActivity.this, v, getString(R.string.str_fail));
+                        rl_Loader.setVisibility(View.GONE);
+                        Toast.makeText(SettingActivity.this, "Chyba: Používateľ nie je prihlásený.", Toast.LENGTH_SHORT).show();
                     }
-                } catch (IOException | JSONException e) {
-                    e.printStackTrace();
                 }
-            }
 
-            @Override
-            public void onFailure(Call<ResponseBody> call, Throwable t) {
-                t.printStackTrace();
-                rl_Loader.setVisibility(View.GONE);
-                CustomSnakbar.showSnakabar(SettingActivity.this, v, getString(R.string.connection_error));
-            }
+                @Override
+                public void onFailure(String errorMessage) {
+                    rl_Loader.setVisibility(View.GONE);
+                    CustomSnakbar.showErrorSnakabar(SettingActivity.this, v, "Chyba databázy: " + errorMessage);
+                }
+            });
         });
+
+        builder.setNegativeButton("Cancel / Zrušiť", (dialog, which) -> {
+            dialog.dismiss(); // Ak klikne na zrušiť, okno len zavrieme
+        });
+
+        builder.show();
     }
+
 }

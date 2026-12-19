@@ -16,6 +16,7 @@ import android.content.Intent;
 import android.graphics.Bitmap;
 import android.graphics.Canvas;
 import android.graphics.drawable.Drawable;
+import android.location.Address;
 import android.location.Location;
 import android.os.Build;
 import android.os.Bundle;
@@ -81,6 +82,7 @@ import retrofit2.Callback;
 import retrofit2.Response;
 
 import java.util.HashMap;
+import java.util.Locale;
 import java.util.Map;
 
 import com.google.firebase.firestore.FirebaseFirestore;
@@ -118,6 +120,9 @@ public class HomeActivity extends AppCompatActivity implements View.OnClickListe
 
     private android.location.LocationManager locationManager;
     private android.location.LocationListener locationListener;
+
+    private String user_username = "Ja";
+
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -475,10 +480,27 @@ public class HomeActivity extends AppCompatActivity implements View.OnClickListe
                             public void onResourceReady(@NonNull Bitmap resource, @Nullable Transition<? super Bitmap> transition) {
                                 String style = getData(HomeActivity.this, "marker_style", "edge");
                                 Bitmap finalMarker;
-                                String shortGps = String.format("GPS: %.3f, %.3f", latitude, longitude);
 
+                                // 1. ZÁLOHA: Načítame naposledy úspešne uložené mesto pre prípad, že sme offline! [1]
+                                String myCity = getData(HomeActivity.this, "cached_city", "Locating...");
+
+                                try {
+                                    android.location.Geocoder geocoder = new android.location.Geocoder(HomeActivity.this, Locale.getDefault());
+                                    List<android.location.Address> addresses = geocoder.getFromLocation(latitude, longitude, 1);
+                                    if (addresses != null && !addresses.isEmpty()) {
+                                        myCity = addresses.get(0).getLocality(); // Získa napr. "Bratislava"
+
+                                        // Uložíme úspešný preklad pre offline režim! [1]
+                                        saveData(HomeActivity.this, "cached_city", myCity);
+                                    }
+                                } catch (Exception e) {
+                                    // Ak sme offline, Geocoder zlyhá, ale v myCity zostane bezpečne načítané mesto z cache! [1]
+                                    Log.e("MEETMEE_DEBUG", "Geocoder offline, používam cache: " + e.getMessage());
+                                }
+
+                                // 2. Vykreslíme marker [1]
                                 if (style.equalsIgnoreCase("edge")) {
-                                    finalMarker = getSquareMarkerBitmap(resource, user_name, user_age, shortGps);
+                                    finalMarker = getSquareMarkerBitmap(resource, user_username, user_age, myCity);
                                 } else {
                                     finalMarker = getCircularBitmap(resource);
                                 }
@@ -498,6 +520,9 @@ public class HomeActivity extends AppCompatActivity implements View.OnClickListe
             }
         }
     }
+
+
+
 
     private void otvorMenuPreUzivatela(Marker marker) {
         if (marker.getSnippet() == null) return;
@@ -544,12 +569,14 @@ public class HomeActivity extends AppCompatActivity implements View.OnClickListe
     }
 
     private void getUsersCall(final View v) {
+
         rl_Loader.setVisibility(View.VISIBLE);
         FirestoreHelper.getUsersList(user_id, new FirestoreHelper.FirestoreCallback<List<UsersResult>>() {
             @Override
             public void onSuccess(List<UsersResult> resultList) {
                 rl_Loader.setVisibility(View.GONE);
                 list = resultList;
+
                 if (mMap != null) {
                     mMap.clear();
 
@@ -570,10 +597,29 @@ public class HomeActivity extends AppCompatActivity implements View.OnClickListe
                                         public void onResourceReady(@NonNull Bitmap resource, @Nullable Transition<? super Bitmap> transition) {
                                             String style = getData(HomeActivity.this, "marker_style", "edge");
                                             Bitmap finalMarker;
-                                            String shortGps = String.format("GPS: %.3f, %.3f", latitude, longitude);
+                                            //String shortGps = String.format("GPS: %.3f, %.3f", latitude, longitude);
+
+                                            String myCity = "Locating...";
+                                            try {
+
+                                                android.location.Geocoder geocoder = new android.location.Geocoder(HomeActivity.this, java.util.Locale.getDefault());
+
+                                                java.util.List<android.location.Address> addresses = geocoder.getFromLocation(latitude, longitude, 1);
+
+                                                if (addresses != null && !addresses.isEmpty()) {
+
+                                                    myCity = addresses.get(0).getLocality(); // Získa napr. "Bratislava"
+
+                                                }
+
+                                            } catch (Exception e) {
+
+                                                android.util.Log.e("MEETMEE_DEBUG", "Chyba zamerania tvojho mesta: " + e.getMessage());
+
+                                            }
 
                                             if (style.equalsIgnoreCase("edge")) {
-                                                finalMarker = getSquareMarkerBitmap(resource, "Ja", user_age, shortGps);
+                                                finalMarker = getSquareMarkerBitmap(resource, "Ja", user_age, myCity);
                                             } else {
                                                 finalMarker = getCircularBitmap(resource);
                                             }
@@ -638,7 +684,28 @@ public class HomeActivity extends AppCompatActivity implements View.OnClickListe
 
     private Marker addCustomMarker(double latitude, double longitude, String image, String name, String distance, String data) {
         LatLng latLng = new LatLng(latitude, longitude);
-        Bitmap placeholderBitmap = createStoreMarkerWithBitmap(null, name, distance);
+        String style = getData(HomeActivity.this, "marker_style", "edge");
+
+        // Vytiahneme Username a Vek z JSON dát oponenta [2]
+        String usernameVal = "";
+        String ageVal = "";
+        String stateVal = ""; // OPRAVENÉ: Odstránený preklep "a" na konci riadku!
+
+        try {
+            if (data != null && !data.isEmpty()) {
+                JSONObject obj = new JSONObject(data);
+                usernameVal = obj.optString("username", name); // Použijeme username [2]
+                ageVal = obj.optString("age", "");
+                stateVal = obj.optString("state", "Locating...");
+            }
+        } catch (Exception ignored) {}
+
+        Bitmap placeholderBitmap;
+        if (style.equalsIgnoreCase("edge")) {
+            placeholderBitmap = getSquareMarkerBitmap(android.graphics.BitmapFactory.decodeResource(getResources(), R.drawable.logo_1), usernameVal, ageVal, stateVal);
+        } else {
+            placeholderBitmap = createStoreMarkerWithBitmap(null, name, distance);
+        }
 
         final Marker marker = mMap.addMarker(new MarkerOptions()
                 .position(latLng)
@@ -647,6 +714,10 @@ public class HomeActivity extends AppCompatActivity implements View.OnClickListe
                 .icon(BitmapDescriptorFactory.fromBitmap(placeholderBitmap)));
 
         if (image != null && !image.isEmpty()) {
+            final String finalUsername = usernameVal;
+            final String finalAge = ageVal;
+            final String finalState = stateVal; // OPRAVENÉ: Pridaná final premenná pre Glide! [2]
+
             Glide.with(HomeActivity.this)
                     .asBitmap()
                     .load(image)
@@ -654,7 +725,12 @@ public class HomeActivity extends AppCompatActivity implements View.OnClickListe
                         @Override
                         public void onResourceReady(@NonNull Bitmap resource, @Nullable Transition<? super Bitmap> transition) {
                             if (marker != null) {
-                                Bitmap finalBitmap = createStoreMarkerWithBitmap(resource, name, distance);
+                                Bitmap finalBitmap;
+                                if (style.equalsIgnoreCase("edge")) {
+                                    finalBitmap = getSquareMarkerBitmap(resource, finalUsername, finalAge, finalState); // OPRAVENÉ: Použijeme finalState! [2]
+                                } else {
+                                    finalBitmap = createStoreMarkerWithBitmap(resource, name, distance);
+                                }
                                 marker.setIcon(BitmapDescriptorFactory.fromBitmap(finalBitmap));
                             }
                         }
@@ -665,6 +741,10 @@ public class HomeActivity extends AppCompatActivity implements View.OnClickListe
         }
         return marker;
     }
+
+
+
+
 
     private Bitmap createStoreMarkerWithBitmap(Bitmap loadedBitmap, String name, String distance) {
         Bitmap bitmap = null;
@@ -753,6 +833,7 @@ public class HomeActivity extends AppCompatActivity implements View.OnClickListe
                     user_image = object.optString("user_image", "");
                     user_name = object.optString("name", "Ja");
                     user_age = object.optString("age", "");
+                    user_username = object.optString("username", "Ja");
 
                     myInterests.clear();
                     if (object.has("interests")) {
@@ -871,14 +952,34 @@ public class HomeActivity extends AppCompatActivity implements View.OnClickListe
         Map<String, Object> updates = new HashMap<>();
         updates.put("lat", String.format("%.5f", latitude));
         updates.put("lng", String.format("%.5f", longitude));
+        updates.put("last_active", com.google.firebase.firestore.FieldValue.serverTimestamp());
+
+        // NOVÉ: Vyriešime názov mesta cez Geocoder priamo pri pohybe a zapíšeme ho do pola 'state'! [1]
+        try {
+            android.location.Geocoder geocoder = new android.location.Geocoder(HomeActivity.this, Locale.getDefault());
+            List<Address> addresses = geocoder.getFromLocation(latitude, longitude, 1);
+            if (addresses != null && !addresses.isEmpty()) {
+                String city = addresses.get(0).getLocality(); // Získa názov mesta (napr. "Bratislava") [1]
+                if (city != null && !city.isEmpty()) {
+                    updates.put("state", city); // Uložíme mesto do 'state' [1]
+                }
+            }
+        } catch (Exception e) {
+            Log.e("MEETMEE_DEBUG", "Chyba zamerania mesta: " + e.getMessage());
+        }
+
+
 
         FirestoreHelper.updateProfile(user_id, updates, new FirestoreHelper.FirestoreCallback<Void>() {
             @Override
-            public void onSuccess(Void result) {}
+            public void onSuccess(Void result) {
+                Log.d("MEETMEE_DEBUG", "Poloha a mesto úspešne uložené.");
+            }
             @Override
             public void onFailure(String errorMessage) {}
         });
     }
+
 
     private void mapZoom(Boolean status) {
         zoomCount = Integer.parseInt(txt_zCount.getText().toString().replace(" %", ""));
@@ -1041,10 +1142,10 @@ public class HomeActivity extends AppCompatActivity implements View.OnClickListe
         return brng;
     }
 
-    private Bitmap getSquareMarkerBitmap(Bitmap bitmap, String name, String age, String gps) {
+    private Bitmap getSquareMarkerBitmap(Bitmap bitmap, String name, String age, String subText) {
         float density = getResources().getDisplayMetrics().density;
         int w = (int) (60 * density);
-        int h = (int) (85 * density);
+        int h = (int) (85 * density); // Fixná výška 85dp [2]
 
         Bitmap output = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888);
         Canvas canvas = new Canvas(output);
@@ -1052,6 +1153,7 @@ public class HomeActivity extends AppCompatActivity implements View.OnClickListe
         android.graphics.Paint paint = new android.graphics.Paint();
         paint.setAntiAlias(true);
 
+        // 1. Biele pozadie a ohraničenie
         paint.setColor(0xFFFFFFFF);
         canvas.drawRect(0, 0, w, h, paint);
 
@@ -1060,29 +1162,45 @@ public class HomeActivity extends AppCompatActivity implements View.OnClickListe
         paint.setStrokeWidth(4);
         canvas.drawRect(0, 0, w, h, paint);
 
+        // 2. Vyrezanie fotky do štvorca
         paint.setStyle(android.graphics.Paint.Style.FILL);
         int size = Math.min(bitmap.getWidth(), bitmap.getHeight());
         Bitmap squarePhoto = Bitmap.createBitmap(bitmap, (bitmap.getWidth() - size) / 2, (bitmap.getHeight() - size) / 2, size, size);
         Bitmap scaledPhoto = Bitmap.createScaledBitmap(squarePhoto, w, w, true);
         canvas.drawBitmap(scaledPhoto, 0, 0, paint);
 
+        // 3. Vykreslenie textov (ZMENŠENÉ písmo a posunuté viac doľava) [2]
         paint.setColor(0xFF222222);
-        paint.setTextSize(15);
         paint.setFakeBoldText(true);
-        canvas.drawText(name + " (" + age + ")", 8, w + 22, paint);
+        paint.setTextSize(9.5f * density); // Zmenšené z 11 na 9.5f! [2]
 
+        // Orezanie dlhého mena
+        String displayName = name != null ? name : "User";
+        if (displayName.length() > 8) {
+            displayName = displayName.substring(0, 6) + "..";
+        }
+
+        String ageText = (age != null && !age.isEmpty()) ? " (" + age + ")" : "";
+        // Začíname na 5 * density (namiesto 8), čím získame viac miesta pre text [2]
+        canvas.drawText(displayName + ageText, 5 * density, w + 14 * density, paint); // Meno (Vek) [2]
+
+        // GPS súradnice pod tým
         paint.setColor(0xFF555555);
-        paint.setTextSize(11);
+        paint.setTextSize(7.5f * density); // Zmenšené z 8 na 7.5f! [2]
         paint.setFakeBoldText(false);
-        canvas.drawText(gps, 8, w + 44, paint);
+
+        String gps = (subText != null && !subText.isEmpty()) ? subText : "locating... -";
+        canvas.drawText(gps, 5 * density, w + 24 * density, paint); // GPS pod menom [2]
 
         return output;
     }
 
+
+
+
     private void showInterestMatchDialog(UsersResult user) {
         if (shownMatchPopups.contains(user.getUserId())) return;
         shownMatchPopups.add(user.getUserId());
-
 
         Map<String, Object> matchData = new HashMap<>();
         matchData.put("sender_id", user_id);
@@ -1096,45 +1214,53 @@ public class HomeActivity extends AppCompatActivity implements View.OnClickListe
                 .addOnSuccessListener(documentReference -> Log.d("MEETMEE_DEBUG", "Match úspešne zapísaný do histórie."));
 
         Dialog dialog = new Dialog(HomeActivity.this);
-        dialog.requestWindowFeature(Window.FEATURE_NO_TITLE);
-        dialog.setCancelable(false);
-        dialog.getWindow().setBackgroundDrawableResource(android.R.color.transparent);
-        dialog.getWindow().setLayout(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
-        dialog.setCanceledOnTouchOutside(false);
-        View parentView = getLayoutInflater().inflate(R.layout.show_match_dialog, null);
         if (dialog.getWindow() != null && Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) {
             dialog.getWindow().addFlags(android.view.WindowManager.LayoutParams.FLAG_DRAWS_SYSTEM_BAR_BACKGROUNDS);
             dialog.getWindow().setStatusBarColor(android.graphics.Color.parseColor("#1d4ed8"));
         }
+
+        // POUŽIJEME LAYOUT S PREKRÝVAJÚCIMI SA FOTKAMI! [2]
+        View parentView = getLayoutInflater().inflate(R.layout.activity_match_profile, null);
         dialog.setContentView(parentView);
 
-        ImageView img_close = dialog.findViewById(R.id.img_close);
-        ImageView img_user = dialog.findViewById(R.id.img_user);
-        AppCompatTextView txt_name = dialog.findViewById(R.id.txt_name);
-        AppCompatTextView txt_age = dialog.findViewById(R.id.txt_age);
+        ImageView match_partner_image = dialog.findViewById(R.id.match_partner_image);
+        ImageView user_profile_image1 = dialog.findViewById(R.id.user_profile_image1);
+        TextView tv_congratulation = dialog.findViewById(R.id.tv_congratulation);
+        TextView details_tv2 = dialog.findViewById(R.id.details_tv2);
+        TextView skip_tv = dialog.findViewById(R.id.skip_tv);
+        Button Send_message_btn = dialog.findViewById(R.id.Send_message_btn);
 
-        // DYNAMICKY NAPLNÍME DÁTA POUŽÍVATEĽA [1]
-        txt_name.setText(user.getName());
-        txt_age.setText(user.getAge() + " Years");
+        tv_congratulation.setText("100% MATCH!");
+        details_tv2.setText("Congratulations! You have common interests.");
 
+        // Načítame tvoju fotku [2]
+        Glide.with(HomeActivity.this)
+                .load(user_image != null && !user_image.isEmpty() ? user_image : R.drawable.logo_1)
+                .placeholder(R.drawable.ic_camera_3)
+                .circleCrop()
+                .into(user_profile_image1);
+
+        // Načítame fotku tvojho partnera [2]
         Glide.with(HomeActivity.this)
                 .load(user.getUserImage() != null && !user.getUserImage().isEmpty() ? user.getUserImage() : R.drawable.logo_1)
-                .placeholder(R.drawable.logo_1)
-                .into(img_user);
+                .placeholder(R.drawable.ic_camera_3)
+                .circleCrop()
+                .into(match_partner_image);
 
-        img_close.setOnClickListener(v -> dialog.dismiss());
-
-        img_user.setOnClickListener(v -> {
-
-            Intent intent = new Intent(HomeActivity.this, ChatActivity.class);
-            intent.putExtra("receiver_id", user.getUserId());
-            intent.putExtra("name", user.getName());
-            startActivity(intent);
-            dialog.dismiss();
-        });
-
+        if (skip_tv != null) skip_tv.setOnClickListener(v -> dialog.dismiss());
+        if (Send_message_btn != null) {
+            Send_message_btn.setText("Chat Now");
+            Send_message_btn.setOnClickListener(v -> {
+                Intent intent = new Intent(HomeActivity.this, ChatActivity.class);
+                intent.putExtra("receiver_id", user.getUserId());
+                intent.putExtra("name", user.getName());
+                startActivity(intent);
+                dialog.dismiss();
+            });
+        }
         dialog.show();
     }
+
 
 
     private void showProximityMatchDialog(UsersResult user) {
@@ -1165,4 +1291,65 @@ public class HomeActivity extends AppCompatActivity implements View.OnClickListe
         builder.setNegativeButton("Later", (dialog, which) -> dialog.dismiss());
         builder.show();
     }
+
+    // SPUSTÍ NÁDHERNÝ POPUP PRI PRICHÁDZAJÚCEJ ŽIADOSTI O ČET! [1]
+    private void showIncomingChatRequestDialog(UsersResult sender) {
+        Dialog dialog = new Dialog(HomeActivity.this);
+        dialog.requestWindowFeature(Window.FEATURE_NO_TITLE);
+        dialog.setCancelable(true);
+        dialog.getWindow().setBackgroundDrawableResource(android.R.color.transparent);
+        dialog.getWindow().setLayout(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+        dialog.setCanceledOnTouchOutside(true);
+
+        // Použijeme tvoj layout s dvoma prekrývajúcimi sa fotkami! [1]
+        View parentView = getLayoutInflater().inflate(R.layout.activity_match_profile, null);
+        dialog.setContentView(parentView);
+
+        ImageView match_partner_image = dialog.findViewById(R.id.match_partner_image);
+        ImageView user_profile_image1 = dialog.findViewById(R.id.user_profile_image1);
+        TextView tv_congratulation = dialog.findViewById(R.id.tv_congratulation);
+        TextView details_tv2 = dialog.findViewById(R.id.details_tv2);
+        TextView skip_tv = dialog.findViewById(R.id.skip_tv);
+        Button Send_message_btn = dialog.findViewById(R.id.Send_message_btn);
+
+        // Prispôsobíme texty pre žiadosť o čet [1]
+        tv_congratulation.setText("INCOMING CHAT REQUEST!");
+        details_tv2.setText("User " + sender.getName() + " wants to chat with you!");
+
+        // Nastavíme tlačidlá pre súhlas / odmietnutie [1]
+        if (Send_message_btn != null) {
+            Send_message_btn.setText("Accept Chat / Prijať");
+            Send_message_btn.setOnClickListener(v -> {
+                // Otvoríme priamy čet
+                Intent intent = new Intent(HomeActivity.this, ChatActivity.class);
+                intent.putExtra("receiver_id", sender.getUserId());
+                intent.putExtra("name", sender.getName());
+                startActivity(intent);
+                dialog.dismiss();
+            });
+        }
+
+        if (skip_tv != null) {
+            skip_tv.setText("Dismiss / Odmietnuť");
+            skip_tv.setOnClickListener(v -> {
+                dialog.dismiss(); // Len zatvorí okno
+            });
+        }
+
+        // Načítame tvoju fotku do prvého kruhu (user_profile_image1) [1]
+        Glide.with(HomeActivity.this)
+                .load(user_image != null && !user_image.isEmpty() ? user_image : R.drawable.logo_1)
+                .placeholder(R.drawable.ic_camera_3)
+                .into(user_profile_image1);
+
+        // Načítame fotku odosielateľa do druhého kruhu (match_partner_image) [1]
+        Glide.with(HomeActivity.this)
+                .load(sender.getUserImage() != null && !sender.getUserImage().isEmpty() ? sender.getUserImage() : R.drawable.logo_1)
+                .placeholder(R.drawable.ic_camera_3)
+                .into(match_partner_image);
+
+        dialog.show();
+    }
+
+
 }

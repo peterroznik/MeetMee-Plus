@@ -623,7 +623,6 @@ public class PersonalInformationActivity extends AppCompatActivity implements Vi
     private void getUserProfileCall(final View v) {
         rl_Loader.setVisibility(View.VISIBLE);
 
-        // Načítame profil priamo z Firestore namiesto starého Retrofitu
         com.ambitious.meetmeeplus.App.FirestoreHelper.getUserProfile(user_id, new com.ambitious.meetmeeplus.App.FirestoreHelper.FirestoreCallback<JSONObject>() {
             @RequiresApi(api = Build.VERSION_CODES.O)
             @Override
@@ -653,7 +652,7 @@ public class PersonalInformationActivity extends AppCompatActivity implements Vi
 
                     dob = object.optString("dob", "");
 
-                    // Predvyplnenie všetkých editovateľných polí
+                    // 1. PREDVYPLNENIE TEXTOVÝCH POLÍ (Presunuté hore, aby prebehlo bezpečne) [1]
                     edt_username.setText(object.optString("username", ""));
                     edt_name.setText(object.optString("name", ""));
 
@@ -667,36 +666,23 @@ public class PersonalInformationActivity extends AppCompatActivity implements Vi
                     txt_dob.setText(dob);
                     edt_address.setText(object.optString("address", ""));
                     edt_state.setText(object.optString("state", ""));
-                    //edt_password.setText(object.optString("password", ""));
-                    //edt_cpassword.setText(object.optString("password", ""));
                     edt_about.setText(object.optString("bio", "")); // Firestore používa "bio"
 
                     edt_username.setFocusable(false);
 
+                    // 2. BEZPEČNÉ PARSOVANIE SÚRADNÍC NA KONCI (Chyba neovplyvní predvyplnenie textov!) [1]
                     try {
-
                         String latStr = object.optString("lat", "");
-
                         String lngStr = object.optString("lng", "");
-
                         if (!latStr.isEmpty() && !latStr.equalsIgnoreCase("null")) {
-
                             latitude = Double.valueOf(latStr);
-
                         }
-
                         if (!lngStr.isEmpty() && !lngStr.equalsIgnoreCase("null")) {
-
                             longitude = Double.valueOf(lngStr);
-
                         }
-
                     } catch (Exception e) {
-
                         Log.e("PersonalInformation", "Chyba pri parsovaní GPS súradníc", e);
-
                     }
-
 
                 } catch (Exception e) {
                     e.printStackTrace();
@@ -710,6 +696,7 @@ public class PersonalInformationActivity extends AppCompatActivity implements Vi
             }
         });
     }
+
 
 
     private void getProfileCall(final View v, String username) {

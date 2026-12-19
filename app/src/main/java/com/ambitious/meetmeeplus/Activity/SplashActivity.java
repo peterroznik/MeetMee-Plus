@@ -22,6 +22,8 @@ public class SplashActivity extends AppCompatActivity {
     private String[] permissions = {Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION, Manifest.permission.CAMERA, Manifest.permission.READ_EXTERNAL_STORAGE, Manifest.permission.WRITE_EXTERNAL_STORAGE, Manifest.permission.CALL_PHONE};
     private ImageView image;
 
+    private boolean isTransitioning = false; // Poistka proti viacnásobnému spusteniu
+
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
@@ -55,6 +57,13 @@ public class SplashActivity extends AppCompatActivity {
     }
 
     private void afterPermission() {
+
+        if (isTransitioning) return; // Ak už prechod prebieha, ignorujeme ostatné volania! [1]
+
+        isTransitioning = true; // Označíme, že prechod sa spustil
+
+
+
         new Handler().postDelayed(new Runnable() {
             @Override
             public void run() {

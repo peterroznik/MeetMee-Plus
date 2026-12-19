@@ -107,6 +107,9 @@
             android:exported="false" />
         <activity
             android:name="com.ambitious.meetmeeplus.Activity.LoginActivity"
+
+            android:launchMode="singleTask"
+
             android:exported="false" />
         <activity
             android:name="com.ambitious.meetmeeplus.Activity.SelectLanguageActivity"
@@ -124,6 +127,9 @@
         <!-- Spúšťacia obrazovka (Splash Screen) -->
         <activity
             android:name="com.ambitious.meetmeeplus.Activity.SplashActivity"
+
+            android:launchMode="singleTask"
+
             android:exported="true">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />

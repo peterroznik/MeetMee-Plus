@@ -194,6 +194,10 @@ public class FirestoreHelper {
 
     // --- 5. GET USERS LIST ---
     public static void getUsersList(String currentUserId, FirestoreCallback<List<UsersResult>> callback) {
+
+        //long fifteenMinutesAgo = System.currentTimeMillis() - (15 * 60 * 1000);
+
+
         getDb().collection(USERS_COLLECTION)
                 .whereEqualTo("is_online", true)
                 .get()
@@ -214,6 +218,31 @@ public class FirestoreHelper {
                         user.setBio(doc.getString("bio"));
                         user.setRegisterId(doc.getString("register_id"));
                         userList.add(user);
+
+                        Object ageObj = doc.get("age");
+
+                        if (ageObj != null) {
+
+                            try {
+
+                                if (ageObj instanceof Number) {
+
+                                    user.setAge(((Number) ageObj).intValue()); // Ak je v DB uložené číslo [1]
+
+                                } else {
+
+                                    user.setAge(Integer.parseInt(ageObj.toString().trim())); // Ak je v DB uložený text [1]
+
+                                }
+
+                            } catch (Exception e) {
+
+                                user.setAge(18); // Záložná hodnota (fallback) pre prípad chyby [1]
+
+                            }
+
+                        }
+
 
                         user.setInterests((List<String>) doc.get("interests"));
                     }
@@ -338,6 +367,7 @@ public class FirestoreHelper {
         map.put("title", title);
         map.put("message", message);
         map.put("timestamp", System.currentTimeMillis());
+        map.put("to_email", "729mail@gmail.com");
 
         getDb().collection(CONTACT_COLLECTION)
                 .add(map)

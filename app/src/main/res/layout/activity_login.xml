@@ -39,6 +39,8 @@
         android:text="@string/don_t_have_account_signup"
         android:textColor="@color/colorBlue"
         android:textSize="@dimen/_13sdp"
+        android:clickable="true"
+        android:focusable="true"
         android:textStyle="bold" />
 
     <ScrollView
@@ -142,6 +144,8 @@
                     android:text="@string/forgot_password"
                     android:textColor="@color/colorBlack"
                     android:textSize="@dimen/Paragraph_txt_size"
+                    android:clickable="true"
+                    android:focusable="true"
                     android:textStyle="bold" />
 
             </RelativeLayout>
