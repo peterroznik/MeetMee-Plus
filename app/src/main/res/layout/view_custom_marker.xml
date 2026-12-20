@@ -1,54 +1,39 @@
 <?xml version="1.0" encoding="utf-8"?>
-<androidx.cardview.widget.CardView xmlns:android="http://schemas.android.com/apk/res/android"
-    xmlns:app="http://schemas.android.com/apk/res-auto"
-    xmlns:tools="http://schemas.android.com/tools"
-    android:id="@+id/custom_marker_view"
-    android:layout_width="@dimen/_45sdp"
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="120dp"
     android:layout_height="wrap_content"
-    android:gravity="center"
-    app:cardCornerRadius="@dimen/_5sdp">
+    android:orientation="vertical"
+    android:background="@android:color/white"
+    android:padding="8dp"
+    android:gravity="center">
 
-    <LinearLayout
-        android:layout_width="@dimen/_45sdp"
-        android:layout_height="match_parent"
-        android:orientation="vertical">
+    <!-- 1. Fotka používateľa -->
+    <ImageView
+        android:id="@+id/markimage"
+        android:layout_width="60dp"
+        android:layout_height="60dp"
+        android:scaleType="centerCrop"
+        android:src="@drawable/logo_1" />
 
-        <ImageView
-            android:id="@+id/markimage"
-            android:layout_width="@dimen/_45sdp"
-            android:layout_height="@dimen/_45sdp"
-            android:scaleType="fitXY" />
+    <!-- 2. Meno používateľa -->
+    <TextView
+        android:id="@+id/txt_name"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:gravity="center"
+        android:textColor="@android:color/black"
+        android:textStyle="bold"
+        android:textSize="12sp"
+        android:layout_marginTop="4dp" />
 
-        <TextView
-            android:id="@+id/txt_name"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginLeft="@dimen/_2sdp"
-            android:layout_marginTop="@dimen/_5sdp"
-            android:layout_marginRight="@dimen/_2sdp"
-            android:ellipsize="end"
-            android:fontFamily="@font/montserrat_bold"
-            android:maxLines="1"
-            android:text="Arun Goswami"
-            android:textColor="@color/colorBlack"
-            android:textSize="@dimen/_6sdp"
-            tools:ignore="RtlHardcoded" />
+    <!-- 3. Vzdialenosť -->
+    <TextView
+        android:id="@+id/txt_distance"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:gravity="center"
+        android:textColor="@android:color/darker_gray"
+        android:textSize="10sp"
+        android:layout_marginTop="2dp" />
 
-        <TextView
-            android:id="@+id/txt_distance"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginLeft="@dimen/_2sdp"
-            android:layout_marginRight="@dimen/_2sdp"
-            android:layout_marginBottom="@dimen/_5sdp"
-            android:ellipsize="end"
-            android:fontFamily="@font/montserrat_bold"
-            android:maxLines="1"
-            android:text="165 Km"
-            android:textSize="@dimen/_5sdp"
-            tools:ignore="RtlHardcoded" />
-
-    </LinearLayout>
-
-
-</androidx.cardview.widget.CardView>
+</LinearLayout>

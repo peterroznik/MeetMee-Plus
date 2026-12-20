@@ -3,145 +3,152 @@
     xmlns:tools="http://schemas.android.com/tools"
     package="com.ambitious.meetmeeplus">
 
-
-<!-- Oprávnenia aplikácie -->
+    <!-- Oprávnenia aplikácie -->
     <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
     <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.CAMERA" />
-    <uses-feature android:name="android.hardware.camera" android:required="true" />
-    <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" android:maxSdkVersion="32" />
+
+    <uses-feature
+        android:name="android.hardware.camera"
+        android:required="true" />
+
+    <uses-permission
+        android:name="android.permission.READ_EXTERNAL_STORAGE"
+        android:maxSdkVersion="32" />
     <uses-permission android:name="android.permission.READ_MEDIA_IMAGES" />
     <uses-permission android:name="android.permission.VIBRATE" />
     <uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE" />
-    <uses-feature android:name="android.hardware.telephony" android:required="false" />
 
+    <uses-feature
+        android:name="android.hardware.telephony"
+        android:required="false" />
+
+    <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
+    <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
 
     <application
         android:allowBackup="false"
         android:fullBackupContent="false"
-        tools:replace="android:allowBackup"
         android:hardwareAccelerated="true"
         android:icon="@drawable/logo_1"
         android:label="@string/app_name"
         android:largeHeap="true"
+        android:localeConfig="@xml/locales_config"
         android:networkSecurityConfig="@xml/network_security_config"
         android:roundIcon="@drawable/launcher"
         android:supportsRtl="true"
-        android:localeConfig="@xml/locales_config"
-        android:theme="@style/Theme.MeetMeepluse">
+        android:theme="@style/Theme.MeetMeepluse"
+        android:usesCleartextTraffic="true"
+        tools:replace="android:allowBackup">
+        <meta-data
+            android:name="com.google.android.geo.API_KEY"
+            android:value="AIzaSyCkzzZmUrEvc8P0374T-1PywwxJQkXvEqE" />
 
         <!-- Zoznam obrazoviek (Aktivít) -->
         <activity
-            android:name="com.ambitious.meetmeeplus.Activity.PaymentActivity"
+            android:name=".Activity.PaymentActivity"
             android:exported="false" />
         <activity
-            android:name="com.ambitious.meetmeeplus.Activity.QuestionsListActivity"
+            android:name=".Activity.QuestionsListActivity"
             android:exported="false" />
         <activity
-            android:name="com.ambitious.meetmeeplus.Activity.SubCategoryListActivity"
+            android:name=".Activity.SubCategoryListActivity"
             android:exported="false" />
         <activity
-            android:name="com.ambitious.meetmeeplus.Activity.CategoryListActivity"
+            android:name=".Activity.CategoryListActivity"
             android:exported="false" />
         <activity
-            android:name="com.ambitious.meetmeeplus.Activity.ViewProfileActivity"
+            android:name=".Activity.ViewProfileActivity"
             android:exported="false" />
         <activity
-            android:name="com.ambitious.meetmeeplus.Activity.ChatActivity"
+            android:name=".Activity.ChatActivity"
             android:exported="false" />
         <activity
-            android:name="com.ambitious.meetmeeplus.Activity.MatchProfileActivity"
+            android:name=".Activity.MatchProfileActivity"
             android:exported="false" />
         <activity
-            android:name="com.ambitious.meetmeeplus.Activity.UserListActivity"
+            android:name=".Activity.UserListActivity"
             android:exported="false" />
         <activity
-            android:name="com.ambitious.meetmeeplus.Activity.PlanDetailActivity"
+            android:name=".Activity.PlanDetailActivity"
             android:exported="false" />
         <activity
-            android:name="com.ambitious.meetmeeplus.Activity.SubscriptionActivity"
+            android:name=".Activity.SubscriptionActivity"
+            android:exported="false" />
+        <activity
+            android:name=".Activity.HistoryActivity"
+            android:exported="false" />
+        <activity
+            android:name=".Activity.MyProfileActivity"
+            android:exported="false" />
+        <activity
+            android:name=".Activity.ChangePasswordActivity"
+            android:exported="false" />
+        <activity
+            android:name=".Activity.ContactusActivity"
+            android:exported="false" />
+        <activity
+            android:name=".Activity.WebViewActivity"
+            android:exported="false" />
+        <activity
+            android:name=".Activity.SettingActivity"
+            android:exported="false" />
+        <activity
+            android:name=".Activity.ShowStatusActivity"
             android:exported="false" />
 
-        <activity
-            android:name="com.ambitious.meetmeeplus.Activity.HistoryActivity"
-            android:exported="false" />
-        <activity
-            android:name="com.ambitious.meetmeeplus.Activity.MyProfileActivity"
-            android:exported="false" />
-        <activity
-            android:name="com.ambitious.meetmeeplus.Activity.ChangePasswordActivity"
-            android:exported="false" />
-        <activity
-            android:name="com.ambitious.meetmeeplus.Activity.ContactusActivity"
-            android:exported="false" />
-        <activity
-            android:name="com.ambitious.meetmeeplus.Activity.WebViewActivity"
-            android:exported="false" />
-        <activity
-            android:name="com.ambitious.meetmeeplus.Activity.SettingActivity"
-            android:exported="false" />
-        <activity
-            android:name="com.ambitious.meetmeeplus.Activity.ShowStatusActivity"
-            android:exported="false" />
-
-        <!-- Google Maps API kľúč -->
-        <meta-data
-            android:name="com.google.android.geo.API_KEY"
-            android:value="@string/google_maps_key" />
+        <!-- Google Map API kľúč -->
 
         <activity
-            android:name="com.ambitious.meetmeeplus.Activity.StatusActivity"
+            android:name=".Activity.StatusActivity"
             android:exported="false" />
         <activity
-            android:name="com.ambitious.meetmeeplus.Activity.SocialmediaActivity"
+            android:name=".Activity.SocialmediaActivity"
             android:exported="false" />
         <activity
-            android:name="com.ambitious.meetmeeplus.Activity.ImlookingActivity"
+            android:name=".Activity.ImlookingActivity"
             android:exported="false" />
         <activity
-            android:name="com.ambitious.meetmeeplus.Activity.PersonalInformationActivity"
+            android:name=".Activity.PersonalInformationActivity"
             android:exported="false" />
         <activity
-            android:name="com.ambitious.meetmeeplus.Activity.OTPActivity"
+            android:name=".Activity.OTPActivity"
             android:exported="false" />
         <activity
-            android:name="com.ambitious.meetmeeplus.Activity.LoginActivity"
-
-            android:launchMode="singleTask"
-
+            android:name=".Activity.LoginActivity"
+            android:exported="false"
+            android:launchMode="singleTask" />
+        <activity
+            android:name=".Activity.SelectLanguageActivity"
             android:exported="false" />
         <activity
-            android:name="com.ambitious.meetmeeplus.Activity.SelectLanguageActivity"
+            android:name=".Activity.CookiesActivity"
             android:exported="false" />
         <activity
-            android:name="com.ambitious.meetmeeplus.Activity.CookiesActivity"
-            android:exported="false" />
+            android:name=".Activity.HomeActivity"
+            android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize"
+            android:exported="true" />
         <activity
-            android:name="com.ambitious.meetmeeplus.Activity.HomeActivity"
-            android:exported="false" />
-        <activity
-            android:name="com.ambitious.meetmeeplus.Activity.ConfirmActivity"
+            android:name=".Activity.ConfirmActivity"
             android:exported="false" />
 
         <!-- Spúšťacia obrazovka (Splash Screen) -->
         <activity
-            android:name="com.ambitious.meetmeeplus.Activity.SplashActivity"
-
-            android:launchMode="singleTask"
-
-            android:exported="true">
+            android:name=".Activity.SplashActivity"
+            android:exported="true"
+            android:launchMode="singleTask">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
+
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
 
         <!-- Firebase Cloud Messaging Služba -->
         <service
-            android:name="com.ambitious.meetmeeplus.Service.MyFirebaseMessagingService"
-
-        android:exported="false">
+            android:name=".Service.MyFirebaseMessagingService"
+            android:exported="false">
             <intent-filter>
                 <action android:name="com.google.firebase.MESSAGING_EVENT" />
             </intent-filter>
@@ -157,6 +164,10 @@
                 android:value="true" />
         </service>
 
+        <activity
+            android:name=".Activity.ProfileActivity"
+            android:exported="false"
+            android:windowSoftInputMode="adjustResize" />
     </application>
 
 </manifest>

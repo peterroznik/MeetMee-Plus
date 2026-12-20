@@ -84,7 +84,7 @@ public class QuestionsListActivity extends AppCompatActivity implements View.OnC
     }
 
     private void getQuestionsCall(final View v) {
-        rl_Loader.setVisibility(View.VISIBLE);
+
         Call<ResponseBody> call = AppConfig.loadInterface().get_questions(user_id, category_id, sub_category_id);
         call.enqueue(new Callback<ResponseBody>() {
             @Override

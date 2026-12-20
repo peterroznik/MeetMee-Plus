@@ -73,10 +73,10 @@ public class PersonalInformationActivity extends AppCompatActivity implements Vi
     private LinearLayout male_lyt, female_lyt, trans_lyt;
     private AppCompatImageView trans_img, female_img, male_img;
     private AppCompatTextView trans_tv, female_tv, male_tv, txt_dob;
-    private String user_id, type, lng, phone_code, mobile, user_image, gender = "", username = "", name = "", password = "", cpassword = "", dob = "", address = "", state = "", about = "";
+    private String user_id, type, lng, phone_code, mobile, user_image, gender = "", username = "", name = "", password = "", cpassword = "", dob = "", city = "", state = "", about = "";
     private ImageView profile_image;
     private ImageView date_img;
-    private AppCompatEditText edt_username, edt_name, edt_mobile, edt_address, edt_state, edt_password, edt_cpassword, edt_about;
+    private AppCompatEditText edt_username, edt_name, edt_mobile, edt_city, edt_state, edt_password, edt_cpassword, edt_about;
     private Double latitude, longitude;
     private TextView txt_error;
     private Boolean isNameCorrect, isEdit = false;
@@ -110,11 +110,31 @@ public class PersonalInformationActivity extends AppCompatActivity implements Vi
         lng = "en";
         type = getIntent().getExtras().getString("type");
         findId();
-        initMethod();
+        //initMethod();  // get Address  GeoLocator ?
         if (type.equalsIgnoreCase("edit")) {
+
+            View lytPasswords = findViewById(R.id.lyt_passwords);
+
+            if (lytPasswords != null) {
+
+                lytPasswords.setVisibility(View.GONE);
+
+            } else {
+
+                // Ak kontajner v XML ešte nemáš, skry aspoň samotné polia
+
+                edt_password.setVisibility(View.GONE);
+
+                edt_cpassword.setVisibility(View.GONE);
+
+            }
+
             isEdit = true;
+
             user_id = getData(this, "user_id", "");
+
             getUserProfileCall(txt_error);
+
         }
         edt_username.addTextChangedListener(new TextWatcher() {
             @Override
@@ -176,7 +196,7 @@ public class PersonalInformationActivity extends AppCompatActivity implements Vi
         ccp = (CountryCodePicker) findViewById(R.id.ccp);
         edt_mobile = findViewById(R.id.edt_mobile);
         txt_dob = findViewById(R.id.txt_dob);
-        edt_address = findViewById(R.id.edt_address);
+        edt_city = findViewById(R.id.city);
         edt_state = findViewById(R.id.edt_state);
         edt_about = findViewById(R.id.edt_about);
         date_img = findViewById(R.id.date_img);
@@ -244,7 +264,7 @@ public class PersonalInformationActivity extends AppCompatActivity implements Vi
     public void onClick(View view) {
         if (view == next_btn) {
             InputMethodManager imm = (InputMethodManager) getSystemService(Activity.INPUT_METHOD_SERVICE);
-            imm.hideSoftInputFromWindow(edt_address.getWindowToken(), 0);
+            imm.hideSoftInputFromWindow(edt_city.getWindowToken(), 0);
             validate();
         } else if (view == back_btn) {
             finish();
@@ -373,7 +393,7 @@ public class PersonalInformationActivity extends AppCompatActivity implements Vi
         username = edt_username.getText().toString();
         name = edt_name.getText().toString();
         mobile = edt_mobile.getText().toString();
-        address = edt_address.getText().toString();
+        city = edt_city.getText().toString();
         state = edt_state.getText().toString();
         about = edt_about.getText().toString();
         password = edt_password.getText().toString();
@@ -410,7 +430,7 @@ public class PersonalInformationActivity extends AppCompatActivity implements Vi
                 i.putExtra("username", username);
                 i.putExtra("name", name);
                 i.putExtra("dob", dob != null ? dob : "");
-                i.putExtra("address", address);
+                i.putExtra("city", city);
                 i.putExtra("latitude", latitude != null ? "" + String.format("%.5f", latitude) : "");
                 i.putExtra("longitude", longitude != null ? "" + String.format("%.5f", longitude) : "");
                 i.putExtra("state", state);
@@ -428,7 +448,7 @@ public class PersonalInformationActivity extends AppCompatActivity implements Vi
 
 
 
-    private void initMethod() {
+    /*private void initMethod() {
         GPSTracker track = new GPSTracker(PersonalInformationActivity.this);
         if (track.canGetLocation()) {
             latitude = track.getLatitude();
@@ -439,9 +459,9 @@ public class PersonalInformationActivity extends AppCompatActivity implements Vi
         } else {
             track.showSettingsAlert();
         }
-    }
+    }*/
 
-    private void getAddress() {
+    /*private void getAddress() {
         try {
             Geocoder geocoder;
             List<Address> addresses = null;
@@ -464,7 +484,7 @@ public class PersonalInformationActivity extends AppCompatActivity implements Vi
         } catch (Exception e) {
             e.printStackTrace();
         }
-    }
+    }*/
 
     private void datePicker() {
         androidx.appcompat.app.AlertDialog.Builder builder = new androidx.appcompat.app.AlertDialog.Builder(this);
@@ -586,7 +606,7 @@ public class PersonalInformationActivity extends AppCompatActivity implements Vi
     }
 
     private void getUsersCall(final View v) {
-        rl_Loader.setVisibility(View.VISIBLE);
+        //rl_Loader.setVisibility(View.VISIBLE);
         com.ambitious.meetmeeplus.App.FirestoreHelper.checkMobileExists(mobile, new com.ambitious.meetmeeplus.App.FirestoreHelper.FirestoreCallback<Boolean>() {
             @Override
             public void onSuccess(Boolean exists) {
@@ -601,7 +621,7 @@ public class PersonalInformationActivity extends AppCompatActivity implements Vi
                     i.putExtra("username", username);
                     i.putExtra("name", name);
                     i.putExtra("dob", dob);
-                    i.putExtra("address", address);
+                    i.putExtra("city", city);
                     i.putExtra("latitude", "" + latitude);
                     i.putExtra("longitude", "" + longitude);
                     i.putExtra("state", state);
@@ -621,7 +641,7 @@ public class PersonalInformationActivity extends AppCompatActivity implements Vi
     }
 
     private void getUserProfileCall(final View v) {
-        rl_Loader.setVisibility(View.VISIBLE);
+        //rl_Loader.setVisibility(View.VISIBLE);
 
         com.ambitious.meetmeeplus.App.FirestoreHelper.getUserProfile(user_id, new com.ambitious.meetmeeplus.App.FirestoreHelper.FirestoreCallback<JSONObject>() {
             @RequiresApi(api = Build.VERSION_CODES.O)
@@ -664,7 +684,7 @@ public class PersonalInformationActivity extends AppCompatActivity implements Vi
                     }
 
                     txt_dob.setText(dob);
-                    edt_address.setText(object.optString("address", ""));
+                    edt_city.setText(object.optString("city", ""));
                     edt_state.setText(object.optString("state", ""));
                     edt_about.setText(object.optString("bio", "")); // Firestore používa "bio"
 

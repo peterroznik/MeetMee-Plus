@@ -18,7 +18,8 @@ public class UsersResult {
     @SerializedName("name")
     @Expose
     private String name;
-    @SerializedName("mobile")
+
+    private String city;
     @Expose
     private String mobile;
     @SerializedName("email")
@@ -395,5 +396,19 @@ public class UsersResult {
     private List<String> interests;
     public List<String> getInterests() { return interests; }
     public void setInterests(List<String> interests) { this.interests = interests; }
+
+    public String getCity() {
+
+        return city;
+
+    }
+
+
+    public void setCity(String city) {
+
+        this.city = city;
+
+    }
+
 
 }

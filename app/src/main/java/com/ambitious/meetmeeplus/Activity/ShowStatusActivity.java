@@ -82,7 +82,7 @@ public class ShowStatusActivity extends AppCompatActivity implements View.OnClic
     }
 
     private void getProfileCall(final View v) {
-        rl_Loader.setVisibility(View.VISIBLE);
+        //rl_Loader.setVisibility(View.VISIBLE);
 
         if (user_id == null || user_id.isEmpty()) {
             rl_Loader.setVisibility(View.GONE);

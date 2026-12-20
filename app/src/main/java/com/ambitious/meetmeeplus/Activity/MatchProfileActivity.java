@@ -28,8 +28,12 @@ import de.hdodenhof.circleimageview.CircleImageView;
 
 public class MatchProfileActivity extends AppCompatActivity implements View.OnClickListener {
 
-    private AppCompatTextView skip_tv, view_profile_text, tv_congratulation, details_tv2;
-    private AppCompatButton Send_message_btn, match_btn;
+    // OPRAVENÉ: view_profile_text sme odobrali z TextViews...
+    private AppCompatTextView skip_tv, tv_congratulation, details_tv2;
+
+    // ...a presunuli sme ho sem pod AppCompatButton, aby presne sedel s naším XML!
+    private AppCompatButton Send_message_btn, match_btn, view_profile_text;
+
     private RelativeLayout rl_Loader, lay_main;
     private String user_id, user_name, parent_id;
     private CircleImageView match_partner_image, user_profile_image1;
@@ -47,7 +51,10 @@ public class MatchProfileActivity extends AppCompatActivity implements View.OnCl
     private void findId() {
         skip_tv = findViewById(R.id.skip_tv);
         Send_message_btn = findViewById(R.id.Send_message_btn);
-        view_profile_text = findViewById(R.id.view_profile_text);
+
+        // Prepojenie na tlačidlo z nášho nového XML (btn_view_profile)
+        view_profile_text = findViewById(R.id.btn_view_profile);
+
         rl_Loader = findViewById(R.id.rl_Loader);
         lay_main = findViewById(R.id.lay_main);
         match_btn = findViewById(R.id.match_btn);
@@ -56,9 +63,10 @@ public class MatchProfileActivity extends AppCompatActivity implements View.OnCl
         tv_congratulation = findViewById(R.id.tv_congratulation);
         details_tv2 = findViewById(R.id.details_tv2);
 
-        skip_tv.setOnClickListener(this);
-        Send_message_btn.setOnClickListener(this);
-        view_profile_text.setOnClickListener(this);
+        // Bezpečné nastavenie klikacích poslucháčov
+        if (skip_tv != null) skip_tv.setOnClickListener(this);
+        if (Send_message_btn != null) Send_message_btn.setOnClickListener(this);
+        if (view_profile_text != null) view_profile_text.setOnClickListener(this);
     }
 
     @Override
@@ -76,17 +84,15 @@ public class MatchProfileActivity extends AppCompatActivity implements View.OnCl
     }
 
     private void getMatchCall(final View v) {
-        rl_Loader.setVisibility(View.VISIBLE);
 
-        // 1. Stiahneme tvoj vlastný profil z Firestore
+
         FirestoreHelper.getUserProfile(user_id, new FirestoreHelper.FirestoreCallback<JSONObject>() {
             @Override
             public void onSuccess(JSONObject myProfile) {
-                // 2. Stiahneme profil tvojho partnera z Firestore
                 FirestoreHelper.getUserProfile(parent_id, new FirestoreHelper.FirestoreCallback<JSONObject>() {
                     @Override
                     public void onSuccess(JSONObject partnerProfile) {
-                        rl_Loader.setVisibility(View.GONE);
+                        //rl_Loader.setVisibility(View.GONE);
                         lay_main.setVisibility(View.VISIBLE);
 
                         try {
@@ -94,7 +100,6 @@ public class MatchProfileActivity extends AppCompatActivity implements View.OnCl
                             String partnerImage = partnerProfile.optString("user_image", "");
                             user_name = partnerProfile.optString("name", "Užívateľ");
 
-                            // Načítame profilovky
                             Glide.with(MatchProfileActivity.this)
                                     .load(myImage != null && !myImage.isEmpty() ? myImage : R.drawable.logo_1)
                                     .placeholder(R.drawable.ic_camera_3)
@@ -105,7 +110,6 @@ public class MatchProfileActivity extends AppCompatActivity implements View.OnCl
                                     .placeholder(R.drawable.ic_camera_3)
                                     .into(match_partner_image);
 
-                            // Prevedieme JSONArray záujmov na List<String>
                             List<String> myInterests = new ArrayList<>();
                             if (myProfile.has("interests")) {
                                 JSONArray arr = myProfile.getJSONArray("interests");
@@ -118,7 +122,6 @@ public class MatchProfileActivity extends AppCompatActivity implements View.OnCl
                                 for (int i = 0; i < arr.length(); i++) partnerInterests.add(arr.getString(i));
                             }
 
-                            // Vypočítame zhodu priamo v aplikácii!
                             int percent = calculateMatchPercentage(myInterests, partnerInterests);
 
                             if (percent == 0) {
@@ -151,11 +154,20 @@ public class MatchProfileActivity extends AppCompatActivity implements View.OnCl
     }
 
     private int calculateMatchPercentage(List<String> myInterests, List<String> otherInterests) {
-        if (myInterests == null || otherInterests == null || myInterests.isEmpty()) return 0;
+        if (myInterests == null || otherInterests == null || myInterests.isEmpty() || otherInterests.isEmpty()) {
+            return 0;
+        }
+
         int sharedCount = 0;
         for (String interest : myInterests) {
-            if (otherInterests.contains(interest)) sharedCount++;
+            if (otherInterests.contains(interest)) {
+                sharedCount++;
+            }
         }
-        return (sharedCount * 100) / myInterests.size();
+
+        // Kľúčový fix: Delíme veľkosťou väčšieho zoznamu namiesto jednostranného
+        int maxSize = Math.max(myInterests.size(), otherInterests.size());
+        return (sharedCount * 100) / maxSize;
     }
+
 }

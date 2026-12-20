@@ -40,11 +40,11 @@ public class MyProfileActivity extends AppCompatActivity implements View.OnClick
     private RelativeLayout rl_Loader;
     private String user_id;
     private ImageView user_image;
-    private TextView txt_username, txt_mobile, txt_address, txt_gender, txt_to_gender, txt_age, txt_about;
+    private TextView txt_username, txt_mobile, txt_city, txt_gender, txt_to_gender, txt_age, txt_about;
     // Zmeň AppCompatImageView na ImageView:
     private ImageView email_img, facebook_img, twitter_img, instagram_img, skype_img, telegram_img;
 
-    private FrameLayout lay_main;
+    //private FrameLayout lay_main;
     private JSONObject object;
 
     @Override
@@ -64,7 +64,7 @@ public class MyProfileActivity extends AppCompatActivity implements View.OnClick
     private void findId() {
         back_btn = findViewById(R.id.back_btn);
         edit_img = findViewById(R.id.edit_img);
-        lay_main = findViewById(R.id.lay_main);
+        //lay_main = findViewById(R.id.lay_main);
         rl_Loader = findViewById(R.id.rl_Loader);
 
         email_img = findViewById(R.id.email_img);
@@ -77,7 +77,14 @@ public class MyProfileActivity extends AppCompatActivity implements View.OnClick
         user_image = findViewById(R.id.user_image);
         txt_username = findViewById(R.id.txt_username);
         txt_mobile = findViewById(R.id.txt_mobile);
-        txt_address = findViewById(R.id.txt_address);
+
+        //TextView txtCity = findViewById(R.id.city);
+
+        //txtCity.setText(object.optString("city", "No City"));
+
+        txt_city = findViewById(R.id.city); // Už žiadne .setText(object...) tu v onCreate!
+
+
         txt_gender = findViewById(R.id.txt_gender);
         txt_to_gender = findViewById(R.id.txt_to_gender);
         txt_age = findViewById(R.id.txt_age);
@@ -102,7 +109,7 @@ public class MyProfileActivity extends AppCompatActivity implements View.OnClick
     }
 
     private void getProfileCall(final View v) {
-        if (rl_Loader != null) rl_Loader.setVisibility(View.VISIBLE);
+        if (rl_Loader != null) rl_Loader.setVisibility(View.GONE);
 
         FirestoreHelper.getUserProfile(user_id, new FirestoreHelper.FirestoreCallback<JSONObject>() {
             @Override
@@ -110,7 +117,7 @@ public class MyProfileActivity extends AppCompatActivity implements View.OnClick
                 if (rl_Loader != null) rl_Loader.setVisibility(View.GONE);
                 try {
                     object = resObj;
-                    if (lay_main != null) lay_main.setVisibility(View.VISIBLE);
+                    //if (lay_main != null) lay_main.setVisibility(View.VISIBLE);
 
                     if (user_image != null) {
                         Glide.with(MyProfileActivity.this)
@@ -140,7 +147,11 @@ public class MyProfileActivity extends AppCompatActivity implements View.OnClick
                     // --- BEZPEČNÉ NASTAVENIE OSTATNÝCH TEXTOV ---
                     if (txt_username != null) txt_username.setText(object.optString("name", "") + " (" + object.optString("username", "") + ")");
                     if (txt_mobile != null) txt_mobile.setText(object.optString("mobile", ""));
-                    if (txt_address != null) txt_address.setText(object.optString("address", ""));
+                    // Vlož pod "txt_mobile.setText..." v onSuccess:
+                    if (txt_city != null) {
+                        txt_city.setText(object.optString("city", "No City"));
+                    }
+
                     if (txt_gender != null) txt_gender.setText(object.optString("gender", ""));
                     if (txt_to_gender != null) txt_to_gender.setText(object.optString("looking_gender", ""));
                     if (txt_about != null) txt_about.setText(object.optString("bio", ""));
@@ -203,7 +214,7 @@ public class MyProfileActivity extends AppCompatActivity implements View.OnClick
 
                 if (rl_Loader != null) {
 
-                    runOnUiThread(() -> rl_Loader.setVisibility(View.VISIBLE));
+                    runOnUiThread(() -> rl_Loader.setVisibility(View.GONE));
 
                 }
 
@@ -223,7 +234,7 @@ public class MyProfileActivity extends AppCompatActivity implements View.OnClick
 
                         if (rl_Loader != null) {
 
-                            runOnUiThread(() -> rl_Loader.setVisibility(View.VISIBLE));
+                            runOnUiThread(() -> rl_Loader.setVisibility(View.GONE));
 
                         }
 
@@ -242,7 +253,7 @@ public class MyProfileActivity extends AppCompatActivity implements View.OnClick
 
                         if (rl_Loader != null) {
 
-                            runOnUiThread(() -> rl_Loader.setVisibility(View.VISIBLE));
+                            runOnUiThread(() -> rl_Loader.setVisibility(View.GONE));
 
                         }
 

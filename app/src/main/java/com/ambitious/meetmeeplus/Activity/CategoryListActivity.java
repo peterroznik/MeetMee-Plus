@@ -66,7 +66,7 @@ public class CategoryListActivity extends AppCompatActivity implements View.OnCl
     }
 
     private void getCategoryCall(final View v) {
-        rl_Loader.setVisibility(View.VISIBLE);
+
 
         FirebaseFirestore.getInstance().collection("categories")
                 .get()

@@ -31,7 +31,7 @@ public class ViewProfileActivity extends AppCompatActivity implements View.OnCli
     private RelativeLayout rl_Loader;
     private String current_user_id, target_user_id, target_user_name = "";
     private ImageView user_image;
-    private TextView txt_username, txt_mobile, txt_address, txt_gender, txt_to_gender, txt_age, txt_about;
+    private TextView txt_username, txt_mobile, txt_city, txt_gender, txt_to_gender, txt_age, txt_about;
     private ImageView email_img, facebook_img, twitter_img, instagram_img, skype_img, telegram_img;
 
 
@@ -67,7 +67,10 @@ public class ViewProfileActivity extends AppCompatActivity implements View.OnCli
         user_image = findViewById(R.id.user_image);
         txt_username = findViewById(R.id.txt_username);
         txt_mobile = findViewById(R.id.txt_mobile);
-        txt_address = findViewById(R.id.txt_address);
+        txt_city = findViewById(R.id.city);
+
+        //txtCity.setText(Object.optString("city", "No City"));
+
         txt_gender = findViewById(R.id.txt_gender);
         txt_to_gender = findViewById(R.id.txt_to_gender);
         txt_age = findViewById(R.id.txt_age);
@@ -95,7 +98,7 @@ public class ViewProfileActivity extends AppCompatActivity implements View.OnCli
     }
 
     private void getProfileCall(final View v) {
-        if (rl_Loader != null) rl_Loader.setVisibility(View.VISIBLE);
+        //if (rl_Loader != null) rl_Loader.setVisibility(View.VISIBLE);
 
         FirestoreHelper.getUserProfile(target_user_id, new FirestoreHelper.FirestoreCallback<JSONObject>() {
             @Override
@@ -112,6 +115,8 @@ public class ViewProfileActivity extends AppCompatActivity implements View.OnCli
                     }
 
                     String dobStr = object.optString("dob", "");
+
+
                     if (dobStr.contains("-")) {
                         try {
                             String dobArray[] = dobStr.split("-");
@@ -129,9 +134,17 @@ public class ViewProfileActivity extends AppCompatActivity implements View.OnCli
                     }
 
                     target_user_name = object.optString("name", "");
+
+                    if (txt_city != null) {
+
+                        txt_city.setText(object.optString("city", "No City"));
+
+                    }
+
+
                     if (txt_username != null) txt_username.setText(target_user_name + " (" + object.optString("username", "") + ")");
                     if (txt_mobile != null) txt_mobile.setText(object.optString("mobile", ""));
-                    if (txt_address != null) txt_address.setText(object.optString("address", ""));
+
                     if (txt_gender != null) txt_gender.setText(object.optString("gender", ""));
                     if (txt_to_gender != null) txt_to_gender.setText(object.optString("looking_gender", ""));
                     if (txt_about != null) txt_about.setText(object.optString("bio", ""));

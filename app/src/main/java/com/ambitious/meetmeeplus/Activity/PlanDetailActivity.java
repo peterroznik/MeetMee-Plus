@@ -90,7 +90,7 @@ public class PlanDetailActivity extends AppCompatActivity implements View.OnClic
     }
 
     private void getPlansCall(final View v) {
-        rl_Loader.setVisibility(View.VISIBLE);
+        //rl_Loader.setVisibility(View.VISIBLE);
         Call<ResponseBody> call = AppConfig.loadInterface().get_plans(user_id, plan_id);
         call.enqueue(new Callback<ResponseBody>() {
             @Override

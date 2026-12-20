@@ -156,7 +156,7 @@ public class SettingActivity extends AppCompatActivity implements View.OnClickLi
         } else if (view == contact_layout) {
             startActivity(new Intent(getApplicationContext(), ContactusActivity.class));
         } else if (view == logout_layout) {
-            rl_Loader.setVisibility(View.VISIBLE);
+            //rl_Loader.setVisibility(View.VISIBLE);
             Map<String, Object> updates = new HashMap<>();
             updates.put("is_online", false);
 
@@ -192,7 +192,7 @@ public class SettingActivity extends AppCompatActivity implements View.OnClickLi
         builder.setCancelable(true);
 
         builder.setPositiveButton("Yes, Delete / Áno, vymazať", (dialog, which) -> {
-            rl_Loader.setVisibility(View.VISIBLE);
+            //rl_Loader.setVisibility(View.VISIBLE);
 
             // 2. Najprv vymažeme používateľský dokument z Firestore kolekcie 'users' [1]
             com.ambitious.meetmeeplus.App.FirestoreHelper.deleteUser(user_id, new com.ambitious.meetmeeplus.App.FirestoreHelper.FirestoreCallback<Void>() {
@@ -223,7 +223,7 @@ public class SettingActivity extends AppCompatActivity implements View.OnClickLi
                                 });
                     } else {
                         rl_Loader.setVisibility(View.GONE);
-                        Toast.makeText(SettingActivity.this, "Chyba: Používateľ nie je prihlásený.", Toast.LENGTH_SHORT).show();
+                        //Toast.makeText(SettingActivity.this, "Chyba: Používateľ nie je prihlásený.", Toast.LENGTH_SHORT).show();
                     }
                 }
 

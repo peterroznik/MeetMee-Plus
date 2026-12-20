@@ -66,7 +66,7 @@ public class OTPActivity extends AppCompatActivity implements View.OnClickListen
     }
 
     private void forgotPasswordCall(final View v) {
-        rl_Loader.setVisibility(View.VISIBLE);
+        //rl_Loader.setVisibility(View.VISIBLE);
         Call<ResponseBody> call = AppConfig.loadInterface().forgot_password(email);
         call.enqueue(new Callback<ResponseBody>() {
             @Override

@@ -29,7 +29,7 @@ public class ImlookingActivity extends AppCompatActivity implements View.OnClick
     private AppCompatImageView trans_img, female_img, male_img;
     private AppCompatTextView trans_tv, female_tv, male_tv;
     private RangeSeekBar rangeSeekBar;
-    private String type, mobile, password, user_image, gender, username, name, dob, address, latitude, longitude, state, about, looking_gender = "", looking_max_age = "", looking_min_age = "";
+    private String type, mobile, password, user_image, gender, username, name, dob, city, latitude, longitude, state, about, looking_gender = "", looking_max_age = "", looking_min_age = "";
     private JSONObject object;
 
     @Override
@@ -46,7 +46,7 @@ public class ImlookingActivity extends AppCompatActivity implements View.OnClick
         username = getIntent().getExtras().getString("username");
         name = getIntent().getExtras().getString("name");
         dob = getIntent().getExtras().getString("dob");
-        address = getIntent().getExtras().getString("address");
+        city = getIntent().getExtras().getString("city");
         latitude = getIntent().getExtras().getString("latitude");
         longitude = getIntent().getExtras().getString("longitude");
         state = getIntent().getExtras().getString("state");
@@ -147,7 +147,7 @@ public class ImlookingActivity extends AppCompatActivity implements View.OnClick
             i.putExtra("username", username);
             i.putExtra("name", name);
             i.putExtra("dob", dob);
-            i.putExtra("address", address);
+            i.putExtra("city", city);
             i.putExtra("latitude", "" + latitude);
             i.putExtra("longitude", "" + longitude);
             i.putExtra("state", state);

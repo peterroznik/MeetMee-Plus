@@ -69,7 +69,7 @@ public class HistoryActivity extends AppCompatActivity implements View.OnClickLi
     }
 
     private void loadHistory() {
-        rl_Loader.setVisibility(View.VISIBLE);
+        rl_Loader.setVisibility(View.GONE);
         FirestoreHelper.getRecentConversations(user_id, new FirestoreHelper.FirestoreCallback<List<UsersResult>>() {
             @Override
             public void onSuccess(List<UsersResult> activeChats) {

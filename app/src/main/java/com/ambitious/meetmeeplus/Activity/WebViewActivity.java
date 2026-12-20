@@ -32,7 +32,7 @@ public class WebViewActivity extends AppCompatActivity implements View.OnClickLi
         name = getIntent().getExtras().getString("name");
         txt_name.setText(name);
 
-        rl_Loader.setVisibility(View.VISIBLE);
+        //rl_Loader.setVisibility(View.VISIBLE);
 
         // 1. URČÍME ID DOKUMENTU PODĽA NÁZVU (Prepojenie na Firestore) [1]
         // 1. Prečítame ID stránky priamo z Intentu [1]

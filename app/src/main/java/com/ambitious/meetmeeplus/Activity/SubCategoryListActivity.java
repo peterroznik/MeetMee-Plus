@@ -81,7 +81,7 @@ public class SubCategoryListActivity extends AppCompatActivity implements View.O
     }
 
     private void getSubCategoryCall(final View v) {
-        rl_Loader.setVisibility(View.VISIBLE);
+        //rl_Loader.setVisibility(View.VISIBLE);
 
         FirebaseFirestore.getInstance().collection("categories")
                 .document(category_id)

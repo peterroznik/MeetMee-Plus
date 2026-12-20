@@ -8,6 +8,7 @@ import androidx.appcompat.widget.AppCompatEditText;
 import androidx.appcompat.widget.AppCompatImageView;
 import androidx.appcompat.widget.AppCompatTextView;
 
+import android.content.Intent;
 import android.os.Bundle;
 import android.util.Log;
 import android.view.View;
@@ -17,11 +18,17 @@ import android.widget.RelativeLayout;
 
 import com.ambitious.meetmeeplus.Adapter.ChatLVAdapter;
 import com.ambitious.meetmeeplus.App.CustomSnakbar;
+import com.ambitious.meetmeeplus.App.FirestoreHelper;
 import com.ambitious.meetmeeplus.R;
+import com.ambitious.meetmeeplus.Result.ChatResult;
 import com.bumptech.glide.Glide;
+import com.google.firebase.auth.FirebaseAuth;
+import com.google.firebase.firestore.ListenerRegistration;
 
 import org.apache.commons.lang3.StringEscapeUtils;
 import org.json.JSONObject;
+
+import java.util.List;
 
 import de.hdodenhof.circleimageview.CircleImageView;
 
@@ -37,13 +44,32 @@ public class ChatActivity extends AppCompatActivity implements View.OnClickListe
     private AppCompatImageView img_send;
     private com.google.firebase.firestore.ListenerRegistration chatListener;
 
+    private FirestoreHelper firestoreHelper;
+
+
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+        firestoreHelper = new FirestoreHelper();
         setContentView(R.layout.activity_chat);
         findId();
         sender_id = getData(ChatActivity.this, "user_id", "");
-        receiver_id = getIntent().getExtras().getString("receiver_id");
+
+        //receiver_id = getIntent().getExtras().getString("receiver_id");
+        // Skúsime najprv partner_id [1]
+
+        receiver_id = getIntent().getStringExtra("partner_id");
+
+        // Ak je null, použijeme záložný receiver_id [1]
+
+        if (receiver_id == null) {
+
+            receiver_id = getIntent().getStringExtra("receiver_id");
+
+        }
+
+
+
         name = getIntent().getExtras().getString("name");
         txt_name.setText(name);
         getUsersCall(back_btn);

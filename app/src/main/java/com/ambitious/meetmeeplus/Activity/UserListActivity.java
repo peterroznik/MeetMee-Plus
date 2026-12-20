@@ -90,7 +90,7 @@ public class UserListActivity extends AppCompatActivity implements View.OnClickL
 
         isLoading = true;
 
-        rl_Loader.setVisibility(View.VISIBLE);
+        //rl_Loader.setVisibility(View.VISIBLE);
 
 
         com.ambitious.meetmeeplus.App.FirestoreHelper.getUsersListPaginated(user_id, lastVisibleDocument, 15,

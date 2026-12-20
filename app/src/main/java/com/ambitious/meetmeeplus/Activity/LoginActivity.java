@@ -52,7 +52,7 @@ public class LoginActivity extends AppCompatActivity implements View.OnClickList
         getFirebaseToken();
         lng = "en";
 
-        rl_Loader.setVisibility(View.GONE);
+        //rl_Loader.setVisibility(View.GONE);
     }
 
     private void getFirebaseToken() {
@@ -117,11 +117,11 @@ public class LoginActivity extends AppCompatActivity implements View.OnClickList
     }
 
     private void loginCall(final View v) {
-        rl_Loader.setVisibility(View.VISIBLE);
+        //rl_Loader.setVisibility(View.GONE);
         com.ambitious.meetmeeplus.App.FirestoreHelper.loginUser(username, password, firebaseToken, new com.ambitious.meetmeeplus.App.FirestoreHelper.FirestoreCallback<JSONObject>() {
             @Override
             public void onSuccess(JSONObject object) {
-                rl_Loader.setVisibility(View.GONE);
+                //rl_Loader.setVisibility(View.GONE);
                 try {
                     String uid = object.getString("user_id");
                     saveData(getApplicationContext(), "ldata", object.toString());
@@ -148,10 +148,21 @@ public class LoginActivity extends AppCompatActivity implements View.OnClickList
             }
 
             @Override
+
             public void onFailure(String errorMessage) {
-                rl_Loader.setVisibility(View.GONE);
-                CustomSnakbar.showErrorSnakabar(LoginActivity.this, v, errorMessage);
+
+               /* if (rl_Loader != null) {
+
+                    //rl_Loader.setVisibility(View.GONE); // Skryje loader pri neúspechu [1]
+
+                }*/
+
+                // Vypíše presný dôvod zlyhania priamo na obrazovku! [1]
+
+                //Toast.makeText(LoginActivity.this, "Chyba prihlásenia: " + errorMessage, Toast.LENGTH_LONG).show();
+
             }
+
         });
     }
 

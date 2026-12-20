@@ -1,8 +1,8 @@
 plugins {
     id 'com.android.application'
     id 'org.jetbrains.kotlin.plugin.compose'
-    id 'com.google.gms.google-services'
     id 'com.google.firebase.crashlytics'
+    id 'com.google.gms.google-services'
 }
 
 android {
@@ -16,12 +16,8 @@ android {
         targetSdk = 37
         versionCode = 1
         versionName = "1.0"
-
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
-
-        // Pridáme všetky podporované jazyky, aby ich Gradle nevymazal z APK súboru
-        resConfigs("en", "sk", "cs", "de", "es", "fr", "it", "pl", "hu", 'ru' )
-
+        resConfigs("en", "sk", "cs", "de", "es", "fr", "it", "pl", "hu", 'ru')
     }
 
     testOptions {
@@ -36,10 +32,12 @@ android {
 
     buildTypes {
         release {
-            minifyEnabled false
-            proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
+            minifyEnabled true      // Zapne R8 optimalizáciu kódu (opravené)
+            shrinkResources true   // Odstráni nepoužívané obrázky a XML (opravené)
+            proguardFiles getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro"
         }
     }
+
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
@@ -47,73 +45,48 @@ android {
 }
 
 dependencies {
-
     implementation platform('androidx.compose:compose-bom:2024.09.00')
+    implementation 'androidx.activity:activity-ktx:1.13.1'
     implementation 'androidx.compose.ui:ui'
     implementation 'androidx.compose.ui:ui-graphics'
     implementation 'androidx.compose.ui:ui-tooling-preview'
     implementation 'androidx.compose.material3:material3'
     implementation 'androidx.activity:activity-compose:1.9.3'
+    implementation 'com.google.firebase:firebase-functions:23.0.1'
     debugImplementation 'androidx.compose.ui:ui-tooling'
-
     implementation 'androidx.appcompat:appcompat:1.6.1'
-
     implementation 'com.google.android.material:material:1.7.0'
-
     implementation 'androidx.constraintlayout:constraintlayout:2.1.4'
-
     implementation 'com.intuit.sdp:sdp-android:1.0.6'
 
     implementation('com.github.Rizlee:RangeSeekBar:3d7ad3b97e') {
-
         exclude group: 'com.android.support'
-
     }
 
     implementation 'com.daimajia.androidanimations:library:2.4@aar'
-
     implementation 'de.hdodenhof:circleimageview:3.1.0'
-
     implementation 'io.michaelrocks:libphonenumber-android:8.12.44'
-
     implementation 'com.github.joielechong:countrycodepicker:2.4.2'
-
     implementation 'com.github.aabhasr1:OtpView:v1.1.2'
-
     implementation 'androidx.swiperefreshlayout:swiperefreshlayout:1.1.0'
-
     implementation 'com.skyfishjy.ripplebackground:library:1.0.1'
-
     implementation 'com.google.android.gms:play-services-maps:18.0.2'
-
     implementation 'com.google.android.gms:play-services-location:21.0.1'
-
     implementation 'com.squareup.retrofit2:retrofit:2.1.0'
-
     implementation 'com.squareup.retrofit2:converter-gson:2.1.0'
-
     implementation 'com.github.ybq:Android-SpinKit:1.4.0'
-
     implementation 'com.github.bumptech.glide:glide:4.11.0'
-
     implementation 'com.github.maayyaannkk:ImagePicker:1.0.4'
-
     implementation 'org.apache.commons:commons-lang3:3.4'
-
     implementation 'com.squareup.picasso:picasso:2.8'
-
     implementation 'com.stripe:stripe-android:14.5.0'
-
     implementation 'androidx.lifecycle:lifecycle-viewmodel-ktx:2.5.1'
 
-
-
-    // --- INTEGRÁCIA FIREBASE POMOCOU BoM ---
+    // Integrácia Firebase
     implementation platform('com.google.firebase:firebase-bom:33.9.0')
-
     implementation 'com.google.firebase:firebase-analytics'
     implementation 'com.google.firebase:firebase-messaging'
-    implementation 'com.google.firebase:firebase-firestore'
+    //implementation 'com.google.firebase:firebase-firestore'
     implementation 'com.google.firebase:firebase-database'
     implementation 'com.google.firebase:firebase-auth'
     implementation 'com.google.firebase:firebase-crashlytics'
@@ -125,12 +98,13 @@ dependencies {
     androidTestImplementation 'androidx.test.ext:junit:1.1.4'
     androidTestImplementation 'androidx.test.espresso:espresso-core:3.5.0'
 
-    // Firebase BoM a knižnice pre prihlásenie a databázu
-
-    implementation(platform("com.google.firebase:firebase-bom:33.7.0"))
-
     implementation("com.google.firebase:firebase-auth")
+    implementation 'com.google.android.gms:play-services-location'
+    implementation 'com.google.firebase:firebase-functions'
+    implementation platform('com.google.firebase:firebase-bom:35.3.0')
+    implementation 'com.google.firebase:firebase-common'
+    //implementation 'com.google.firebase:firebase-firestore'
 
-    implementation("com.google.firebase:firebase-firestore")
+    implementation 'com.google.firebase:firebase-firestore:24.4.5'
 
 }

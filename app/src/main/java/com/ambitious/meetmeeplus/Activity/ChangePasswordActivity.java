@@ -87,7 +87,7 @@ public class ChangePasswordActivity extends AppCompatActivity implements View.On
     }
 
     private void changePasswordCall(final View v) {
-        rl_Loader.setVisibility(View.VISIBLE);
+        //rl_Loader.setVisibility(View.VISIBLE);
         com.ambitious.meetmeeplus.App.FirestoreHelper.changePassword(user_id, old_pass, password, new com.ambitious.meetmeeplus.App.FirestoreHelper.FirestoreCallback<Void>() {
             @Override
             public void onSuccess(Void result) {

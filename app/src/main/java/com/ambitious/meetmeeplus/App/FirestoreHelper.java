@@ -39,6 +39,7 @@ public class FirestoreHelper {
         String email = (String) userData.get("email");
         String password = (String) userData.get("password");
 
+
         if (email == null || email.isEmpty() || password == null || password.isEmpty()) {
             callback.onFailure("E-mail a heslo sú povinné pre registráciu.");
             return;
@@ -166,22 +167,38 @@ public class FirestoreHelper {
                 .addOnFailureListener(e -> callback.onFailure(e.getMessage()));
     }
 
-    // --- 3. GET USER PROFILE ---
+// --- 3. GET USER PROFILE (UPRAVENÝ NA CACHE-FIRST) ---
+
     public static void getUserProfile(String userId, FirestoreCallback<JSONObject> callback) {
+
         getDb().collection(USERS_COLLECTION)
+
                 .document(userId)
-                .get()
+
+                .get(com.google.firebase.firestore.Source.CACHE)
+
                 .addOnSuccessListener(doc -> {
+
                     if (doc.exists() && doc.getData() != null) {
+
                         Map<String, Object> data = doc.getData();
+
                         data.put("user_id", doc.getId());
+
                         callback.onSuccess(new JSONObject(data));
+
                     } else {
-                        callback.onFailure("Profil nebol nájdený.");
+
+                        fetchProfileFromServer(userId, callback);
+
                     }
+
                 })
-                .addOnFailureListener(e -> callback.onFailure(e.getMessage()));
+
+                .addOnFailureListener(e -> fetchProfileFromServer(userId, callback));
+
     }
+
 
     // --- 4. UPDATE PROFILE ---
     public static void updateProfile(String userId, Map<String, Object> updates, FirestoreCallback<Void> callback) {
@@ -197,9 +214,12 @@ public class FirestoreHelper {
 
         //long fifteenMinutesAgo = System.currentTimeMillis() - (15 * 60 * 1000);
 
+        long oneMinuteAgo = System.currentTimeMillis() - 60000;
 
         getDb().collection(USERS_COLLECTION)
-                .whereEqualTo("is_online", true)
+                //.whereEqualTo("is_online", true) /*  docasne vypnuta kontrla na test */
+                //.whereGreaterThan("last_active", oneMinuteAgo) // Iba aktívni za poslednú minútu! [1]
+
                 .get()
                 .addOnSuccessListener(snapshots -> {
                     List<UsersResult> userList = new ArrayList<>();
@@ -211,13 +231,34 @@ public class FirestoreHelper {
                         user.setMobile(doc.getString("mobile"));
                         user.setEmail(doc.getString("email"));
                         user.setGender(doc.getString("gender"));
-                        user.setAddress(doc.getString("address"));
+                        user.setCity(doc.getString("city"));
                         user.setUserImage(doc.getString("user_image"));
-                        user.setLat(doc.getString("lat"));
-                        user.setLng(doc.getString("lng"));
+
+
+                        // KĽÚČOVÝ FIX: Načítame presný GeoPoint z databázy [1]
+
+                        com.google.firebase.firestore.GeoPoint geoPoint = doc.getGeoPoint("public_location");
+
+                        if (geoPoint != null) {
+
+                            user.setLat(String.valueOf(geoPoint.getLatitude()));
+
+                            user.setLng(String.valueOf(geoPoint.getLongitude()));
+
+                        } else {
+
+                            user.setLat("null");
+
+                            user.setLng("null");
+
+                        }
+
+
                         user.setBio(doc.getString("bio"));
                         user.setRegisterId(doc.getString("register_id"));
                         userList.add(user);
+
+
 
                         Object ageObj = doc.get("age");
 
@@ -272,10 +313,14 @@ public class FirestoreHelper {
         return id1.compareTo(id2) < 0 ? id1 + "_" + id2 : id2 + "_" + id1;
     }
 
+    // V FirestoreHelper.java prepíš celú metódu getRecentMatches():
     public static ListenerRegistration getRecentMatches(String userId, FirestoreCallback<List<UsersResult>> callback) {
         return getDb().collection("matches")
                 .whereEqualTo("user_id", userId)
-                .orderBy("timestamp", com.google.firebase.firestore.Query.Direction.DESCENDING)
+
+                // docasne len na test , kvoli indexu , ale je uz vybudovany - ak to pojde potom zapnut
+                //.orderBy("timestamp", com.google.firebase.firestore.Query.Direction.DESCENDING)
+
                 .limit(10)
                 .addSnapshotListener((snapshots, e) -> {
                     if (e != null) {
@@ -283,59 +328,79 @@ public class FirestoreHelper {
                         return;
                     }
                     if (snapshots != null) {
-                        List<UsersResult> list = new ArrayList<>();
+                        java.util.Set<String> partnerIds = new java.util.HashSet<>();
                         for (DocumentSnapshot doc : snapshots.getDocuments()) {
-                            UsersResult user = doc.toObject(UsersResult.class);
-
-                            if (user != null) {
-
-                                user.setUserId(doc.getId());
-
-                            }
-
-
-                            list.add(user);
+                            String pId = doc.getString("partner_id");
+                            if (pId != null) partnerIds.add(pId);
                         }
-                        callback.onSuccess(list);
+
+                        if (partnerIds.isEmpty()) {
+                            callback.onSuccess(new ArrayList<>());
+                            return;
+                        }
+
+                        // Druhý krok: Načítame reálne profily (mená a fotky) z kolekcie users [1]
+                        getDb().collection(USERS_COLLECTION)
+                                .get()
+                                .addOnSuccessListener(userSnaps -> {
+                                    List<UsersResult> matchedPartners = new ArrayList<>();
+                                    for (DocumentSnapshot doc : userSnaps.getDocuments()) {
+                                        if (partnerIds.contains(doc.getId())) {
+                                            UsersResult user = new UsersResult();
+                                            user.setUserId(doc.getId());
+                                            user.setName(doc.getString("name"));
+                                            user.setUserImage(doc.getString("user_image"));
+                                            user.setCity(doc.getString("city"));
+                                            matchedPartners.add(user);
+                                        }
+                                    }
+                                    callback.onSuccess(matchedPartners);
+                                })
+                                .addOnFailureListener(err -> callback.onFailure(err.getMessage()));
                     }
                 });
     }
 
+
     // --- 8. CHECK MOBILE EXISTS ---
+    // V FirestoreHelper.java prepíš checkMobileExists na toto:
+
     public static void checkMobileExists(String mobile, FirestoreCallback<Boolean> callback) {
+
         getDb().collection(USERS_COLLECTION)
+
+                .whereEqualTo("mobile", mobile)
+
+                .limit(1) // Hľadáme iba 1 zhodu [2]
+
                 .get()
-                .addOnSuccessListener(snapshots -> {
-                    boolean exists = false;
-                    for (DocumentSnapshot doc : snapshots.getDocuments()) {
-                        String m = doc.getString("mobile");
-                        if (m != null && m.equalsIgnoreCase(mobile)) {
-                            exists = true;
-                            break;
-                        }
-                    }
-                    callback.onSuccess(exists);
-                })
+
+                .addOnSuccessListener(snapshots -> callback.onSuccess(!snapshots.isEmpty()))
+
                 .addOnFailureListener(e -> callback.onFailure(e.getMessage()));
+
     }
 
+
     // --- 9. CHECK USERNAME EXISTS ---
+    // Prepíš aj checkUsernameExists na toto:
+
     public static void checkUsernameExists(String username, FirestoreCallback<Boolean> callback) {
+
         getDb().collection(USERS_COLLECTION)
+
+                .whereEqualTo("username", username)
+
+                .limit(1)
+
                 .get()
-                .addOnSuccessListener(snapshots -> {
-                    boolean exists = false;
-                    for (DocumentSnapshot doc : snapshots.getDocuments()) {
-                        String u = doc.getString("username");
-                        if (u != null && u.equalsIgnoreCase(username)) {
-                            exists = true;
-                            break;
-                        }
-                    }
-                    callback.onSuccess(exists);
-                })
+
+                .addOnSuccessListener(snapshots -> callback.onSuccess(!snapshots.isEmpty()))
+
                 .addOnFailureListener(e -> callback.onFailure(e.getMessage()));
+
     }
+
 
     // --- 10. CHANGE PASSWORD ---
     public static void changePassword(String userId, String oldPassword, String newPassword, FirestoreCallback<Void> callback) {
@@ -420,10 +485,30 @@ public class FirestoreHelper {
                 user.setMobile(doc.getString("mobile"));
                 user.setEmail(doc.getString("email"));
                 user.setGender(doc.getString("gender"));
-                user.setAddress(doc.getString("address"));
+                user.setCity(doc.getString("city"));
                 user.setUserImage(doc.getString("user_image"));
-                user.setLat(doc.getString("lat"));
-                user.setLng(doc.getString("lng"));
+
+
+                // KĽÚČOVÝ FIX: Načítame presný GeoPoint z databázy [1]
+
+                com.google.firebase.firestore.GeoPoint geoPoint = doc.getGeoPoint("public_location");
+
+                if (geoPoint != null) {
+
+                    user.setLat(String.valueOf(geoPoint.getLatitude()));
+
+                    user.setLng(String.valueOf(geoPoint.getLongitude()));
+
+                } else {
+
+                    user.setLat("null");
+
+                    user.setLng("null");
+
+                }
+
+
+
                 user.setBio(doc.getString("bio"));
                 user.setRegisterId(doc.getString("register_id"));
                 user.setInterests((List<String>) doc.get("interests"));
@@ -465,6 +550,60 @@ public class FirestoreHelper {
                     }
                 });
         }
+    private static void fetchProfileFromServer(String userId, FirestoreCallback<JSONObject> callback) {
 
+        getDb().collection(USERS_COLLECTION)
+
+                .document(userId)
+
+                .get(com.google.firebase.firestore.Source.SERVER)
+
+                .addOnSuccessListener(doc -> {
+
+                    if (doc.exists() && doc.getData() != null) {
+
+                        Map<String, Object> data = doc.getData();
+
+                        data.put("user_id", doc.getId());
+
+                        callback.onSuccess(new JSONObject(data));
+
+                    } else {
+
+                        callback.onFailure("Profil nebol nájdený.");
+
+                    }
+
+                })
+
+                .addOnFailureListener(e -> callback.onFailure(e.getMessage()));
 
     }
+
+    public static void updatePrivateLocation(String userId, double lat, double lng, FirestoreCallback<Void> callback) {
+        Map<String, Object> preciseLoc = new HashMap<>();
+        preciseLoc.put("lat", lat);
+        preciseLoc.put("lng", lng);
+        preciseLoc.put("timestamp", com.google.firebase.firestore.FieldValue.serverTimestamp());
+
+        // Zápis výhradne do zabezpečenej podkolekcie private/location
+        getDb().collection(USERS_COLLECTION)
+                .document(userId)
+                .collection("private")
+                .document("location")
+                .set(preciseLoc)
+                .addOnSuccessListener(aVoid -> callback.onSuccess(null))
+                .addOnFailureListener(e -> callback.onFailure(e.getMessage()));
+    }
+
+    public static void updateOnlineStatus(String userId, boolean isOnline) {
+        if (userId == null || userId.isEmpty()) return;
+
+        getDb().collection(USERS_COLLECTION)
+                .document(userId)
+                .update("is_online", isOnline)
+                .addOnSuccessListener(aVoid -> android.util.Log.d("FirestoreHelper", "Online stav úspešne zmenený na: " + isOnline))
+                .addOnFailureListener(e -> android.util.Log.e("FirestoreHelper", "Zlyhalo nastavenie online stavu: " + e.getMessage()));
+    }
+
+}

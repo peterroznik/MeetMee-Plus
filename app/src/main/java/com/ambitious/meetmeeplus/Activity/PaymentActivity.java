@@ -114,7 +114,7 @@ public class PaymentActivity extends AppCompatActivity implements View.OnClickLi
         } else if (cvv.equalsIgnoreCase("")) {
             CustomSnakbar.showErrorSnakabar(this, edt_name, getString(R.string.cvv_msg));
         } else {
-            rl_Loader.setVisibility(View.VISIBLE);
+            //rl_Loader.setVisibility(View.VISIBLE);
             onClickSomething(number, expireMonth, expireYear, cvv);
             payment();
         }
@@ -154,7 +154,7 @@ public class PaymentActivity extends AppCompatActivity implements View.OnClickLi
     }
 
     private void updateMembershipCall(final View v) {
-        rl_Loader.setVisibility(View.VISIBLE);
+        //rl_Loader.setVisibility(View.VISIBLE);
         Call<ResponseBody> call = AppConfig.loadInterface().update_membership(user_id, plan_id,token_id);
         call.enqueue(new Callback<ResponseBody>() {
             @Override

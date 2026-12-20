@@ -44,7 +44,7 @@ public class SocialmediaActivity extends AppCompatActivity implements View.OnCli
 
     private ImageButton back_btn;
     private Button next_btn;
-    private String user_id, type, mobile, password, user_image, gender, username, name, dob, address, latitude, longitude, state, about, looking_gender = "", looking_max_age = "", looking_min_age = "", email = "", cemail = "", facebook_link = "", twitter_link = "", insta_link = "", skype_link = "", telegram_link = "", register_id = "Not Found";
+    private String user_id, type, mobile, password, user_image, gender, username, name, dob, city, latitude, longitude, state, about, looking_gender = "", looking_max_age = "", looking_min_age = "", email = "", cemail = "", facebook_link = "", twitter_link = "", insta_link = "", skype_link = "", telegram_link = "", register_id = "Not Found";
     private AppCompatEditText email_edittext, cemail_edittext, facebook_edittext, twitter_edittext, Instagram_edittext, Skype_edittext, Telegram_edittext;
     private RelativeLayout rl_Loader;
     private JSONObject object;
@@ -60,7 +60,7 @@ public class SocialmediaActivity extends AppCompatActivity implements View.OnCli
         username = getIntent().getExtras().getString("username");
         name = getIntent().getExtras().getString("name");
         dob = getIntent().getExtras().getString("dob");
-        address = getIntent().getExtras().getString("address");
+        city = getIntent().getExtras().getString("city");
         latitude = getIntent().getExtras().getString("latitude");
         longitude = getIntent().getExtras().getString("longitude");
         state = getIntent().getExtras().getString("state");
@@ -211,7 +211,7 @@ public class SocialmediaActivity extends AppCompatActivity implements View.OnCli
     }
 
     private void signupWithFirestore(final View v) {
-        rl_Loader.setVisibility(View.VISIBLE);
+        //rl_Loader.setVisibility(View.VISIBLE);
 
         java.util.Map<String, Object> userMap = new java.util.HashMap<>();
         userMap.put("name", name != null ? name : "");
@@ -221,7 +221,7 @@ public class SocialmediaActivity extends AppCompatActivity implements View.OnCli
         userMap.put("password", password != null ? password : "");
         userMap.put("dob", dob != null ? dob : "");
         userMap.put("gender", gender != null ? gender : "");
-        userMap.put("address", address != null ? address : "");
+        userMap.put("city", city != null ? city : "");
         userMap.put("lat", latitude != null ? latitude : "");
         userMap.put("lng", longitude != null ? longitude : "");
         userMap.put("state", state != null ? state : "");
@@ -301,7 +301,7 @@ public class SocialmediaActivity extends AppCompatActivity implements View.OnCli
     }
 
     private void updateProfileWithFirestore(final View v) {
-        rl_Loader.setVisibility(View.VISIBLE);
+        //rl_Loader.setVisibility(View.VISIBLE);
 
         java.util.Map<String, Object> updates = new java.util.HashMap<>();
         updates.put("name", name != null ? name : "");
@@ -310,7 +310,7 @@ public class SocialmediaActivity extends AppCompatActivity implements View.OnCli
         updates.put("email", email != null ? email : "");
         updates.put("dob", dob != null ? dob : "");
         updates.put("gender", gender != null ? gender : "");
-        updates.put("address", address != null ? address : "");
+        updates.put("city", city != null ? city : "");
         updates.put("lat", latitude != null ? latitude : "");
         updates.put("lng", longitude != null ? longitude : "");
         updates.put("state", state != null ? state : "");
@@ -342,7 +342,7 @@ public class SocialmediaActivity extends AppCompatActivity implements View.OnCli
                     object.put("email", email);
                     object.put("dob", dob);
                     object.put("gender", gender);
-                    object.put("address", address);
+                    object.put("city", city);
                     object.put("lat", latitude);
                     object.put("lng", longitude);
                     object.put("state", state);

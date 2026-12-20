@@ -1,226 +1,137 @@
 <?xml version="1.0" encoding="utf-8"?>
 <RelativeLayout xmlns:android="http://schemas.android.com/apk/res/android"
-    xmlns:app="http://schemas.android.com/apk/res-auto"
-    xmlns:tools="http://schemas.android.com/tools"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@color/white">
+    android:background="@color/colorBlue">
 
-    <androidx.core.widget.NestedScrollView
+    <!-- 1. HLAVNÝ KONTAJNER (lay_main) -->
+    <RelativeLayout
+        android:id="@+id/lay_main"
         android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:scrollbars="none">
+        android:layout_height="match_parent"
+        android:padding="24dp"
+        android:visibility="gone">
 
+        <!-- Kontajner pre prekrývajúce sa fotky -->
         <RelativeLayout
-            android:id="@+id/lay_main"
+            android:id="@+id/images_container"
+            android:layout_width="match_parent"
+            android:layout_height="180dp"
+            android:layout_marginTop="32dp">
+
+            <de.hdodenhof.circleimageview.CircleImageView
+                android:id="@+id/user_profile_image1"
+                android:layout_width="120dp"
+                android:layout_height="120dp"
+                android:layout_centerVertical="true"
+                android:layout_alignParentLeft="true"
+                android:layout_marginLeft="15dp"
+                android:src="@drawable/logo_1" />
+
+            <de.hdodenhof.circleimageview.CircleImageView
+                android:id="@+id/match_partner_image"
+                android:layout_width="120dp"
+                android:layout_height="120dp"
+                android:layout_centerVertical="true"
+                android:layout_alignParentRight="true"
+                android:layout_marginRight="15dp"
+                android:src="@drawable/logo_1" />
+        </RelativeLayout>
+
+        <!-- Text Gratulácie -->
+        <TextView
+            android:id="@+id/tv_congratulation"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:visibility="gone">
+            android:layout_below="@id/images_container"
+            android:layout_marginTop="24dp"
+            android:gravity="center"
+            android:textColor="#FFD700"
+            android:textSize="24sp"
+            android:textStyle="bold" />
 
-            <androidx.appcompat.widget.AppCompatTextView
-                android:id="@+id/skip_tv"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_alignParentEnd="true"
-                android:layout_marginStart="@dimen/Margin"
-                android:layout_marginTop="@dimen/_40sdp"
-                android:layout_marginEnd="@dimen/Margin"
-                android:fontFamily="@font/montserrat_bold"
-                android:text="@string/skip"
-                android:textColor="@color/colorBlue"
-                android:textSize="@dimen/Heading_txt_size" />
+        <!-- Podrobnosti -->
+        <TextView
+            android:id="@+id/details_tv2"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_below="@id/tv_congratulation"
+            android:layout_marginTop="8dp"
+            android:gravity="center"
+            android:textColor="#FFFFFF"
+            android:textSize="16sp" />
 
-            <androidx.appcompat.widget.AppCompatButton
-                android:id="@+id/match_btn"
-                android:layout_width="@dimen/_150sdp"
-                android:layout_height="@dimen/_40sdp"
-                android:layout_below="@id/skip_tv"
-                android:layout_centerInParent="true"
-                android:layout_marginStart="@dimen/Margin"
-                android:layout_marginTop="@dimen/_20sdp"
-                android:layout_marginEnd="@dimen/Margin"
-                android:background="@drawable/btn_bkg"
-                android:fontFamily="@font/montserrat_bold"
-                android:padding="@dimen/_2sdp"
-                android:text="@string/_65_match"
-                android:textStyle="bold"
-                android:textAllCaps="false"
-                android:textColor="@color/white"
-                android:textSize="@dimen/_15sdp" />
+        <!-- Upravené vertikálne rozloženie, aby sa texty neprekrývali -->
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_alignParentBottom="true"
+            android:layout_marginBottom="16dp"
+            android:orientation="vertical"
+            android:gravity="center">
 
-            <FrameLayout
-                android:id="@+id/f_lyt"
+            <!-- Bývalé tlačidlo View Profile zmenené na textový popis s pôvodným ID -->
+            <TextView
+                android:id="@+id/btn_view_profile"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_below="@id/match_btn"
-                android:layout_centerInParent="true"
-                android:layout_marginTop="@dimen/_20sdp">
-
-                <ImageView
-                    android:layout_width="@dimen/_35sdp"
-                    android:layout_height="@dimen/_35sdp"
-                    android:layout_marginStart="@dimen/_38sdp"
-                    android:padding="@dimen/_5sdp"
-                    android:src="@drawable/ic_heart_2"
-                    android:visibility="gone" />
-
-                <de.hdodenhof.circleimageview.CircleImageView
-                    android:id="@+id/match_partner_image"
-                    android:layout_width="@dimen/_100sdp"
-                    android:layout_height="@dimen/_100sdp"
-                    android:layout_marginStart="@dimen/_70sdp"
-                    android:elevation="@dimen/_2sdp"
-                    android:padding="2dp"
-                    android:src="@drawable/dummy_user"
-                    app:civ_border_color="@color/white"
-                    app:civ_border_width="@dimen/_2sdp" />
-
-                <de.hdodenhof.circleimageview.CircleImageView
-                    android:id="@+id/user_profile_image1"
-                    android:layout_width="@dimen/_100sdp"
-                    android:layout_height="@dimen/_100sdp"
-                    android:layout_gravity="center|top"
-                    android:layout_marginStart="@dimen/_40sdp"
-                    android:elevation="@dimen/_2sdp"
-                    android:padding="2dp"
-                    android:src="@drawable/dummy_user"
-                    app:civ_border_color="@color/white"
-                    app:civ_border_width="@dimen/_2sdp" />
-
-                <androidx.appcompat.widget.AppCompatImageView
-                    android:id="@+id/profile_image2"
-                    android:layout_width="@dimen/_50sdp"
-                    android:layout_height="@dimen/_90sdp"
-                    android:layout_gravity="center"
-                    android:layout_marginStart="@dimen/_80sdp"
-                    android:layout_marginTop="@dimen/_30sdp"
-                    android:elevation="@dimen/_2sdp"
-                    android:padding="2dp"
-                    android:src="@drawable/ic_heart_1"
-                    android:visibility="gone"
-                    app:civ_border_color="@color/white"
-                    app:civ_border_width="@dimen/_2sdp" />
-
-            </FrameLayout>
-
-            <ImageView
-                android:layout_width="@dimen/_35sdp"
-                android:layout_height="@dimen/_35sdp"
-                android:layout_below="@+id/f_lyt"
-                android:layout_marginStart="@dimen/_55sdp"
-                android:layout_marginTop="@dimen/_10sdp"
-                android:padding="@dimen/_5sdp"
-                android:src="@drawable/ic_heart_2"
-                android:visibility="gone" />
-
-            <androidx.appcompat.widget.AppCompatTextView
-                android:id="@+id/tv_congratulation"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_below="@+id/f_lyt"
-                android:layout_centerInParent="true"
-                android:layout_marginStart="@dimen/Margin"
-                android:layout_marginTop="@dimen/_23sdp"
-                android:layout_marginEnd="@dimen/Margin"
-                android:fontFamily="@font/montserrat_regular"
-                android:text="@string/congratulations"
-                android:textColor="@color/colorBlue"
-                android:textSize="@dimen/Paragraph_txt_size"
-                android:textStyle="bold" />
-
-            <androidx.appcompat.widget.AppCompatTextView
-                android:id="@+id/message_tv1"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_below="@+id/tv_congratulation"
-                android:layout_centerHorizontal="true"
-                android:layout_marginTop="@dimen/_8sdp"
-                android:fontFamily="@font/montserrat_bold"
-                android:textColor="@color/black"
-                android:textSize="@dimen/_22sdp"
-                android:textStyle="normal"
-
-                />
-
-            <androidx.appcompat.widget.AppCompatTextView
-                android:id="@+id/details_tv2"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_below="@+id/message_tv1"
-                android:layout_centerHorizontal="true"
-                android:layout_marginStart="@dimen/_40sdp"
-                android:layout_marginTop="@dimen/_8sdp"
-                android:layout_marginEnd="@dimen/_40sdp"
-                android:fontFamily="@font/montserrat_regular"
                 android:gravity="center"
-                android:text="@string/do_not_waste_time_and_start_a_conversation_with_each_other_hurry_up"
-                android:textColor="@color/black"
-                android:textSize="@dimen/Paragraph_txt_size"
-                android:textStyle="normal" />
+                android:text="For viewing profile click to icon"
+                android:textColor="#B0B0B0"
+                android:textSize="14sp"
+                android:padding="4dp"
+                android:clickable="false"
+                android:focusable="false" />
 
-            <androidx.appcompat.widget.AppCompatButton
+            <!-- Bývalé tlačidlo Start Chat zmenené na textový popis s pôvodným ID -->
+            <TextView
                 android:id="@+id/Send_message_btn"
                 android:layout_width="match_parent"
-                android:layout_height="@dimen/_40sdp"
-                android:layout_below="@+id/details_tv2"
-                android:layout_centerInParent="true"
-                android:layout_marginStart="@dimen/Margin"
-                android:layout_marginTop="@dimen/_30sdp"
-                android:layout_marginEnd="@dimen/Margin"
-                android:background="@drawable/button_one"
-                android:fontFamily="@font/montserrat_bold"
-                android:padding="@dimen/_2sdp"
-                android:text="@string/send_message"
-                android:textAllCaps="false"
-                android:textColor="@color/white"
-                android:textSize="@dimen/Button_text_size" />
-
-            <androidx.appcompat.widget.AppCompatTextView
-                android:id="@+id/view_profile_text"
-                android:layout_width="match_parent"
-                android:layout_height="@dimen/_40sdp"
-                android:layout_below="@+id/Send_message_btn"
-                android:layout_marginStart="@dimen/Margin"
-                android:layout_marginTop="@dimen/_15sdp"
-                android:layout_marginEnd="@dimen/Margin"
-                android:background="@drawable/edit_bg"
-                android:fontFamily="@font/montserrat_light"
+                android:layout_height="wrap_content"
                 android:gravity="center"
-                android:inputType="phone"
-                android:paddingStart="@dimen/_20sdp"
-                android:paddingEnd="@dimen/_20sdp"
-                android:singleLine="true"
-                android:text="@string/view_profile"
-                android:textColor="@color/black"
-                android:textSize="@dimen/Heading_txt_size"
-                android:textStyle="normal" />
-        </RelativeLayout>
-    </androidx.core.widget.NestedScrollView>
+                android:text="To start chat click to icon"
+                android:textColor="#B0B0B0"
+                android:textSize="14sp"
+                android:padding="4dp"
+                android:clickable="false"
+                android:focusable="false" />
 
+            <!-- Výrazné tlačidlo OK (bývalé skip_tv s pôvodným ID) -->
+            <Button
+                android:id="@+id/skip_tv"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="12dp"
+                android:text="OK - save to History and Exit"
+                android:backgroundTint="#000000"
+                android:textColor="#FFD700" />
+
+        </LinearLayout>
+
+        <!-- Pomocné skryté tlačidlo pre zladenie s vašou Javou -->
+        <Button
+            android:id="@+id/match_btn"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:visibility="gone" />
+
+    </RelativeLayout>
+
+    <!-- 2. NAČÍTAVACÍ LOADER (rl_Loader) -->
     <RelativeLayout
         android:id="@+id/rl_Loader"
         android:layout_width="match_parent"
         android:layout_height="match_parent"
-        android:background="#80000000"
+        android:background="@color/colorBlue"
         android:clickable="true"
-        android:elevation="@dimen/_20sdp"
-        android:visibility="gone">
+        android:focusable="true"
+        android:visibility="visible">
 
-        <ImageView
-            android:layout_width="@dimen/_75sdp"
-            android:layout_height="@dimen/_75sdp"
+        <ProgressBar
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
             android:layout_centerInParent="true"
-            android:layout_gravity="center"
-            android:src="@drawable/logo_1" />
-
-        <com.github.ybq.android.spinkit.SpinKitView xmlns:app="http://schemas.android.com/apk/res-auto"
-            android:id="@+id/spin_kit"
-            style="@style/SpinKitView.Large.PulseRing"
-            android:layout_width="@dimen/_120sdp"
-            android:layout_height="@dimen/_120sdp"
-            android:layout_centerInParent="true"
-            android:elevation="@dimen/_10sdp"
-            app:SpinKit_Color="@color/colorWhite" />
-
+            android:indeterminateTint="#1D4ED8" />
     </RelativeLayout>
+
 </RelativeLayout>

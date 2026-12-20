@@ -1851,7 +1851,7 @@ app\src\main\java\com\ambitious\meetmeeplus\Activity\ImlookingActivity.java:    
 app\src\main\java\com\ambitious\meetmeeplus\Activity\ImlookingActivity.java:        username = getIntent().getExtras().getString("username");
 app\src\main\java\com\ambitious\meetmeeplus\Activity\ImlookingActivity.java:        name = getIntent().getExtras().getString("name");
 app\src\main\java\com\ambitious\meetmeeplus\Activity\ImlookingActivity.java:        dob = getIntent().getExtras().getString("dob");
-app\src\main\java\com\ambitious\meetmeeplus\Activity\ImlookingActivity.java:        address = getIntent().getExtras().getString("address");
+app\src\main\java\com\ambitious\meetmeeplus\Activity\ImlookingActivity.java:        city = getIntent().getExtras().getString("city");
 app\src\main\java\com\ambitious\meetmeeplus\Activity\ImlookingActivity.java:        latitude = getIntent().getExtras().getString("latitude");
 app\src\main\java\com\ambitious\meetmeeplus\Activity\ImlookingActivity.java:        longitude = getIntent().getExtras().getString("longitude");
 app\src\main\java\com\ambitious\meetmeeplus\Activity\ImlookingActivity.java:        state = getIntent().getExtras().getString("state");
@@ -3340,7 +3340,7 @@ app\src\main\java\com\ambitious\meetmeeplus\Activity\PersonalInformationActivity
 app\src\main\java\com\ambitious\meetmeeplus\Activity\PersonalInformationActivity.java:                            edt_name.setText(object.getString("name"));
 app\src\main\java\com\ambitious\meetmeeplus\Activity\PersonalInformationActivity.java:                            edt_mobile.setText(object.getString("mobile").split("-")[1]);
 app\src\main\java\com\ambitious\meetmeeplus\Activity\PersonalInformationActivity.java:                            txt_dob.setText(dob);
-app\src\main\java\com\ambitious\meetmeeplus\Activity\PersonalInformationActivity.java:                            edt_address.setText(object.getString("address"));
+app\src\main\java\com\ambitious\meetmeeplus\Activity\PersonalInformationActivity.java:                            edt_city.setText(object.getString("city"));
 app\src\main\java\com\ambitious\meetmeeplus\Activity\PersonalInformationActivity.java:                            edt_state.setText(object.getString("state"));
 app\src\main\java\com\ambitious\meetmeeplus\Activity\PersonalInformationActivity.java:                            edt_password.setText(object.getString("password"));
 app\src\main\java\com\ambitious\meetmeeplus\Activity\PersonalInformationActivity.java:                            edt_cpassword.setText(object.getString("password"));
@@ -4212,7 +4212,7 @@ app\src\main\java\com\ambitious\meetmeeplus\Activity\SocialmediaActivity.java:  
 app\src\main\java\com\ambitious\meetmeeplus\Activity\SocialmediaActivity.java:        username = getIntent().getExtras().getString("username");
 app\src\main\java\com\ambitious\meetmeeplus\Activity\SocialmediaActivity.java:        name = getIntent().getExtras().getString("name");
 app\src\main\java\com\ambitious\meetmeeplus\Activity\SocialmediaActivity.java:        dob = getIntent().getExtras().getString("dob");
-app\src\main\java\com\ambitious\meetmeeplus\Activity\SocialmediaActivity.java:        address = getIntent().getExtras().getString("address");
+app\src\main\java\com\ambitious\meetmeeplus\Activity\SocialmediaActivity.java:        city = getIntent().getExtras().getString("city");
 app\src\main\java\com\ambitious\meetmeeplus\Activity\SocialmediaActivity.java:        latitude = getIntent().getExtras().getString("latitude");
 app\src\main\java\com\ambitious\meetmeeplus\Activity\SocialmediaActivity.java:        longitude = getIntent().getExtras().getString("longitude");
 app\src\main\java\com\ambitious\meetmeeplus\Activity\SocialmediaActivity.java:        state = getIntent().getExtras().getString("state");
