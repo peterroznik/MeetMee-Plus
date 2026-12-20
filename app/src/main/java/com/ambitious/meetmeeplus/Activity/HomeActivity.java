@@ -619,7 +619,7 @@ public class HomeActivity extends AppCompatActivity implements View.OnClickListe
             public void onSuccess(List<UsersResult> resultList) {
                 rl_Loader.setVisibility(View.GONE);
                 if (mMap == null) return;
-                mMap.clear();
+                clearMap();
                 activeMarkers.clear(); // ⬅️ PRIDAJ TENTO RIADOK sem
 
                 drawMyOwnMarker();
@@ -827,7 +827,7 @@ public class HomeActivity extends AppCompatActivity implements View.OnClickListe
 
                 if (mMap != null) {
 
-                    mMap.clear();
+                    clearMap();
 
                     activeMarkers.clear(); // ⬅️ PRIDAJ TENTO RIADOK sem
 
@@ -1150,7 +1150,7 @@ public class HomeActivity extends AppCompatActivity implements View.OnClickListe
 
 
     private void loadMap() {
-        mMap.clear();
+        clearMap();
         activeMarkers.clear(); // ⬅️ PRIDAJ TENTO RIADOK sem
 
         GPSTracker track = new GPSTracker(this);
@@ -1934,32 +1934,38 @@ public class HomeActivity extends AppCompatActivity implements View.OnClickListe
 // SÚBOR: HomeActivity.java (NAHRAĎ TÚTO METÓDU NA SPODKU SÚBORU):
 
     private void saveMatchToHistory(UsersResult user, String matchType) {
-        if (matchType.equals("interest")) {
-            Map<String, Object> data = new HashMap<>();
-            data.put("user_id", user_id);
-            data.put("partner_id", user.getUserId());
-            data.put("timestamp", System.currentTimeMillis());
-            data.put("match_type", "interest");
 
-            FirebaseFirestore.getInstance().collection("matches").add(data);
-        } else if (matchType.equals("proximity")) {
-            // 1. Zápis pre mňa do matches
-            Map<String, Object> myMatch = new HashMap<>();
-            myMatch.put("user_id", user_id);
-            myMatch.put("partner_id", user.getUserId());
-            myMatch.put("timestamp", System.currentTimeMillis());
-            myMatch.put("match_type", "proximity");
-            FirebaseFirestore.getInstance().collection("matches").add(myMatch);
+        if (user_id == null || user.getUserId() == null) return;
 
-            // 2. KĽÚČOVÝ FIX: Zápis pre partnera do matches, aby jeho telefón ukázal "Distance Match"!
-            Map<String, Object> partnerMatch = new HashMap<>();
-            partnerMatch.put("user_id", user.getUserId());
-            partnerMatch.put("partner_id", user_id);
-            partnerMatch.put("timestamp", System.currentTimeMillis());
-            partnerMatch.put("match_type", "proximity");
-            FirebaseFirestore.getInstance().collection("matches").add(partnerMatch);
-        }
+
+        // KĽÚČOVÁ POISTKA: Najprv overíme, či už tento match v DB existuje [2]
+
+        FirebaseFirestore.getInstance().collection("matches")
+
+                .whereEqualTo("user_id", user_id)
+
+                .whereEqualTo("partner_id", user.getUserId())
+
+                .get()
+
+                .addOnCompleteListener(task -> {
+
+                    if (task.isSuccessful() && task.getResult() != null && task.getResult().isEmpty()) {
+
+                        // Match v DB ešte nie je, môžeme ho bezpečne zapísať [2]
+
+                        writeMatchToFirestore(user, matchType);
+
+                    } else {
+
+                        Log.d("MEETMEE_DEBUG", "Zápis zrušený - Match už v histórii existuje.");
+
+                    }
+
+                });
+
     }
+
 
 
 
@@ -2197,7 +2203,9 @@ public class HomeActivity extends AppCompatActivity implements View.OnClickListe
                             Long ts = doc.getLong("timestamp");
 
                             // Reagujeme len na nové stretnutia vygenerované po zapnutí appky [2]
-                            if (ts != null && ts > matchesStartTime) {
+                            // KĽÚČOVÝ FIX pre časový posun zariadení:
+
+                            if (ts != null && ts > (matchesStartTime - 300000)) { // 5-minútová tolerancia
                                 String partnerId = doc.getString("partner_id");
                                 String matchType = doc.getString("match_type");
                                 if (partnerId != null && matchType != null) {
@@ -2248,6 +2256,69 @@ public class HomeActivity extends AppCompatActivity implements View.OnClickListe
         // Zapíše úvodnú správu do Firestore kolekcie chats [2]
         FirebaseFirestore.getInstance().collection("chats").add(chatData);
     }
+    private void clearMap() {
 
+        if (mMap != null) {
+
+            mMap.clear();
+
+        }
+
+        activeMarkers.clear(); // Vždy bezpečne vymaže aj zoznam pre Glide
+
+    }
+
+    private void writeMatchToFirestore(UsersResult user, String matchType) {
+        if (matchType.equals("interest")) {
+            limitHistorySize(user_id, () -> { // ⬅️ Obalíme zápis čistením
+                Map<String, Object> data = new HashMap<>();
+                data.put("user_id", user_id);
+                data.put("partner_id", user.getUserId());
+                data.put("timestamp", System.currentTimeMillis());
+                data.put("match_type", "interest");
+                FirebaseFirestore.getInstance().collection("matches").add(data);
+            });
+        } else if (matchType.equals("proximity")) {
+            // Vyčistíme históriu pre mňa a zapíšeme
+            limitHistorySize(user_id, () -> {
+                Map<String, Object> myMatch = new HashMap<>();
+                myMatch.put("user_id", user_id);
+                myMatch.put("partner_id", user.getUserId());
+                myMatch.put("timestamp", System.currentTimeMillis());
+                myMatch.put("match_type", "proximity");
+                FirebaseFirestore.getInstance().collection("matches").add(myMatch);
+            });
+
+            // Vyčistíme históriu pre partnera a zapíšeme
+            limitHistorySize(user.getUserId(), () -> {
+                Map<String, Object> partnerMatch = new HashMap<>();
+                partnerMatch.put("user_id", user.getUserId());
+                partnerMatch.put("partner_id", user_id);
+                partnerMatch.put("timestamp", System.currentTimeMillis());
+                partnerMatch.put("match_type", "proximity");
+                FirebaseFirestore.getInstance().collection("matches").add(partnerMatch);
+            });
+        }
+    }
+
+    private void limitHistorySize(String uid, Runnable onComplete) {
+        FirebaseFirestore.getInstance().collection("matches")
+                .whereEqualTo("user_id", uid)
+                .orderBy("timestamp", com.google.firebase.firestore.Query.Direction.ASCENDING)
+                .get()
+                .addOnCompleteListener(task -> {
+                    if (task.isSuccessful() && task.getResult() != null) {
+                        List<com.google.firebase.firestore.DocumentSnapshot> docs = task.getResult().getDocuments();
+                        if (docs.size() >= 10) {
+                            // Vymažeme najstaršie, aby po zápise nového bolo v histórii presne 10 najnovších
+                            int deleteCount = docs.size() - 9;
+                            for (int i = 0; i < deleteCount; i++) {
+                                docs.get(i).getReference().delete();
+                            }
+                        }
+                    }
+                    onComplete.run();
+                });
+    }
 
 }
