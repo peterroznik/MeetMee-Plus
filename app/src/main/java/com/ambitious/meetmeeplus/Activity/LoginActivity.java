@@ -96,10 +96,13 @@ public class LoginActivity extends AppCompatActivity implements View.OnClickList
             i.putExtra("type", "add");
             startActivity(i);
         } else if (view == txt_forgot) {
-            // Obnovené: Otvorí OTP [1]
-            Intent i = new Intent(getApplicationContext(), OTPActivity.class);
-            startActivity(i);
+
+            // Otvorí dialóg na bezpečné resetovanie hesla cez Firebase Auth [2]
+
+            showForgotPasswordDialog();
+
         }
+
     }
 
 
@@ -164,6 +167,46 @@ public class LoginActivity extends AppCompatActivity implements View.OnClickList
             }
 
         });
+    }
+
+    private void showForgotPasswordDialog() {
+        androidx.appcompat.app.AlertDialog.Builder builder = new androidx.appcompat.app.AlertDialog.Builder(this);
+        builder.setTitle("Reset Password");
+        builder.setMessage("Enter your email address to receive a password reset link:");
+
+        // Programmatically create the input field
+        final AppCompatEditText input = new AppCompatEditText(this);
+        input.setHint("Your registration email");
+        input.setInputType(android.text.InputType.TYPE_TEXT_VARIATION_EMAIL_ADDRESS);
+
+        // Add visual padding around the input field
+        float density = getResources().getDisplayMetrics().density;
+        int padding = (int) (20 * density);
+        android.widget.FrameLayout container = new android.widget.FrameLayout(this);
+        container.addView(input);
+        container.setPadding(padding, padding / 2, padding, padding / 2);
+        builder.setView(container);
+
+        builder.setPositiveButton("Send Link", (dialog, which) -> {
+            String email = input.getText().toString().trim();
+            if (email.isEmpty()) {
+                Toast.makeText(LoginActivity.this, "Please enter your email address!", Toast.LENGTH_SHORT).show();
+                return;
+            }
+
+            // Native Firebase Authentication password reset [2]
+            com.google.firebase.auth.FirebaseAuth.getInstance().sendPasswordResetEmail(email)
+                    .addOnCompleteListener(task -> {
+                        if (task.isSuccessful()) {
+                            Toast.makeText(LoginActivity.this, "Password reset email sent successfully!", Toast.LENGTH_LONG).show();
+                        } else {
+                            Toast.makeText(LoginActivity.this, "Error: " + task.getException().getMessage(), Toast.LENGTH_LONG).show();
+                        }
+                    });
+        });
+
+        builder.setNegativeButton("Cancel", (dialog, which) -> dialog.dismiss());
+        builder.show();
     }
 
 

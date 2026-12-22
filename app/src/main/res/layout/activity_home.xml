@@ -95,6 +95,8 @@
 
                         android:layout_width="@dimen/_40sdp"
 
+                        android:visibility="gone"
+
                         android:layout_height="match_parent"
 
                         android:gravity="center"
@@ -120,6 +122,8 @@
 
                         android:textColor="@color/white"
 
+                        android:visibility="gone"
+
                         android:textSize="@dimen/_12sdp" />
 
 
@@ -128,6 +132,8 @@
                         android:id="@+id/txt_minus"
 
                         android:layout_width="@dimen/_40sdp"
+
+                        android:visibility="gone"
 
                         android:layout_height="match_parent"
 

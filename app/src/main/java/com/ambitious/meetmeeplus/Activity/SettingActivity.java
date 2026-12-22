@@ -3,6 +3,7 @@ package com.ambitious.meetmeeplus.Activity;
 import static com.ambitious.meetmeeplus.App.MySharedPref.getData;
 import static com.ambitious.meetmeeplus.App.MySharedPref.saveData;
 
+import androidx.annotation.NonNull;
 import androidx.appcompat.app.AppCompatActivity;
 
 import android.app.Dialog;
@@ -24,6 +25,8 @@ import com.ambitious.meetmeeplus.App.AppConfig;
 import com.ambitious.meetmeeplus.App.CustomSnakbar;
 import com.ambitious.meetmeeplus.R;
 import com.bumptech.glide.Glide;
+import com.google.android.gms.tasks.OnCompleteListener;
+import com.google.firebase.firestore.FirebaseFirestore;
 
 import org.json.JSONException;
 import org.json.JSONObject;
@@ -185,61 +188,73 @@ public class SettingActivity extends AppCompatActivity implements View.OnClickLi
     }
 
     private void deleteUserCall(final View v) {
-        // 1. Zobrazíme bezpečnostný potvrdzujúci dialóg [1]
-        androidx.appcompat.app.AlertDialog.Builder builder = new androidx.appcompat.app.AlertDialog.Builder(this);
+        // 1. Zobrazíme bezpečnostný potvrdzujúci dialóg
+        androidx.appcompat.app.AlertDialog.Builder builder = new androidx.appcompat.app.AlertDialog.Builder(SettingActivity.this);
         builder.setTitle("Delete Account / Vymazať účet");
         builder.setMessage("Are you sure you want to delete your account? This action cannot be undone.");
         builder.setCancelable(true);
 
-        builder.setPositiveButton("Yes, Delete / Áno, vymazať", (dialog, which) -> {
-            //rl_Loader.setVisibility(View.VISIBLE);
+        builder.setPositiveButton("Yes, Delete.", (dialog, which) -> {
+            if (rl_Loader != null) rl_Loader.setVisibility(View.VISIBLE);
 
             // 2. Najprv vymažeme používateľský dokument z Firestore kolekcie 'users' [1]
             com.ambitious.meetmeeplus.App.FirestoreHelper.deleteUser(user_id, new com.ambitious.meetmeeplus.App.FirestoreHelper.FirestoreCallback<Void>() {
                 @Override
                 public void onSuccess(Void result) {
-                    // 3. Po zmazaní z databázy vymažeme aj účet z Firebase Authentication [1]
+                    // 3. Po úspešnom zmazaní z databázy vymažeme účet aj z Firebase Auth [1]
                     com.google.firebase.auth.FirebaseUser user = com.google.firebase.auth.FirebaseAuth.getInstance().getCurrentUser();
+
                     if (user != null) {
-                        user.delete()
-                                .addOnCompleteListener(task -> {
-                                    rl_Loader.setVisibility(View.GONE);
-                                    if (task.isSuccessful()) {
-                                        // Vymazanie úspešné, prečistíme lokálnu pamäť [1]
-                                        saveData(getApplicationContext(), "ldata", null);
-                                        saveData(getApplicationContext(), "user_id", null);
+                        // KĽÚČOVÝ FIX: Použijeme modernú lambdu (task ->), čím sa vyhneme chýbajúcim importom!
+                        user.delete().addOnCompleteListener(task -> {
+                            if (rl_Loader != null) rl_Loader.setVisibility(View.GONE);
 
-                                        Toast.makeText(SettingActivity.this, "Účet bol úspešne vymazaný.", Toast.LENGTH_SHORT).show();
-
-                                        // Spustíme čistý reštart cez úvodný Splash [1]
-                                        Intent intent = new Intent(getApplicationContext(), SplashActivity.class);
-                                        intent.addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_CLEAR_TASK);
-                                        startActivity(intent);
-                                        finish();
-                                    } else {
-                                        String errMsg = task.getException() != null ? task.getException().getMessage() : "Chyba mazania Authentication.";
-                                        Toast.makeText(SettingActivity.this, "Chyba: " + errMsg, Toast.LENGTH_LONG).show();
-                                    }
-                                });
+                            if (task.isSuccessful()) {
+                                // Účet bol úspešne zmazaný z Auth (redundantný druhý zápis Firestore delete sme odstránili) [1]
+                                Intent intent = new Intent(SettingActivity.this, LoginActivity.class);
+                                intent.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK);
+                                startActivity(intent);
+                                finish();
+                            } else {
+                                // Ak nastane chyba (napr. Firebase vyžaduje čerstvé prihlásenie z bezpečnostných dôvodov)
+                                Toast.makeText(SettingActivity.this, "Pre zmazanie účtu sa musíte najprv odhlásiť a znova prihlásiť.", Toast.LENGTH_LONG).show();
+                            }
+                        });
                     } else {
-                        rl_Loader.setVisibility(View.GONE);
-                        //Toast.makeText(SettingActivity.this, "Chyba: Používateľ nie je prihlásený.", Toast.LENGTH_SHORT).show();
+                        if (rl_Loader != null) rl_Loader.setVisibility(View.GONE);
                     }
                 }
 
                 @Override
                 public void onFailure(String errorMessage) {
-                    rl_Loader.setVisibility(View.GONE);
-                    CustomSnakbar.showErrorSnakabar(SettingActivity.this, v, "Chyba databázy: " + errorMessage);
+                    if (rl_Loader != null) rl_Loader.setVisibility(View.GONE);
+                    com.ambitious.meetmeeplus.App.CustomSnakbar.showErrorSnakabar(SettingActivity.this, v, "Chyba databázy: " + errorMessage);
                 }
             });
         });
 
-        builder.setNegativeButton("Cancel / Zrušiť", (dialog, which) -> {
-            dialog.dismiss(); // Ak klikne na zrušiť, okno len zavrieme
-        });
-
+        builder.setNegativeButton("Cancel / Zrušiť", (dialog, which) -> dialog.dismiss());
         builder.show();
     }
+
+    private void openDonationPage() {
+        // Replace this placeholder with your actual Stripe Payment Link or PayPal URL
+
+        //String donationUrl = "https://YOUR_STRIPE_OR_PAYPAL_LINK";
+
+        String donationUrl = "https://buy.stripe.com/28E6oG9gy1RU4Ds7Fw7wA00";
+
+        try {
+            // Open the secure Stripe-hosted page inside Chrome Custom Tabs for a premium experience
+            androidx.browser.customtabs.CustomTabsIntent.Builder builder = new androidx.browser.customtabs.CustomTabsIntent.Builder();
+            androidx.browser.customtabs.CustomTabsIntent customTabsIntent = builder.build();
+            customTabsIntent.launchUrl(this, android.net.Uri.parse(donationUrl));
+        } catch (Exception e) {
+            // Fallback to standard system browser if Chrome is not installed
+            android.content.Intent browserIntent = new android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse(donationUrl));
+            startActivity(browserIntent);
+        }
+    }
+
 
 }
