@@ -1,4 +1,5 @@
 package com.ambitious.meetmeeplus.Adapter;
+
 import android.app.Activity;
 import android.content.Intent;
 import android.view.LayoutInflater;
@@ -16,10 +17,12 @@ import java.util.Locale;
 import de.hdodenhof.circleimageview.CircleImageView;
 
 public class UserListAdapter extends RecyclerView.Adapter<UserListAdapter.MyViewHolder> {
+
     private Activity context;
     private List<UsersResult> result;
-    private Double myLat, myLng;
+    private Double myLat, myLng; // Súradnice pre dynamický výpočet
 
+    // 4-parametrový konštruktor (rieši chybu kompilácie)
     public UserListAdapter(Activity context, List<UsersResult> result, Double myLat, Double myLng) {
         this.context = context;
         this.result = result;
@@ -38,15 +41,29 @@ public class UserListAdapter extends RecyclerView.Adapter<UserListAdapter.MyView
         try {
             UsersResult user = result.get(i);
             Glide.with(context).load(user.getUserImage()).placeholder(R.drawable.logo_1).into(holder.profile_image);
+
             holder.txt_username.setText(user.getUsername() != null ? user.getUsername() : "No Username");
             holder.txt_name.setText(user.getName());
             holder.txt_city.setText(user.getCity() != null ? "City: " + user.getCity() : "City: Unknown");
 
-            // Výpočet reálnej vzdialenosti
-            if (user.getLat() != null && user.getLng() != null && !user.getLat().isEmpty() && !user.getLng().isEmpty()) {
-                float[] results = new float[1];
-                android.location.Location.distanceBetween(myLat, myLng, Double.parseDouble(user.getLat()), Double.parseDouble(user.getLng()), results);
-                holder.txt_distance.setText(String.format(Locale.US, "%.1f km", results[0] / 1000f));
+            // ZOBRAZENIE DÁTUMU (z databázového poľa entrydt)
+            holder.txt_date.setText(user.getEntrydt() != null ? user.getEntrydt() : "");
+
+            // DYNAMICKÝ VÝPOČET VZDIALENOSTI (rieši chybu "null km")
+            if (user.getLat() != null && user.getLng() != null && !user.getLat().isEmpty() && !user.getLng().isEmpty()
+                    && myLat != null && myLng != null && myLat != 0.0 && myLng != 0.0) {
+                try {
+                    float[] results = new float[1];
+                    android.location.Location.distanceBetween(myLat, myLng, Double.parseDouble(user.getLat()), Double.parseDouble(user.getLng()), results);
+                    float distanceInMeters = results[0];
+                    if (distanceInMeters < 1000) {
+                        holder.txt_distance.setText(String.format(Locale.US, "%.0f m", distanceInMeters));
+                    } else {
+                        holder.txt_distance.setText(String.format(Locale.US, "%.1f km", distanceInMeters / 1000f));
+                    }
+                } catch (Exception e) {
+                    holder.txt_distance.setText("Distance: Unknown");
+                }
             } else {
                 holder.txt_distance.setText("Distance: Unknown");
             }
@@ -66,7 +83,7 @@ public class UserListAdapter extends RecyclerView.Adapter<UserListAdapter.MyView
 
     public class MyViewHolder extends RecyclerView.ViewHolder {
         CircleImageView profile_image;
-        TextView txt_username, txt_name, txt_distance, txt_city, txt_status;
+        TextView txt_username, txt_name, txt_distance, txt_city, txt_status, txt_date; // Deklarácia txt_date
 
         public MyViewHolder(@NonNull View v) {
             super(v);
@@ -76,6 +93,7 @@ public class UserListAdapter extends RecyclerView.Adapter<UserListAdapter.MyView
             txt_distance = v.findViewById(R.id.txt_distance);
             txt_city = v.findViewById(R.id.txt_city);
             txt_status = v.findViewById(R.id.txt_status);
+            txt_date = v.findViewById(R.id.txt_date); // Inicializácia txt_date z XML
 
             v.setOnClickListener(view -> context.startActivity(new Intent(context, MatchProfileActivity.class)
                     .putExtra("parent_id", result.get(getAdapterPosition()).getUserId())));

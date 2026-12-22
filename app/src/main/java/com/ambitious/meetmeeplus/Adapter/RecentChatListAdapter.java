@@ -58,14 +58,6 @@ public class RecentChatListAdapter extends RecyclerView.Adapter<RecentChatListAd
                             if (doc.exists()) {
                                 String realUsername = doc.getString("username");
                                 String realCity = doc.getString("city");
-                                Object latObj = doc.get("lat");
-
-                                Object lngObj = doc.get("lng");
-
-                                String uLat = latObj != null ? String.valueOf(latObj) : null;
-
-                                String uLng = lngObj != null ? String.valueOf(lngObj) : null;
-
                                 Boolean isOnline = doc.getBoolean("is_online");
 
                                 if (realUsername != null && holder.txt_uname != null) {
@@ -75,20 +67,46 @@ public class RecentChatListAdapter extends RecyclerView.Adapter<RecentChatListAd
                                     holder.txt_city.setText(realCity != null ? "City: " + realCity : "City: Unknown");
                                 }
 
-                                // Výpočet vzdialenosti
-                                if (uLat != null && uLng != null && !uLat.isEmpty() && !uLng.isEmpty()
+                                // 1. GEOLOKÁCIA: Uprednostnenie živého GeoPoint pred starými String/Double lat/lng poliami
+                                double partnerLat = 0.0;
+                                double partnerLng = 0.0;
+
+                                com.google.firebase.firestore.GeoPoint publicLoc = doc.getGeoPoint("public_location");
+                                if (publicLoc != null) {
+                                    partnerLat = publicLoc.getLatitude();
+                                    partnerLng = publicLoc.getLongitude();
+                                } else {
+                                    Object latObj = doc.get("lat");
+                                    Object lngObj = doc.get("lng");
+                                    if (latObj != null && lngObj != null) {
+                                        try {
+                                            partnerLat = Double.parseDouble(String.valueOf(latObj));
+                                            partnerLng = Double.parseDouble(String.valueOf(lngObj));
+                                        } catch (Exception ignored) {}
+                                    }
+                                }
+
+                                // 2. DYNAMICKÝ VÝPOČET VZDIALENOSTI (s poistkou proti Nulovému ostrovu)
+                                if (partnerLat != 0.0 && partnerLng != 0.0
                                         && myLat != null && myLng != null && myLat != 0.0 && myLng != 0.0) {
                                     try {
                                         float[] results = new float[1];
-                                        android.location.Location.distanceBetween(
-                                                myLat, myLng,
-                                                Double.parseDouble(uLat), Double.parseDouble(uLng),
-                                                results
-                                        );
+                                        android.location.Location.distanceBetween(myLat, myLng, partnerLat, partnerLng, results);
+                                        float distanceInMeters = results[0];
+
                                         if (holder.txt_distance != null) {
-                                            holder.txt_distance.setText(String.format(Locale.US, "Distance: %.1f km", results[0] / 1000f));
+                                            if (distanceInMeters < 1000) {
+                                                // Ak je vzdialenosť pod 1 km, zobrazíme ju v metroch (napr. 30m)
+                                                holder.txt_distance.setText(String.format(Locale.US, "Distance: %.0fm", distanceInMeters));
+                                            } else {
+                                                holder.txt_distance.setText(String.format(Locale.US, "Distance: %.1f km", distanceInMeters / 1000f));
+                                            }
                                         }
                                     } catch (Exception ignored) {}
+                                } else {
+                                    if (holder.txt_distance != null) {
+                                        holder.txt_distance.setText("Distance: Unknown");
+                                    }
                                 }
 
                                 // Status
@@ -129,6 +147,7 @@ public class RecentChatListAdapter extends RecyclerView.Adapter<RecentChatListAd
             android.util.Log.e("RecentChatListAdapter", "Chyba v onBindViewHolder: " + e.getMessage());
         }
     }
+
 
     @Override public int getItemCount() { return list.size(); }
 

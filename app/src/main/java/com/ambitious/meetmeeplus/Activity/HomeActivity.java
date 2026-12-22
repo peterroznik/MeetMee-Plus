@@ -204,7 +204,6 @@ public class HomeActivity extends AppCompatActivity implements View.OnClickListe
     private Button btn2d, btn3d, btnSat;
 
 
-
     @Override
 
     protected void onCreate(Bundle savedInstanceState) {
@@ -262,7 +261,6 @@ public class HomeActivity extends AppCompatActivity implements View.OnClickListe
         if (user_id == null || user_id.isEmpty() || currentUser == null) {
 
 
-
             // Pre istotu vyčistíme neplatné SharedPref dáta a odhlásime Firebase [2]
 
             saveData(this, "user_id", "");
@@ -281,7 +279,6 @@ public class HomeActivity extends AppCompatActivity implements View.OnClickListe
             return; // Zastaví ďalší priebeh onCreate
 
         }
-
 
 
         // --- AK SI PRIHLÁSENÝ, KÓD POKRAČUJE SEM (tvoj pôvodný kód): ---
@@ -366,10 +363,6 @@ public class HomeActivity extends AppCompatActivity implements View.OnClickListe
         };
 
 
-
-
-
-
         if (!getData(this, "distance", "").equalsIgnoreCase("")) {
 
             distance = Integer.parseInt(getData(this, "distance", ""));
@@ -401,8 +394,16 @@ public class HomeActivity extends AppCompatActivity implements View.OnClickListe
         });
 
         // Spustenie počúvania matches pre tvoje prihlásené UID hneď po načítaní aplikácie
-        String myUid = com.google.firebase.auth.FirebaseAuth.getInstance().getCurrentUser().getUid();
-        listenToMatches(myUid);
+
+        //String myUid = com.google.firebase.auth.FirebaseAuth.getInstance().getCurrentUser().getUid();
+
+
+        //String myUid = matchId.replace(user_id, "").replace("_", ""); // Použijeme už existujúcu premennú user_id
+
+
+        //listenToMatches(myUid);
+        listenToMatches(user_id);
+
 
     }
 
@@ -456,14 +457,13 @@ public class HomeActivity extends AppCompatActivity implements View.OnClickListe
                     }
                 }
             });
-        } catch (SecurityException ignored) {}
+        } catch (SecurityException ignored) {
+        }
 
-        startLocationUpdates();
         FirestoreHelper.updateOnlineStatus(user_id, true);
+        startLocationUpdates();
+
     }
-
-
-
 
 
     @Override
@@ -485,7 +485,6 @@ public class HomeActivity extends AppCompatActivity implements View.OnClickListe
 
         FirestoreHelper.updateOnlineStatus(user_id, false);
     }
-
 
 
     // V HomeActivity.java úplne prepíš metódu locationUpdate() na toto:
@@ -535,7 +534,6 @@ public class HomeActivity extends AppCompatActivity implements View.OnClickListe
         }
     }
     */
-
 
 
     private void findId() {
@@ -634,10 +632,27 @@ public class HomeActivity extends AppCompatActivity implements View.OnClickListe
         } else if (view == txt_km) {
             showEditDialog();
         } else if (view == img_gps) {
-            zoomSize = 16.75f;
+            /*zoomSize = 16.75f;        --  2D mapa
             txt_zCount.setText("75");
             CameraUpdate location = CameraUpdateFactory.newLatLngZoom(new LatLng(latitude, longitude), zoomSize);
-            mMap.animateCamera(location);
+            mMap.animateCamera(location);*/
+
+            // Vycentrovanie s podržaním 3D náklonu
+
+            com.google.android.gms.maps.model.CameraPosition cameraPosition =
+
+                    new com.google.android.gms.maps.model.CameraPosition.Builder()
+
+                            .target(new LatLng(latitude, longitude))
+
+                            .zoom(zoomSize)
+
+                            .tilt(45f)
+
+                            .build();
+
+            mMap.animateCamera(CameraUpdateFactory.newCameraPosition(cameraPosition));
+
         } else if (view == btn2d) {
             if (mMap != null) {
 
@@ -744,7 +759,8 @@ public class HomeActivity extends AppCompatActivity implements View.OnClickListe
         // OPRAVENÉ: Pridaný chýbajúci catch blok!
         try {
             mMap.setMyLocationEnabled(false);
-        } catch (SecurityException ignored) {}
+        } catch (SecurityException ignored) {
+        }
 
         mMap.setInfoWindowAdapter(new MyInfoWindowAdapter());
         mMap.getUiSettings().setMapToolbarEnabled(false);
@@ -778,8 +794,19 @@ public class HomeActivity extends AppCompatActivity implements View.OnClickListe
             latitude = track.getLatitude();
             longitude = track.getLongitude();
 
-            CameraUpdate location = CameraUpdateFactory.newLatLngZoom(new LatLng(latitude, longitude), zoomSize);
-            mMap.animateCamera(location);
+            // 2D mapa
+            /*CameraUpdate location = CameraUpdateFactory.newLatLngZoom(new LatLng(latitude, longitude), zoomSize);
+            mMap.animateCamera(location);*/
+
+            // Okamžitý presun a naklonenie do 3D bez animácie pri štarte mapy
+            com.google.android.gms.maps.model.CameraPosition cameraPosition =
+                    new com.google.android.gms.maps.model.CameraPosition.Builder()
+                            .target(new LatLng(latitude, longitude))
+                            .zoom(zoomSize)
+                            .tilt(45f) // 3D náklon
+                            .build();
+            mMap.moveCamera(CameraUpdateFactory.newCameraPosition(cameraPosition));
+
 
             if (latitude != 0.0 && longitude != 0.0) {
                 if (rl_Loader != null) {
@@ -905,8 +932,6 @@ public class HomeActivity extends AppCompatActivity implements View.OnClickListe
     }
 
 
-
-
     private void drawMyOwnMarker() {
         if (latitude != null && longitude != null) {
 
@@ -946,10 +971,12 @@ public class HomeActivity extends AppCompatActivity implements View.OnClickListe
                                 if (style.equalsIgnoreCase("edge")) {
 
                                     //finalMarker = getSquareMarkerBitmap(resource, user_username, user_age, myCity);
-                                    finalMarker = getSquareMarkerBitmap(resource, user_username, user_age, user_city);
+                                    //finalMarker = getSquareMarkerBitmap(resource, user_username, user_age, user_city);
+                                    finalMarker = getSquareMarkerBitmap(resource, user_username, user_age, myCity, "");
+
 
                                 } else {
-                                    finalMarker = createStoreMarkerWithBitmap(resource, user_username,  user_age);
+                                    finalMarker = createStoreMarkerWithBitmap(resource, user_username, user_age);
                                 }
 
                                 if (myMarker != null) {
@@ -964,7 +991,8 @@ public class HomeActivity extends AppCompatActivity implements View.OnClickListe
                             }
 
                             @Override
-                            public void onLoadCleared(@Nullable Drawable placeholder) {}
+                            public void onLoadCleared(@Nullable Drawable placeholder) {
+                            }
                         });
             } catch (Exception e) {
                 e.printStackTrace();
@@ -973,9 +1001,6 @@ public class HomeActivity extends AppCompatActivity implements View.OnClickListe
 
 
     }
-
-
-
 
 
     private void otvorMenuPreUzivatela(Marker marker) {
@@ -1031,7 +1056,6 @@ public class HomeActivity extends AppCompatActivity implements View.OnClickListe
             rl_Loader.setVisibility(View.GONE);
 
         }
-
 
 
         FirestoreHelper.getUsersList(user_id, new FirestoreHelper.FirestoreCallback<List<UsersResult>>() {
@@ -1095,8 +1119,7 @@ public class HomeActivity extends AppCompatActivity implements View.OnClickListe
 
                                             if (style.equalsIgnoreCase("edge")) {
 
-                                                finalMarker = getSquareMarkerBitmap(resource, user_username, user_age, myCity);
-
+                                                finalMarker = getSquareMarkerBitmap(resource, user_username, user_age, myCity, "");
 
                                             } else {
 
@@ -1120,7 +1143,8 @@ public class HomeActivity extends AppCompatActivity implements View.OnClickListe
 
                                         @Override
 
-                                        public void onLoadCleared(@Nullable Drawable placeholder) {}
+                                        public void onLoadCleared(@Nullable Drawable placeholder) {
+                                        }
 
                                     });
 
@@ -1178,17 +1202,6 @@ public class HomeActivity extends AppCompatActivity implements View.OnClickListe
 
     private Marker addCustomMarker(double latitude, double longitude, String image, String name, String distance, String data) {
         LatLng latLng = new LatLng(latitude, longitude);
-
-        // Vykreslenie polopriehľadného kruhu okolo rozmazanej polohy
-    /*
-    mMap.addCircle(new com.google.android.gms.maps.model.CircleOptions()
-            .center(latLng)
-            .radius(500.0) // 500 metrov
-            .strokeWidth(2f)
-            .strokeColor(android.graphics.Color.parseColor("#3F51B5"))
-            .fillColor(android.graphics.Color.parseColor("#263F51B5")));
-    */
-
         String style = getData(HomeActivity.this, "marker_style", "edge");
 
         String usernameVal = "";
@@ -1202,18 +1215,21 @@ public class HomeActivity extends AppCompatActivity implements View.OnClickListe
                 ageVal = obj.optString("age", "");
                 stateVal = obj.optString("city", "Locating...");
             }
-        } catch (Exception ignored) {}
-
-        Bitmap placeholderBitmap = null;
-        if (style.equalsIgnoreCase("edge")) {
-            placeholderBitmap = getSquareMarkerBitmap(android.graphics.BitmapFactory.decodeResource(getResources(), R.drawable.logo_1), usernameVal, ageVal, stateVal);
-        } else {
-            placeholderBitmap = createStoreMarkerWithBitmap(null, name, distance);
+        } catch (Exception ignored) {
         }
 
-        // BEZPEČNOSTNÝ FIX: Ak createStoreMarkerWithBitmap zlyhalo a vrátilo null, použijeme záložný edge marker!
+        // 1. NASTAVENIE PREDVOLENÉHO LOGA (PLACEHOLDER) PODĽA ŠTÝLU
+        Bitmap placeholderBitmap = null;
+        Bitmap defaultLogo = android.graphics.BitmapFactory.decodeResource(getResources(), R.drawable.logo_1);
+
+        if (style.equalsIgnoreCase("edge")) {
+            placeholderBitmap = getSquareMarkerBitmap(defaultLogo, usernameVal, ageVal, stateVal, distance);
+        } else {
+            placeholderBitmap = getCircularBitmap(defaultLogo); // Obnovený kruhový placeholder
+        }
+
         if (placeholderBitmap == null) {
-            placeholderBitmap = getSquareMarkerBitmap(android.graphics.BitmapFactory.decodeResource(getResources(), R.drawable.logo_1), usernameVal, ageVal, stateVal);
+            placeholderBitmap = getSquareMarkerBitmap(defaultLogo, usernameVal, ageVal, stateVal, distance);
         }
 
         final Marker marker = mMap.addMarker(new MarkerOptions()
@@ -1223,6 +1239,7 @@ public class HomeActivity extends AppCompatActivity implements View.OnClickListe
                 .icon(BitmapDescriptorFactory.fromBitmap(placeholderBitmap)));
         activeMarkers.add(marker);
 
+        // 2. DYNAMICKÉ NAČÍTANIE SKUTOČNEJ FOTKY POUŽÍVATEĽA CEZ GLIDE
         if (image != null && !image.isEmpty()) {
             final String finalUsername = usernameVal;
             final String finalAge = ageVal;
@@ -1234,22 +1251,21 @@ public class HomeActivity extends AppCompatActivity implements View.OnClickListe
                     .into(new CustomTarget<Bitmap>() {
                         @Override
                         public void onResourceReady(@NonNull Bitmap resource, @Nullable Transition<? super Bitmap> transition) {
-                            // KĽÚČOVÁ ZMENA: Boli odstránené podmienky activeMarkers.contains, ktoré slúžili ako bloker
                             if (marker != null) {
                                 Bitmap finalBitmap = null;
 
                                 if (style.equalsIgnoreCase("edge")) {
-                                    finalBitmap = getSquareMarkerBitmap(resource, finalUsername, finalAge, finalState);
+                                    // Hranatý štýl s fotkou a kompletnými textami
+                                    finalBitmap = getSquareMarkerBitmap(resource, finalUsername, finalAge, finalState, distance);
                                 } else {
-                                    finalBitmap = createStoreMarkerWithBitmap(resource, name, distance);
+                                    // Kruhový štýl (vrátená pôvodná funkčnosť)
+                                    finalBitmap = getCircularBitmap(resource);
                                 }
 
-                                // TENTO BLOK MUSÍ BYŤ PRESNE TAKTO V TRY-CATCH:
                                 if (finalBitmap != null) {
                                     try {
                                         marker.setIcon(BitmapDescriptorFactory.fromBitmap(finalBitmap));
                                     } catch (IllegalArgumentException e) {
-                                        // Bezpečne zachytíme pád, ak bol medzitým marker zmazaný cez mMap.clear() [1, 2]
                                         android.util.Log.w("MEETMEE_DEBUG", "Ignorujem Unmanaged descriptor pád.");
                                     }
                                 }
@@ -1257,17 +1273,12 @@ public class HomeActivity extends AppCompatActivity implements View.OnClickListe
                         }
 
                         @Override
-                        public void onLoadCleared(@Nullable Drawable placeholder) {}
+                        public void onLoadCleared(@Nullable Drawable placeholder) {
+                        }
                     });
         }
         return marker;
     }
-
-
-
-
-
-
 
     private Bitmap createStoreMarkerWithBitmap(Bitmap loadedBitmap, String name, String distance) {
         Bitmap bitmap = null;
@@ -1299,6 +1310,9 @@ public class HomeActivity extends AppCompatActivity implements View.OnClickListe
     }
 
     private Bitmap getCircularBitmap(Bitmap bitmap) {
+        float density = getResources().getDisplayMetrics().density;
+        int targetSize = (int) (60 * density); // Dynamické prispôsobenie na 60dp (rovnaká veľkosť ako Edge fotka!)
+
         int width = bitmap.getWidth();
         int height = bitmap.getHeight();
         int size = Math.min(width, height);
@@ -1306,7 +1320,6 @@ public class HomeActivity extends AppCompatActivity implements View.OnClickListe
         int y = (height - size) / 2;
 
         Bitmap squareBitmap = Bitmap.createBitmap(bitmap, x, y, size, size);
-        int targetSize = 90;
         Bitmap output = Bitmap.createBitmap(targetSize, targetSize, Bitmap.Config.ARGB_8888);
         Canvas canvas = new Canvas(output);
 
@@ -1325,6 +1338,7 @@ public class HomeActivity extends AppCompatActivity implements View.OnClickListe
         canvas.drawBitmap(scaledSquare, rect, rect, paint);
         return output;
     }
+
 
     private int calculateMatchPercentage(List<String> myInterests, List<String> otherInterests) {
         if (myInterests == null || otherInterests == null || myInterests.isEmpty() || otherInterests.isEmpty()) {
@@ -1413,7 +1427,6 @@ public class HomeActivity extends AppCompatActivity implements View.OnClickListe
                         loadMap();
 
                     }
-
 
 
                 } catch (Exception e) {
@@ -1532,8 +1545,6 @@ public class HomeActivity extends AppCompatActivity implements View.OnClickListe
     }
 
 
-
-
     private void mapZoom(Boolean status) {
         zoomCount = Integer.parseInt(txt_zCount.getText().toString().replace(" %", ""));
         if (status) {
@@ -1541,8 +1552,24 @@ public class HomeActivity extends AppCompatActivity implements View.OnClickListe
                 zoomCount = zoomCount + 5;
                 zoomSize = zoomSize + 0.85f;
                 txt_zCount.setText("" + zoomCount);
-                CameraUpdate location = CameraUpdateFactory.newLatLngZoom(new LatLng(latitude, longitude), zoomSize);
-                mMap.animateCamera(location);
+                /*CameraUpdate location = CameraUpdateFactory.newLatLngZoom(new LatLng(latitude, longitude), zoomSize);
+                mMap.animateCamera(location);   -- 2D mapa */
+
+                // 3D pozícia s predvoleným náklonom 45 stupňov
+                com.google.android.gms.maps.model.CameraPosition cameraPosition =
+
+                        new com.google.android.gms.maps.model.CameraPosition.Builder()
+
+                                .target(new LatLng(latitude, longitude))
+
+                                .zoom(zoomSize)
+
+                                .tilt(45f) // 3D efekt!
+
+                                .build();
+
+                mMap.moveCamera(CameraUpdateFactory.newCameraPosition(cameraPosition));
+
             }
         } else {
             if (zoomCount > 0) {
@@ -1597,8 +1624,10 @@ public class HomeActivity extends AppCompatActivity implements View.OnClickListe
                                         marker.showInfoWindow();
                                     }
                                 }
+
                                 @Override
-                                public void onLoadCleared(@Nullable Drawable placeholder) {}
+                                public void onLoadCleared(@Nullable Drawable placeholder) {
+                                }
                             });
                 } catch (JSONException e) {
                     e.printStackTrace();
@@ -1696,7 +1725,7 @@ public class HomeActivity extends AppCompatActivity implements View.OnClickListe
         return brng;
     }
 
-    private Bitmap getSquareMarkerBitmap(Bitmap bitmap, String name, String age, String subText) {
+    private Bitmap getSquareMarkerBitmap(Bitmap bitmap, String username, String age, String subText, String distance) {
         float density = getResources().getDisplayMetrics().density;
         int w = (int) (60 * density);
         int h = (int) (80 * density); // Presný pomer 3/4 k 1/4 (60dp fotka, 20dp text)
@@ -1731,35 +1760,26 @@ public class HomeActivity extends AppCompatActivity implements View.OnClickListe
         paint.setStyle(android.graphics.Paint.Style.FILL);
 
         // Riadok 1: "username (vek)"
-        paint.setColor(0xFF222222);
         paint.setFakeBoldText(true);
-        paint.setTextSize(7.5f * density);
-
-        String displayName = (name != null && !name.isEmpty()) ? name : "User";
-        if (displayName.length() > 9) {
-            displayName = displayName.substring(0, 7) + "..";
-        }
+        paint.setTextSize(6.5f * density); // Mierne menší text pre úsporu miesta
+        paint.setColor(0xFF222222);
+        String displayUser = (username != null && !username.isEmpty()) ? username : "User";
         String ageText = (age != null && !age.isEmpty()) ? " (" + age + ")" : "";
-        canvas.drawText(displayName + ageText, 4 * density, photoHeight + 8 * density, paint); // Vykreslí na cca 68dp
+        canvas.drawText(displayUser + ageText, 4 * density, photoHeight + 7 * density, paint); // Posunuté vyššie
 
-        // Riadok 2: "city"
-        paint.setColor(0xFF666666);
+        // Riadok 2: "City / Mesto"
         paint.setFakeBoldText(false);
-        paint.setTextSize(6.5f * density);
+        paint.setColor(0xFF666666);
+        paint.setTextSize(5.5f * density);
+        String cityText = (subText != null && !subText.isEmpty() && !subText.equalsIgnoreCase("Locating...")) ? subText : "Unknown";
+        canvas.drawText(cityText, 4 * density, photoHeight + 13 * density, paint);
 
-        String cityText = (subText != null && !subText.isEmpty() && !subText.equalsIgnoreCase("Locating...")) ? subText : "";
-        if (cityText.length() > 11) {
-            cityText = cityText.substring(0, 9) + "..";
-        }
-        canvas.drawText(cityText, 4 * density, photoHeight + 16 * density, paint); // Vykreslí na cca 76dp
+        // Riadok 3 (NOVÝ): "Vzdialenosť"
+        String distText = (distance != null && !distance.isEmpty()) ? distance : "";
+        canvas.drawText(distText, 4 * density, photoHeight + 19 * density, paint);
 
         return output;
     }
-
-
-
-
-
 
     // SÚBOR: HomeActivity.java (NAHRAĎ TIE DVE PÔVODNÉ METÓDY TÝMTO BLOKOM)
 
@@ -1856,7 +1876,6 @@ public class HomeActivity extends AppCompatActivity implements View.OnClickListe
 
         dialog.show();
     }
-
 
 
     // SÚBOR: HomeActivity.java (showProximityMatchDialog)
@@ -1957,8 +1976,6 @@ public class HomeActivity extends AppCompatActivity implements View.OnClickListe
     }
 
 
-
-
     private void showIncomingChatRequestDialog(UsersResult sender) {
 
         Dialog dialog = new Dialog(HomeActivity.this);
@@ -1986,7 +2003,6 @@ public class HomeActivity extends AppCompatActivity implements View.OnClickListe
         TextView tv_congratulation = dialog.findViewById(R.id.tv_congratulation);
 
         TextView details_tv2 = dialog.findViewById(R.id.details_tv2);
-
 
 
         TextView btnViewProfile = dialog.findViewById(R.id.btn_view_profile);
@@ -2093,10 +2109,6 @@ public class HomeActivity extends AppCompatActivity implements View.OnClickListe
     }
 
 
-
-
-
-
     // SÚBOR: HomeActivity.java (vložte pred úplne poslednú zátvorku })
 
     private void callUpdateLocation(double latitude, double longitude) {
@@ -2165,10 +2177,6 @@ public class HomeActivity extends AppCompatActivity implements View.OnClickListe
                 });
 
     }
-
-
-
-
 
 
     private void showBulkNearbyDialog(List<UsersResult> nearbyUsers) {
@@ -2299,7 +2307,6 @@ public class HomeActivity extends AppCompatActivity implements View.OnClickListe
         }
 
 
-
         heartbeatRunnable = new Runnable() {
 
             @Override
@@ -2327,7 +2334,6 @@ public class HomeActivity extends AppCompatActivity implements View.OnClickListe
         };
 
 
-
         // Okamžite spustíme prvé odoslanie [1]
 
         heartbeatHandler.post(heartbeatRunnable);
@@ -2346,6 +2352,7 @@ public class HomeActivity extends AppCompatActivity implements View.OnClickListe
         }
 
     }
+
     private void startChatListener() {
         appStartTime = System.currentTimeMillis();
 
@@ -2446,7 +2453,8 @@ public class HomeActivity extends AppCompatActivity implements View.OnClickListe
             }
 
             @Override
-            public void onFailure(String errorMessage) {}
+            public void onFailure(String errorMessage) {
+            }
         });
     }
 
@@ -2456,6 +2464,7 @@ public class HomeActivity extends AppCompatActivity implements View.OnClickListe
             matchesListener = null;
         }
     }
+
     private void sendInitChatMessage(UsersResult user) {
         Map<String, Object> chatData = new HashMap<>();
         chatData.put("sender_id", user_id); // Tvoje prihlásené ID [2]
@@ -2467,6 +2476,7 @@ public class HomeActivity extends AppCompatActivity implements View.OnClickListe
         // Zapíše úvodnú správu do Firestore kolekcie chats [2]
         FirebaseFirestore.getInstance().collection("chats").add(chatData);
     }
+
     private void clearMap() {
 
         if (mMap != null) {
@@ -2547,16 +2557,14 @@ public class HomeActivity extends AppCompatActivity implements View.OnClickListe
                 .setFastestInterval(5000);
 
 
-
         try {
 
             fusedLocationClient.requestLocationUpdates(req, locationCallback, Looper.getMainLooper());
 
-        } catch (SecurityException ignored) {}
+        } catch (SecurityException ignored) {
+        }
 
     }
-
-
 
 
 // 1. METÓDA: Priamy zápis iba do public_location pre tvoj bleskový a presný test bez prepisovania z private!
@@ -2610,7 +2618,10 @@ public class HomeActivity extends AppCompatActivity implements View.OnClickListe
                                 startChatActivity(matchId);
                             }
                         } else if (dc.getType() == DocumentChange.Type.REMOVED) {
-                            if (activeDialog != null) { activeDialog.dismiss(); activeDialog = null; }
+                            if (activeDialog != null) {
+                                activeDialog.dismiss();
+                                activeDialog = null;
+                            }
                         }
                     }
                 });
@@ -2626,15 +2637,47 @@ public class HomeActivity extends AppCompatActivity implements View.OnClickListe
 
         activeDialog = new AlertDialog.Builder(this).setView(view).setCancelable(false).create();
 
+        // 1. ZÍSKAME ID DRUHÉHO POUŽÍVATEĽA
+        String otherUserId = matchId.replace(user_id, "").replace("_", "");
+
+        // 2. NAČÍTAME SÚRADNICE (GEOPOINT) DRUHÉHO POUŽÍVATEĽA PRE VÝPOČET VZDIALENOSTI
+        db.collection("users").document(otherUserId).get().addOnSuccessListener(doc -> {
+            if (doc.exists()) {
+                double partnerLat = 0.0;
+                double partnerLng = 0.0;
+
+                com.google.firebase.firestore.GeoPoint publicLoc = doc.getGeoPoint("public_location");
+                if (publicLoc != null) {
+                    partnerLat = publicLoc.getLatitude();
+                    partnerLng = publicLoc.getLongitude();
+                } else {
+                    Object latObj = doc.get("lat");
+                    Object lngObj = doc.get("lng");
+                    if (latObj != null && lngObj != null) {
+                        try {
+                            partnerLat = Double.parseDouble(String.valueOf(latObj));
+                            partnerLng = Double.parseDouble(String.valueOf(lngObj));
+                        } catch (Exception ignored) {}
+                    }
+                }
+
+                // 3. VÝPOČET A NASTAVENIE TEXTU S METRAMI
+                if (partnerLat != 0.0 && partnerLng != 0.0 && latitude != null && longitude != null) {
+                    float[] results = new float[1];
+                    Location.distanceBetween(latitude, longitude, partnerLat, partnerLng, results);
+                    float dist = results[0];
+                    String distStr = dist < 1000 ? String.format(Locale.US, "%.0f m", dist) : String.format(Locale.US, "%.1f km", dist / 1000f);
+                    btnOkSave.setText("Distance: " + distStr + " - Save to History");
+                }
+            }
+        });
+
         imgProfile.setOnClickListener(v -> {
             PopupMenu popup = new PopupMenu(this, imgProfile);
-            popup.getMenu().add("Zobraz Profil");
+            popup.getMenu().add("Show Profile");
             popup.getMenu().add("Start Chat");
             popup.setOnMenuItemClickListener(item -> {
-                if ("Zobraz Profil".equals(item.getTitle())) {
-                    String myUid = com.google.firebase.auth.FirebaseAuth.getInstance().getCurrentUser().getUid();
-                    String otherUserId = matchId.replace(myUid, "").replace("_", "");
-
+                if ("Show Profile".equals(item.getTitle())) {
                     Intent intent = new Intent(HomeActivity.this, ProfileActivity.class);
                     intent.putExtra("OTHER_USER_ID", otherUserId);
                     startActivity(intent);
@@ -2648,7 +2691,8 @@ public class HomeActivity extends AppCompatActivity implements View.OnClickListe
 
         btnOkSave.setOnClickListener(v -> {
             Map<String, Object> hist = new HashMap<>();
-            hist.put("matchId", matchId); hist.put("savedAt", com.google.firebase.Timestamp.now());
+            hist.put("matchId", matchId);
+            hist.put("savedAt", com.google.firebase.Timestamp.now());
             db.collection("history").add(hist).addOnSuccessListener(ref -> {
                 db.collection("matches").document(matchId).delete();
             });
@@ -2656,6 +2700,7 @@ public class HomeActivity extends AppCompatActivity implements View.OnClickListe
 
         activeDialog.show();
     }
+
 
     private void startChatActivity(String matchId) {
         startActivity(new Intent(this, ChatActivity.class).putExtra("MATCH_ID", matchId));
