@@ -199,6 +199,7 @@ public class HomeActivity extends AppCompatActivity implements View.OnClickListe
 
     private Map<String, Marker> activeMarkersMap = new java.util.HashMap<>();
 
+    private boolean hasGpsLock = false;
 
 
 
@@ -295,61 +296,75 @@ public class HomeActivity extends AppCompatActivity implements View.OnClickListe
             public void onLocationResult(@NonNull LocationResult locationResult) {
                 Location currentLocation = locationResult.getLastLocation();
                 if (currentLocation == null) return;
+                if (mMap == null) return;
 
-                // Plynulý lokálny pohyb na tvojej mape (beží vždy)
                 double myLat = currentLocation.getLatitude();
                 double myLng = currentLocation.getLongitude();
                 LatLng myLatLng = new LatLng(myLat, myLng);
 
-                if (myCurrentLocationMarker == null) {
-                    myCurrentLocationMarker = mMap.addMarker(new MarkerOptions().position(myLatLng).anchor(0.5f, 0.5f));
-                } else {
-                    myCurrentLocationMarker.setPosition(myLatLng);
+                if (myMarker != null) {
+                    myMarker.setPosition(myLatLng);
                 }
 
+                boolean isPreciseGPS = currentLocation.getAccuracy() <= 20;
+
+                // AKTIVÁCIA GPS ZÁMKU (Condition 8)
+                if (isPreciseGPS) {
+                    hasGpsLock = true;
+                }
+
+                // AK MÁME GPS ZÁMOK, ZAKÁŽEME PRECHOD NA WI-FI (Condition 8)
+                if (hasGpsLock && !isPreciseGPS) {
+                    android.util.Log.d("HomeActivity", "Ignorujem nepresný Wi-Fi fallback. GPS je zamknuté.");
+                    return;
+                }
+
+                // PRVÝ ŠTART / INŠTALÁCIA (Condition 5)
                 if (lastSavedLocation == null) {
                     lastSavedLocation = currentLocation;
                     saveLocationToFirestore(myLat, myLng);
+                    getUsersCallForLocation(myLat, myLng);
                     return;
                 }
 
                 float distanceMoved = lastSavedLocation.distanceTo(currentLocation);
 
-                // ROZHODNUTIE O DRUŽICIACH: Presnosť pod 20 metrov indikuje stabilný satelitný lock
-                boolean isPreciseGPS = currentLocation.getAccuracy() <= 20;
-
-                // Ak sa nepohol o 3 metre (leží na stole)
+                // SEDÍME NA MIESTE (< 3m) (Condition 6)
                 if (distanceMoved < 3) {
-                    // VYNÚTENÝ JEDNORAZOVÝ ZÁPIS: Ak chytil družice a z tohto miesta sme ešte presný bod neposlali
+                    // Posielame presne jeden finálny presný zápis po zastavení
                     if (isPreciseGPS && !hasSavedPreciseLocationSinceStop) {
-                        hasSavedPreciseLocationSinceStop = true; // Uzamkneme, aby neposielal ďalšie
+                        hasSavedPreciseLocationSinceStop = true;
                         lastSavedLocation = currentLocation;
                         saveLocationToFirestore(myLat, myLng);
-                        android.util.Log.d("HomeActivity", "Zamerané družice! Posielam jeden presný GPS zápis.");
+                        getUsersCallForLocation(myLat, myLng);
+                        android.util.Log.d("HomeActivity", "Zastavenie zistené. Posielam jeden finálny GPS zápis.");
                     }
-                    return; // Ostatné zápisy bez pohybu ignorujeme
+                    return; // Ostatné duplicitné static zápisy blokujeme
                 }
 
-                // Ak sme sa pohli o viac ako 3 metre, resetujeme zámok pre ďalšie zastavenie
+                // HÝBEME SA (> 3m) (Condition 7)
                 hasSavedPreciseLocationSinceStop = false;
 
                 float speedKmH = currentLocation.getSpeed() * 3.6f;
                 boolean shouldUpdate = false;
 
                 if (speedKmH < 50) {
-                    shouldUpdate = true; // Chôdza
+                    shouldUpdate = true;
                 } else if (speedKmH >= 50 && speedKmH < 150) {
-                    if (distanceMoved >= 50) shouldUpdate = true; // Auto
+                    if (distanceMoved >= 50) shouldUpdate = true;
                 } else if (speedKmH >= 150) {
-                    if (distanceMoved >= 200) shouldUpdate = true; // Vysoká rýchlosť
+                    if (distanceMoved >= 200) shouldUpdate = true;
                 }
 
                 if (shouldUpdate) {
                     lastSavedLocation = currentLocation;
                     saveLocationToFirestore(myLat, myLng);
+                    getUsersCallForLocation(myLat, myLng);
                 }
             }
         };
+
+
 
 
 
@@ -405,102 +420,75 @@ public class HomeActivity extends AppCompatActivity implements View.OnClickListe
     }
 
     // V HomeActivity.java v metóde onResume():
+
     @Override
     protected void onResume() {
         super.onResume();
 
-        // TENTO RIADOK DOČASNE PRIDAJ NA TEST:
-
-        //Toast.makeText(this, "Prihlásený user_id: [" + user_id + "]", Toast.LENGTH_LONG).show();
-
-
+        // 1. ZÁLOHA SÚRADNÍC: Najprv rýchlo načítame súradnice, aby neboli null! [2]
         GPSTracker track = new GPSTracker(this);
         if (track.canGetLocation()) {
             latitude = track.getLatitude();
             longitude = track.getLongitude();
-
-            getProfileCall(txt_km);
-            updateProfileInFirestore();
-
-            if (mMap != null) {
-                locationUpdate();
-            }
-        } else {
-            // Ak sa prebudí s vypnutým GPS, okamžite loader skryjeme [1, 2]
-            if (rl_Loader != null) rl_Loader.setVisibility(View.GONE);
-            Toast.makeText(this, "Vaše GPS/Určovanie polohy je vypnuté ➡️ zapnite ho!", Toast.LENGTH_LONG).show();
-            track.showSettingsAlert();
         }
 
-        startHeartbeat(); // Spustí odosielanie pri návrate alebo otvorení appky [1]
+        // 2. Bezpečne načítame profil a aktualizujeme Firestore
+        getProfileCall(txt_km);
+        updateProfileInFirestore();
 
+        startHeartbeat();
         startChatListener();
-
         startMatchesListener();
 
-        // 1. Vymažeme pamäť poslednej polohy, aby sme si vynútili jeden okamžitý zápis
-
+        // Vynútime jeden nový čistý zápis pri prebudení
         lastSavedLocation = null;
+        hasSavedPreciseLocationSinceStop = false;
 
-        // 2. Znova zapneme odposluch GPS pre čerstvé dáta
+        // OKAMŽITÝ JEDNORAZOVÝ ZÁPIS PRI PREBUDENÍ / ODMINIMALIZOVANÍ
+        try {
+            fusedLocationClient.getLastLocation().addOnSuccessListener(this, location -> {
+                if (location != null) {
+                    double myLat = location.getLatitude();
+                    double myLng = location.getLongitude();
+                    if (myLat != 0.0 && myLng != 0.0) {
+                        saveLocationToFirestore(myLat, myLng);
+                    }
+                }
+            });
+        } catch (SecurityException ignored) {}
 
         startLocationUpdates();
-
-
-        // Nastavíme používateľa ako ONLINE hneď po otvorení aplikácie
-
         FirestoreHelper.updateOnlineStatus(user_id, true);
-
-
     }
+
+
+
 
 
     @Override
-
     protected void onPause() {
-
         super.onPause();
-
-
-
-        // 3. BEZPEČNOSTNÉ VYPNUTIE GPS:
-
-        // Akonáhle používateľ zhasne displej (spánok) alebo minimalizuje aplikáciu,
-
-        // okamžite odpojíme GPS poslucháč. Batéria sa na pozadí vôbec nebude vybíjať!
-
-        if (locationManager != null && locationListener != null) {
-
-            locationManager.removeUpdates(locationListener);
-
-            Log.d("GPS_DEBUG", "GPS sledovanie bezpečne vypnuté na pozadí.");
-
-        }
-
-        stopHeartbeat(); // Okamžite zastaví odosielanie, ak je appka na pozadí (ušetrí batériu!) [1]
-
+        stopHeartbeat();
         stopChatListener();
-
         stopMatchesListener();
 
-        // 3. Keď telefón zaspí, vypneme GPS aktualizácie, aby sme totálne ušetrili batériu!
-
-        if (fusedLocationClient != null && locationCallback != null) {
-
-            fusedLocationClient.removeLocationUpdates(locationCallback);
-
+        // JEDNORAZOVÝ ZÁPIS PRED USPÁVANÍM GPS (Condition 1, 3)
+        if (latitude != null && longitude != null && latitude != 0.0 && longitude != 0.0) {
+            saveLocationToFirestore(latitude, longitude);
         }
 
-
-        // Nastavíme používateľa ako OFFLINE ihneď po minimalizovaní aplikácie alebo zhasnutí displeja
+        // Úplne uspíme GPS pre maximálnu úsporu batérie v sleep móde
+        if (fusedLocationClient != null && locationCallback != null) {
+            fusedLocationClient.removeLocationUpdates(locationCallback);
+        }
 
         FirestoreHelper.updateOnlineStatus(user_id, false);
-
     }
 
 
-    // V HomeActivity.java úplne prepíš metódu locationUpdate() na toto:
 
+    // V HomeActivity.java úplne prepíš metódu locationUpdate() na toto:
+    /*
     private void locationUpdate() {
         try {
             locationManager = (android.location.LocationManager) getSystemService(Context.LOCATION_SERVICE);
@@ -512,11 +500,6 @@ public class HomeActivity extends AppCompatActivity implements View.OnClickListe
                     longitude = location.getLongitude();
 
                     // AK POLOHA PRIŠLA Z WIFI (Siete) A TOAST SME EŠTE NEUKÁZALI: [1]
-                    /*
-                    if (location.getProvider().equals(android.location.LocationManager.NETWORK_PROVIDER) && !isWifiToastShown) {
-                        isWifiToastShown = true; // Označíme, že Toast už bol zobrazený
-                        Toast.makeText(HomeActivity.this, "Skipping satellite location - using WIFI", Toast.LENGTH_SHORT).show();
-                    }*/
 
                     if (myMarker != null) {
                         myMarker.setPosition(new LatLng(latitude, longitude));
@@ -550,6 +533,7 @@ public class HomeActivity extends AppCompatActivity implements View.OnClickListe
             e.printStackTrace();
         }
     }
+    */
 
 
 
@@ -1307,18 +1291,22 @@ public class HomeActivity extends AppCompatActivity implements View.OnClickListe
 
 
     private void loadMap() {
-        clearMap();
-        activeMarkers.clear(); // ⬅️ PRIDAJ TENTO RIADOK sem
-
         GPSTracker track = new GPSTracker(this);
         if (track.canGetLocation()) {
             latitude = track.getLatitude();
             longitude = track.getLongitude();
-            getUsersCallForLocation(latitude, longitude);
+
+            // POISTKA: Ak súradnice po prebudení ešte nie sú zamerané, nevoláme Firestore, ale MAPU NECHÁME TAK (nemažeme ju!)
+            if (latitude != null && longitude != null && latitude != 0.0 && longitude != 0.0) {
+                getUsersCallForLocation(latitude, longitude);
+            } else {
+                android.util.Log.w("HomeActivity", "GPSTracker vrátil 0.0, čakám na platné zameranie polohy. Mapu nemažeme!");
+            }
         } else {
             track.showSettingsAlert();
         }
     }
+
 
     private void getProfileCall(final View v) {
         if (user_id == null || user_id.isEmpty()) return;
@@ -1483,9 +1471,12 @@ public class HomeActivity extends AppCompatActivity implements View.OnClickListe
     private void updateProfileInFirestore() {
         if (user_id == null || user_id.isEmpty()) return;
 
-        // Spustí našu Cloud funkciu pre bezpečné a dynamické rozmazanie polohy na serveri!
-        callUpdateLocation(latitude, longitude);
+        // POISTKA: Voláme metódu iba ak súradnice nie sú null (bráni pádu aplikácie) [2]
+        if (latitude != null && longitude != null) {
+            callUpdateLocation(latitude, longitude);
+        }
     }
+
 
 
 
@@ -1739,58 +1730,59 @@ public class HomeActivity extends AppCompatActivity implements View.OnClickListe
         TextView tv_congratulation = dialog.findViewById(R.id.tv_congratulation);
         TextView details_tv2 = dialog.findViewById(R.id.details_tv2);
 
-        // Prepojenie textových popisov
         TextView btnViewProfile = dialog.findViewById(R.id.btn_view_profile);
         TextView sendMessageBtn = dialog.findViewById(R.id.Send_message_btn);
-        Button skipTv = dialog.findViewById(R.id.skip_tv); // V novom XML je to Button
+        Button skipTv = dialog.findViewById(R.id.skip_tv);
 
+        // 1. VÝPOČET SPOLOČNÝCH ZÁUJMOV
+        List<String> common = new ArrayList<>();
+        if (myInterests != null && user.getInterests() != null) {
+            for (String interest : myInterests) {
+                if (user.getInterests().contains(interest)) {
+                    common.add(interest);
+                }
+            }
+        }
+        // Spojíme zoznam do jedného textu: "Coffee, Sports..."
+        String commonText = "Common interests: " + android.text.TextUtils.join(", ", common);
+
+        // 2. NASTAVENIE TEXTOV DO ŠABLÓNY [2]
         tv_congratulation.setText("100% MATCH!");
-        details_tv2.setText("Congratulations! You have common interests.");
+        details_tv2.setText(commonText);
 
-        // 1. Nastavíme statické texty pre popisy (klikateľnosť v Jave vypneme)
         if (btnViewProfile != null) {
             btnViewProfile.setText("For viewing profile click to icon");
-            btnViewProfile.setOnClickListener(null); // Odstránime akúkoľvek akciu
             btnViewProfile.setClickable(false);
         }
-
         if (sendMessageBtn != null) {
             sendMessageBtn.setText("To start chat click to icon");
-            sendMessageBtn.setOnClickListener(null); // Odstránime akúkoľvek akciu
             sendMessageBtn.setClickable(false);
         }
-
-        // 2. Jediné tlačidlo na spodku: OK - Save to History (skipTv)
         if (skipTv != null) {
             skipTv.setText("OK - Save to History and Exit");
             skipTv.setOnClickListener(v -> {
                 saveMatchToHistory(user, "interest");
-                dialog.dismiss(); // Tlačidlo OK dialóg úspešne zatvorí
+                dialog.dismiss();
             });
         }
 
         Glide.with(HomeActivity.this).load(user_image != null && !user_image.isEmpty() ? user_image : R.drawable.logo_1).circleCrop().into(user_profile_image1);
         Glide.with(HomeActivity.this).load(user.getUserImage() != null && !user.getUserImage().isEmpty() ? user.getUserImage() : R.drawable.logo_1).circleCrop().into(match_partner_image);
 
-        // 3. Kliknutie na ikonu partnera vyvolá Popup s voľbami (Zobraziť profil / Čet)
         if (match_partner_image != null) {
             match_partner_image.setOnClickListener(v -> {
                 androidx.appcompat.widget.PopupMenu popup = new androidx.appcompat.widget.PopupMenu(HomeActivity.this, match_partner_image);
                 popup.getMenu().add("View Profile");
                 popup.getMenu().add("Start Chat");
-
                 popup.setOnMenuItemClickListener(item -> {
                     String title = item.getTitle().toString();
                     if (title.equals("View Profile")) {
-                        // Otvorí profil, ale NEZATVORÍ dialóg (takže krok späť ťa vráti do dialógu)
                         Intent intent = new Intent(HomeActivity.this, ViewProfileActivity.class);
                         intent.putExtra("user_id", user.getUserId());
                         startActivity(intent);
                     } else if (title.equals("Start Chat")) {
-                        // KĽÚČOVÝ FIX: Zapíšeme zhodu záujmov a bezpečne inicializujeme správu v chats
                         saveMatchToHistory(user, "interest");
                         sendInitChatMessage(user);
-
                         Intent intent = new Intent(HomeActivity.this, ChatActivity.class);
                         intent.putExtra("receiver_id", user.getUserId());
                         intent.putExtra("name", user.getName());
@@ -1803,20 +1795,14 @@ public class HomeActivity extends AppCompatActivity implements View.OnClickListe
             });
         }
 
-        // Prepojíme vnútorné kontajnery dialógu
         View layMain = parentView.findViewById(R.id.lay_main);
         View dialogLoader = parentView.findViewById(R.id.rl_Loader);
-
-        // Vypneme čierny loader dialógu a ukážeme obsah
-        if (layMain != null) {
-            layMain.setVisibility(View.VISIBLE);
-        }
-        if (dialogLoader != null) {
-            dialogLoader.setVisibility(View.GONE);
-        }
+        if (layMain != null) layMain.setVisibility(View.VISIBLE);
+        if (dialogLoader != null) dialogLoader.setVisibility(View.GONE);
 
         dialog.show();
     }
+
 
 
     // SÚBOR: HomeActivity.java (showProximityMatchDialog)
@@ -2133,109 +2119,120 @@ public class HomeActivity extends AppCompatActivity implements View.OnClickListe
 
     private void showBulkNearbyDialog(List<UsersResult> nearbyUsers) {
         Dialog dialog = new Dialog(HomeActivity.this);
-        dialog.setContentView(R.layout.dialog_bulk_nearby);
+        if (dialog.getWindow() != null && Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) {
+            dialog.getWindow().addFlags(android.view.WindowManager.LayoutParams.FLAG_DRAWS_SYSTEM_BAR_BACKGROUNDS);
+            dialog.getWindow().setStatusBarColor(android.graphics.Color.parseColor("#1d4ed8"));
+        }
+
+        View parentView = getLayoutInflater().inflate(R.layout.activity_match_profile, null);
+        dialog.setContentView(parentView);
         dialog.setCancelable(false);
 
-        EditText edtSearch = dialog.findViewById(R.id.edt_search_nearby);
-        RecyclerView rv = dialog.findViewById(R.id.rv_nearby_users);
-        Button btnClose = dialog.findViewById(R.id.btn_close_bulk);
+        // 1. Skryjeme single-user fotky
+        View imagesContainer = parentView.findViewById(R.id.images_container);
+        if (imagesContainer != null) imagesContainer.setVisibility(View.GONE);
 
-        // Nastavenie RecyclerView na horizontálne rolovanie do strán
-        rv.setLayoutManager(new androidx.recyclerview.widget.LinearLayoutManager(this, androidx.recyclerview.widget.LinearLayoutManager.HORIZONTAL, false));
+        // 2. Zviditeľníme biely zaoblený obdĺžnik s RecyclerView
+        androidx.cardview.widget.CardView cardBulk = parentView.findViewById(R.id.card_bulk_container);
+        RecyclerView rvBulk = parentView.findViewById(R.id.rv_bulk_users);
+        if (cardBulk != null) cardBulk.setVisibility(View.VISIBLE);
 
-        // Adaptér, ktorý naplní zoznam vaším štvorcovým "edge" dizajnom
-        NearbyAdapter adapter = new NearbyAdapter(nearbyUsers, user -> {
-            Intent intent = new Intent(HomeActivity.this, ViewProfileActivity.class);
-            intent.putExtra("user_id", user.getUserId());
-            startActivity(intent);
-            dialog.dismiss();
-        });
-        rv.setAdapter(adapter);
+        TextView tv_congratulation = parentView.findViewById(R.id.tv_congratulation);
+        TextView details_tv2 = parentView.findViewById(R.id.details_tv2);
+        Button btnClose = parentView.findViewById(R.id.skip_tv);
 
-        // Vyhľadávanie v reálnom čase pomocou TextWatchera
-        edtSearch.addTextChangedListener(new android.text.TextWatcher() {
-            @Override
-            public void onTextChanged(CharSequence s, int start, int before, int count) {
-                List<UsersResult> filtered = new ArrayList<>();
-                String query = s.toString().toLowerCase().trim();
-                for (UsersResult u : nearbyUsers) {
-                    if (u.getName().toLowerCase().contains(query) || u.getUsername().toLowerCase().contains(query)) {
-                        filtered.add(u);
-                    }
-                }
-                adapter.updateList(filtered); // Rýchlo zmení zoznam na obrazovke
-            }
-            @Override public void beforeTextChanged(CharSequence s, int start, int count, int after) {}
-            @Override public void afterTextChanged(android.text.Editable s) {}
-        });
+        tv_congratulation.setText("MULTIPLE USERS NEARBY!");
+        details_tv2.setText("There are several matching profiles close to you.");
 
-        btnClose.setOnClickListener(v -> dialog.dismiss());
+        // 3. Nastavenie horizontálneho zoznamu
+        if (rvBulk != null) {
+            rvBulk.setLayoutManager(new androidx.recyclerview.widget.LinearLayoutManager(this, androidx.recyclerview.widget.LinearLayoutManager.HORIZONTAL, false));
+            NearbyAdapter adapter = new NearbyAdapter(nearbyUsers, user -> {
+                Intent intent = new Intent(HomeActivity.this, ViewProfileActivity.class);
+                intent.putExtra("user_id", user.getUserId());
+                startActivity(intent);
+                dialog.dismiss();
+            });
+            rvBulk.setAdapter(adapter);
+        }
 
-        // Nastaví šírku na 85% a výšku na 70% displeja [1, 2]
+        if (btnClose != null) {
+            btnClose.setText("OK - Close");
+            btnClose.setOnClickListener(v -> dialog.dismiss());
+        }
 
+        View layMain = parentView.findViewById(R.id.lay_main);
+        View dialogLoader = parentView.findViewById(R.id.rl_Loader);
+        if (layMain != null) layMain.setVisibility(View.VISIBLE);
+        if (dialogLoader != null) dialogLoader.setVisibility(View.GONE);
+
+        // Nastavenie optimálnej veľkosti okna
         dialog.getWindow().setLayout(
-
                 (int) (getResources().getDisplayMetrics().widthPixels * 0.85),
-
                 (int) (getResources().getDisplayMetrics().heightPixels * 0.70)
-
         );
-
         dialog.show();
     }
+
 
     private void showBulkInterestsDialog(List<UsersResult> matchedUsers) {
         Dialog dialog = new Dialog(HomeActivity.this);
-        dialog.setContentView(R.layout.dialog_bulk_nearby); // Opäť použijeme ten istý XML layout!
+        if (dialog.getWindow() != null && Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) {
+            dialog.getWindow().addFlags(android.view.WindowManager.LayoutParams.FLAG_DRAWS_SYSTEM_BAR_BACKGROUNDS);
+            dialog.getWindow().setStatusBarColor(android.graphics.Color.parseColor("#1d4ed8"));
+        }
+
+        View parentView = getLayoutInflater().inflate(R.layout.activity_match_profile, null);
+        dialog.setContentView(parentView);
         dialog.setCancelable(false);
 
-        EditText edtSearch = dialog.findViewById(R.id.edt_search_nearby);
-        RecyclerView rv = dialog.findViewById(R.id.rv_nearby_users);
-        Button btnClose = dialog.findViewById(R.id.btn_close_bulk);
+        // 1. Skryjeme fotky pre jedného používateľa
+        View imagesContainer = parentView.findViewById(R.id.images_container);
+        if (imagesContainer != null) imagesContainer.setVisibility(View.GONE);
 
-        edtSearch.setHint("Hľadať medzi zhodami záujmov...");
-        rv.setLayoutManager(new androidx.recyclerview.widget.LinearLayoutManager(this, androidx.recyclerview.widget.LinearLayoutManager.HORIZONTAL, false));
+        // 2. Aktivujeme biely obdĺžnik pre hromadný match
+        androidx.cardview.widget.CardView cardBulk = parentView.findViewById(R.id.card_bulk_container);
+        RecyclerView rvBulk = parentView.findViewById(R.id.rv_bulk_users);
+        if (cardBulk != null) cardBulk.setVisibility(View.VISIBLE);
 
-        NearbyAdapter adapter = new NearbyAdapter(matchedUsers, user -> {
-            saveMatchToHistory(user, "interest"); // Uloží do Recent Matches!
-            Intent intent = new Intent(HomeActivity.this, ChatActivity.class);
-            intent.putExtra("receiver_id", user.getUserId());
-            intent.putExtra("name", user.getName());
-            startActivity(intent);
-            dialog.dismiss();
-        });
-        rv.setAdapter(adapter);
+        TextView tv_congratulation = parentView.findViewById(R.id.tv_congratulation);
+        TextView details_tv2 = parentView.findViewById(R.id.details_tv2);
+        Button btnClose = parentView.findViewById(R.id.skip_tv);
 
-        edtSearch.addTextChangedListener(new android.text.TextWatcher() {
-            @Override
-            public void onTextChanged(CharSequence s, int start, int before, int count) {
-                List<UsersResult> filtered = new ArrayList<>();
-                String query = s.toString().toLowerCase().trim();
-                for (UsersResult u : matchedUsers) {
-                    if (u.getName().toLowerCase().contains(query) || u.getUsername().toLowerCase().contains(query)) {
-                        filtered.add(u);
-                    }
-                }
-                adapter.updateList(filtered);
-            }
-            @Override public void beforeTextChanged(CharSequence s, int start, int count, int after) {}
-            @Override public void afterTextChanged(android.text.Editable s) {}
-        });
+        tv_congratulation.setText("MULTIPLE INTEREST MATCHES!");
+        details_tv2.setText("You have common interests with several people.");
 
-        btnClose.setOnClickListener(v -> dialog.dismiss());
+        // 3. Horizontálne listovanie používateľov
+        if (rvBulk != null) {
+            rvBulk.setLayoutManager(new androidx.recyclerview.widget.LinearLayoutManager(this, androidx.recyclerview.widget.LinearLayoutManager.HORIZONTAL, false));
+            NearbyAdapter adapter = new NearbyAdapter(matchedUsers, user -> {
+                saveMatchToHistory(user, "interest");
+                Intent intent = new Intent(HomeActivity.this, ChatActivity.class);
+                intent.putExtra("receiver_id", user.getUserId());
+                intent.putExtra("name", user.getName());
+                startActivity(intent);
+                dialog.dismiss();
+            });
+            rvBulk.setAdapter(adapter);
+        }
 
-        // Nastaví šírku na 85% a výšku na 70% displeja [1, 2]
+        if (btnClose != null) {
+            btnClose.setText("OK - Close");
+            btnClose.setOnClickListener(v -> dialog.dismiss());
+        }
+
+        View layMain = parentView.findViewById(R.id.lay_main);
+        View dialogLoader = parentView.findViewById(R.id.rl_Loader);
+        if (layMain != null) layMain.setVisibility(View.VISIBLE);
+        if (dialogLoader != null) dialogLoader.setVisibility(View.GONE);
 
         dialog.getWindow().setLayout(
-
                 (int) (getResources().getDisplayMetrics().widthPixels * 0.85),
-
                 (int) (getResources().getDisplayMetrics().heightPixels * 0.70)
-
         );
-
         dialog.show();
     }
+
 
 // Pridaj do HomeActivity.java pre zápis aktivity každých 30s:
 

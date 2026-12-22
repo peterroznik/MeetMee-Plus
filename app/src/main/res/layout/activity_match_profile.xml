@@ -2,9 +2,9 @@
 <RelativeLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
     android:background="@color/colorBlue">
 
-    <!-- 1. HLAVNÝ KONTAJNER (lay_main) -->
     <RelativeLayout
         android:id="@+id/lay_main"
         android:layout_width="match_parent"
@@ -12,7 +12,6 @@
         android:padding="24dp"
         android:visibility="gone">
 
-        <!-- Kontajner pre prekrývajúce sa fotky -->
         <RelativeLayout
             android:id="@+id/images_container"
             android:layout_width="match_parent"
@@ -38,7 +37,6 @@
                 android:src="@drawable/logo_1" />
         </RelativeLayout>
 
-        <!-- Text Gratulácie -->
         <TextView
             android:id="@+id/tv_congratulation"
             android:layout_width="match_parent"
@@ -50,7 +48,6 @@
             android:textSize="24sp"
             android:textStyle="bold" />
 
-        <!-- Podrobnosti -->
         <TextView
             android:id="@+id/details_tv2"
             android:layout_width="match_parent"
@@ -61,8 +58,31 @@
             android:textColor="#FFFFFF"
             android:textSize="16sp" />
 
-        <!-- Upravené vertikálne rozloženie, aby sa texty neprekrývali -->
+        <!-- 1. BIELY KARTÓNOVÝ KONTAJNER (Zarovnaný správne medzi textom a tlačidlami) -->
+        <androidx.cardview.widget.CardView
+            android:id="@+id/card_bulk_container"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_below="@id/details_tv2"
+            android:layout_above="@id/bottom_buttons_layout"
+            android:layout_marginTop="16dp"
+            android:layout_marginBottom="16dp"
+            app:cardBackgroundColor="#FFFFFF"
+            app:cardCornerRadius="16dp"
+            app:cardElevation="8dp"
+            android:visibility="gone">
+
+            <androidx.recyclerview.widget.RecyclerView
+                android:id="@+id/rv_bulk_users"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:padding="12dp"
+                android:clipToPadding="false" />
+        </androidx.cardview.widget.CardView>
+
+        <!-- 2. SPODNÉ ROZLOŽENIE TLAČIDIEL (Drží sa na spodku obrazovky) -->
         <LinearLayout
+            android:id="@+id/bottom_buttons_layout"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_alignParentBottom="true"
@@ -70,7 +90,6 @@
             android:orientation="vertical"
             android:gravity="center">
 
-            <!-- Bývalé tlačidlo View Profile zmenené na textový popis s pôvodným ID -->
             <TextView
                 android:id="@+id/btn_view_profile"
                 android:layout_width="match_parent"
@@ -83,7 +102,6 @@
                 android:clickable="false"
                 android:focusable="false" />
 
-            <!-- Bývalé tlačidlo Start Chat zmenené na textový popis s pôvodným ID -->
             <TextView
                 android:id="@+id/Send_message_btn"
                 android:layout_width="match_parent"
@@ -96,7 +114,6 @@
                 android:clickable="false"
                 android:focusable="false" />
 
-            <!-- Výrazné tlačidlo OK (bývalé skip_tv s pôvodným ID) -->
             <Button
                 android:id="@+id/skip_tv"
                 android:layout_width="match_parent"
@@ -105,10 +122,8 @@
                 android:text="OK - save to History and Exit"
                 android:backgroundTint="#000000"
                 android:textColor="#FFD700" />
-
         </LinearLayout>
 
-        <!-- Pomocné skryté tlačidlo pre zladenie s vašou Javou -->
         <Button
             android:id="@+id/match_btn"
             android:layout_width="wrap_content"
@@ -117,7 +132,6 @@
 
     </RelativeLayout>
 
-    <!-- 2. NAČÍTAVACÍ LOADER (rl_Loader) -->
     <RelativeLayout
         android:id="@+id/rl_Loader"
         android:layout_width="match_parent"
@@ -133,5 +147,4 @@
             android:layout_centerInParent="true"
             android:indeterminateTint="#1D4ED8" />
     </RelativeLayout>
-
 </RelativeLayout>
