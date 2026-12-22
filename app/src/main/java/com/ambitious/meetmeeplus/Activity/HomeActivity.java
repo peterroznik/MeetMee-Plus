@@ -201,6 +201,7 @@ public class HomeActivity extends AppCompatActivity implements View.OnClickListe
 
     private boolean hasGpsLock = false;
 
+    private Button btn2d, btn3d, btnSat;
 
 
 
@@ -585,6 +586,15 @@ public class HomeActivity extends AppCompatActivity implements View.OnClickListe
         txt_zoomOut.setOnClickListener(this);
         txt_km.setOnClickListener(this);
         img_gps.setOnClickListener(this);
+
+        btn2d = findViewById(R.id.btn_2d);
+        btn3d = findViewById(R.id.btn_3d);
+        btnSat = findViewById(R.id.btn_sat);
+
+        btn2d.setOnClickListener(this);
+        btn3d.setOnClickListener(this);
+        btnSat.setOnClickListener(this);
+
     }
 
     @Override
@@ -628,7 +638,51 @@ public class HomeActivity extends AppCompatActivity implements View.OnClickListe
             txt_zCount.setText("75");
             CameraUpdate location = CameraUpdateFactory.newLatLngZoom(new LatLng(latitude, longitude), zoomSize);
             mMap.animateCamera(location);
+        } else if (view == btn2d) {
+            if (mMap != null) {
+
+                mMap.setMapType(GoogleMap.MAP_TYPE_NORMAL);
+
+                com.google.android.gms.maps.model.CameraPosition cameraPosition =
+
+                        new com.google.android.gms.maps.model.CameraPosition.Builder(mMap.getCameraPosition())
+
+                                .tilt(0f) // 2D pohľad bez náklonu
+
+                                .build();
+
+                mMap.animateCamera(CameraUpdateFactory.newCameraPosition(cameraPosition));
+
+            }
+
+        } else if (view == btn3d) {
+            if (mMap != null) {
+
+                mMap.setMapType(GoogleMap.MAP_TYPE_NORMAL);
+
+                com.google.android.gms.maps.model.CameraPosition cameraPosition =
+
+                        new com.google.android.gms.maps.model.CameraPosition.Builder(mMap.getCameraPosition())
+
+                                .tilt(45f) // 3D pohľad s náklonom 45°
+
+                                .build();
+
+                mMap.animateCamera(CameraUpdateFactory.newCameraPosition(cameraPosition));
+
+            }
+
+        } else if (view == btnSat) {
+            if (mMap != null) {
+
+                // HYBRID zobrazí satelitné snímky aj s názvami ulíc a miest
+
+                mMap.setMapType(GoogleMap.MAP_TYPE_HYBRID);
+
+            }
+
         }
+
     }
 
     private void showEditDialog() {
