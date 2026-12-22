@@ -1,5 +1,4 @@
 package com.ambitious.meetmeeplus.Adapter;
-
 import android.app.Activity;
 import android.content.Intent;
 import android.view.LayoutInflater;
@@ -7,125 +6,162 @@ import android.view.View;
 import android.view.ViewGroup;
 import android.widget.ImageView;
 import android.widget.TextView;
-
 import androidx.annotation.NonNull;
 import androidx.recyclerview.widget.RecyclerView;
-
 import com.ambitious.meetmeeplus.Activity.ChatActivity;
-import com.ambitious.meetmeeplus.Activity.MatchProfileActivity;
 import com.ambitious.meetmeeplus.Activity.ViewProfileActivity;
 import com.ambitious.meetmeeplus.R;
 import com.ambitious.meetmeeplus.Result.UsersResult;
 import com.bumptech.glide.Glide;
-
 import java.util.List;
-
-//import de.hdodenhof.circleimageview.CircleImageView;
-
+import java.util.Locale;
 
 public class RecentChatListAdapter extends RecyclerView.Adapter<RecentChatListAdapter.MyViewHolder> {
-
     private Activity context;
     private List<UsersResult> list;
+    private Double myLat, myLng;
 
-    public RecentChatListAdapter(Activity context, List<UsersResult> list) {
+
+    public RecentChatListAdapter(Activity context, List<UsersResult> list, Double myLat, Double myLng) {
         this.context = context;
         this.list = list;
+        this.myLat = myLat;
+        this.myLng = myLng;
     }
 
-    @NonNull
-    @Override
-    public MyViewHolder onCreateViewHolder(@NonNull ViewGroup viewGroup, int i) {
-        View mView = LayoutInflater.from(context).inflate(R.layout.recent_chat_list_item, viewGroup, false);
+    @NonNull @Override
+    public MyViewHolder onCreateViewHolder(@NonNull ViewGroup vg, int i) {
+        View mView = LayoutInflater.from(context).inflate(R.layout.recent_chat_list_item, vg, false);
         return new MyViewHolder(mView);
     }
 
+
     @Override
-    public void onBindViewHolder(@NonNull final MyViewHolder myViewHolder, final int i) {
-        UsersResult user = list.get(i);
+    public void onBindViewHolder(@NonNull MyViewHolder holder, int i) {
+        try { // POISTKA: Try-catch na celú metódu zabráni akémukoľvek pádu aplikácie
+            UsersResult user = list.get(i);
+            if (user == null) return;
 
-        // Načítame meno a ďalšie údaje do textových polí...
-        myViewHolder.txt_uname.setText(user.getName());
+            // Predvolené hodnoty
+            if (holder.txt_name != null) holder.txt_name.setText(user.getName());
+            if (holder.txt_uname != null) holder.txt_uname.setText(user.getName());
+            if (holder.txt_distance != null) holder.txt_distance.setText("Distance: Unknown");
+            if (holder.txt_status != null) holder.txt_status.setText("Status: Offline");
 
-        // 1. NAČÍTAME ZVOLENÝ ŠTÝL Z SHAREDPREFERENCES
-        String style = com.ambitious.meetmeeplus.App.MySharedPref.getData(context, "marker_style", "edge");
+            String partnerId = user.getUserId();
+            if (partnerId != null && !partnerId.isEmpty()) {
+                com.google.firebase.firestore.FirebaseFirestore.getInstance()
+                        .collection("users")
+                        .document(partnerId)
+                        .get()
+                        .addOnSuccessListener(doc -> {
+                            if (doc.exists()) {
+                                String realUsername = doc.getString("username");
+                                String realCity = doc.getString("city");
+                                Object latObj = doc.get("lat");
 
-        // 2. DYNAMICKÉ NAČÍTANIE FOTKY CEZ GLIDE PODĽA TÉMY
-        if (style.equalsIgnoreCase("edge")) {
-            // A) HRANATÝ ŠTÝL (Zobrazí fotku ako pekný vycentrovaný štvorec)
-            Glide.with(context)
-                    .load(user.getUserImage())
-                    .placeholder(R.drawable.logo_1)
-                    .centerCrop() // <--- Dokonalý štvorcový orez
-                    .into(myViewHolder.profile_image);
-        } else {
-            // B) OKRÚHLY ŠTÝL (Glide sám asynchrónne oreže fotku do dokonalého kruhu!)
-            Glide.with(context)
-                    .load(user.getUserImage())
-                    .placeholder(R.drawable.logo_1)
-                    .circleCrop() // <--- MAGICKÝ RIADOK PRE AUTOMATICKÝ KRUH
-                    .into(myViewHolder.profile_image);
+                                Object lngObj = doc.get("lng");
+
+                                String uLat = latObj != null ? String.valueOf(latObj) : null;
+
+                                String uLng = lngObj != null ? String.valueOf(lngObj) : null;
+
+                                Boolean isOnline = doc.getBoolean("is_online");
+
+                                if (realUsername != null && holder.txt_uname != null) {
+                                    holder.txt_uname.setText(realUsername);
+                                }
+                                if (holder.txt_city != null) {
+                                    holder.txt_city.setText(realCity != null ? "City: " + realCity : "City: Unknown");
+                                }
+
+                                // Výpočet vzdialenosti
+                                if (uLat != null && uLng != null && !uLat.isEmpty() && !uLng.isEmpty()
+                                        && myLat != null && myLng != null && myLat != 0.0 && myLng != 0.0) {
+                                    try {
+                                        float[] results = new float[1];
+                                        android.location.Location.distanceBetween(
+                                                myLat, myLng,
+                                                Double.parseDouble(uLat), Double.parseDouble(uLng),
+                                                results
+                                        );
+                                        if (holder.txt_distance != null) {
+                                            holder.txt_distance.setText(String.format(Locale.US, "Distance: %.1f km", results[0] / 1000f));
+                                        }
+                                    } catch (Exception ignored) {}
+                                }
+
+                                // Status
+                                if (holder.txt_status != null) {
+                                    if (isOnline != null && isOnline) {
+                                        holder.txt_status.setText("Status: Active");
+                                        holder.txt_status.setTextColor(0xFF4CAF50);
+                                    } else {
+                                        holder.txt_status.setText("Status: Offline");
+                                        holder.txt_status.setTextColor(0xFF757575);
+                                    }
+                                }
+                            }
+                        }).addOnFailureListener(e -> android.util.Log.e("MEETMEE", "Chyba: " + e.getMessage()));
+            }
+
+            // Dátum
+            if (holder.txt_date != null) {
+                if (user.getTimestamp() != 0) {
+                    java.text.SimpleDateFormat sdf = new java.text.SimpleDateFormat("dd.MM.yyyy", Locale.getDefault());
+                    holder.txt_date.setText(sdf.format(new java.util.Date(user.getTimestamp())));
+                } else {
+                    holder.txt_date.setText("");
+                }
+            }
+
+            // Glide fotka
+            if (holder.profile_image != null) {
+                String style = com.ambitious.meetmeeplus.App.MySharedPref.getData(context, "marker_style", "edge");
+                if (style.equalsIgnoreCase("edge")) {
+                    Glide.with(context).load(user.getUserImage()).placeholder(R.drawable.logo_1).centerCrop().into(holder.profile_image);
+                } else {
+                    Glide.with(context).load(user.getUserImage()).placeholder(R.drawable.logo_1).circleCrop().into(holder.profile_image);
+                }
+            }
+        } catch (Exception e) {
+            // Ak by nastala nečakaná chyba, zapíše sa do Logcatu, ale aplikácia nespadne!
+            android.util.Log.e("RecentChatListAdapter", "Chyba v onBindViewHolder: " + e.getMessage());
         }
     }
 
-
-
-    @Override
-    public int getItemCount() {
-        return list.size();
-    }
+    @Override public int getItemCount() { return list.size(); }
 
     public class MyViewHolder extends RecyclerView.ViewHolder {
-
         ImageView profile_image;
-        TextView txt_uname;
+        TextView txt_uname, txt_name, txt_distance, txt_city, txt_status, txt_date; // TU SÚ ZADEKLAROVANÉ POLIA
 
-        public MyViewHolder(@NonNull View itemView) {
-            super(itemView);
+        public MyViewHolder(@NonNull View v) {
+            super(v);
+            profile_image = v.findViewById(R.id.profile_image);
+            txt_uname = v.findViewById(R.id.txt_uname);
+            txt_name = v.findViewById(R.id.txt_name); // TU SÚ PRIRADENÉ POLIA
+            txt_distance = v.findViewById(R.id.txt_distance);
+            txt_city = v.findViewById(R.id.txt_city);
+            txt_status = v.findViewById(R.id.txt_status);
+            txt_date = v.findViewById(R.id.txt_date);
 
-            profile_image = (ImageView) itemView.findViewById(R.id.profile_image);
-
-            txt_uname = itemView.findViewById(R.id.txt_uname);
-
-// Prepíš onClick v RecentChatListAdapter.java:
-            itemView.setOnClickListener(new View.OnClickListener() {
-                @Override
-                public void onClick(View v) {
-                    int pos = getAdapterPosition();
-                    if (pos == RecyclerView.NO_POSITION) return;
-
-                    UsersResult user = list.get(pos); // Používateľ z histórie
-                    final String parentId = user.getUserId();
-                    final String userName = user.getName();
-
-                    String[] options = {"Zobraziť profil", "Spustiť čet"};
-                    androidx.appcompat.app.AlertDialog.Builder builder = new androidx.appcompat.app.AlertDialog.Builder(context);
-                    builder.setTitle("Čo chcete urobiť s " + userName + "?");
-                    builder.setItems(options, new android.content.DialogInterface.OnClickListener() {
-                        @Override
-                        public void onClick(android.content.DialogInterface dialog, int which) {
+            v.setOnClickListener(view -> {
+                int pos = getAdapterPosition();
+                if (pos == RecyclerView.NO_POSITION) return;
+                UsersResult user = list.get(pos);
+                String[] options = {"Zobraziť profil", "Spustiť čet"};
+                new androidx.appcompat.app.AlertDialog.Builder(context)
+                        .setTitle("Čo chcete urobiť s " + user.getName() + "?")
+                        .setItems(options, (dialog, which) -> {
                             if (which == 0) {
-
-                                Intent intent = new Intent(context, ViewProfileActivity.class);
-
-                                intent.putExtra("user_id", parentId);
-
-                                context.startActivity(intent);
-
-                            } else if (which == 1) {
-                                // 2. Spustiť čet
-                                Intent intent = new Intent(context, ChatActivity.class);
-                                intent.putExtra("receiver_id", parentId);
-                                intent.putExtra("name", userName);
-                                context.startActivity(intent);
+                                context.startActivity(new Intent(context, ViewProfileActivity.class).putExtra("user_id", user.getUserId()));
+                            } else {
+                                context.startActivity(new Intent(context, ChatActivity.class).putExtra("receiver_id", user.getUserId()).putExtra("name", user.getName()));
                             }
-                        }
-                    });
-                    builder.show();
-                }
+                        }).show();
             });
-
-
         }
     }
+
 }

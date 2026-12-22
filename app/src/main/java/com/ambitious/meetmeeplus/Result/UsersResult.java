@@ -39,10 +39,12 @@ public class UsersResult {
     private String address;
     @SerializedName("lat")
     @Expose
-    private String lat;
+    private Object lat; // Zmenené na Object (podporuje Double z Firestore aj String z API)
+
     @SerializedName("lng")
     @Expose
-    private String lng;
+    private Object lng; // Zmenené na Object (podporuje Double z Firestore aj String z API)
+
     @SerializedName("state")
     @Expose
     private String state;
@@ -102,7 +104,8 @@ public class UsersResult {
     private Object liked;
     @SerializedName("age")
     @Expose
-    private Integer age;
+    private Object age; // Zmenené na Object kvôli miešaniu typov (String/Integer) v databáze
+
     @SerializedName("likes")
     @Expose
     private Integer likes;
@@ -193,21 +196,35 @@ public class UsersResult {
         this.address = address;
     }
 
-    public  String getLat() {
-        return lat;
+    // Getter vráti String, takže zvyšok tvojho kódu netreba vôbec meniť!
+
+    public String getLat() {
+
+        return lat != null ? String.valueOf(lat) : null;
+
     }
 
-    public void setLat(String lat) {
+
+    public void setLat(Object lat) {
+
         this.lat = lat;
+
     }
 
-    public  String getLng() {
-        return lng;
+
+    public String getLng() {
+
+        return lng != null ? String.valueOf(lng) : null;
+
     }
 
-    public void setLng(String lng) {
+
+    public void setLng(Object lng) {
+
         this.lng = lng;
+
     }
+
 
     public String getState() {
         return state;
@@ -362,12 +379,35 @@ public class UsersResult {
     }
 
     public Integer getAge() {
-        return age;
+
+        if (age == null) return 0;
+
+        if (age instanceof Number) {
+
+            return ((Number) age).intValue();
+
+        }
+
+        try {
+
+            return Integer.parseInt(String.valueOf(age).trim());
+
+        } catch (Exception e) {
+
+            return 0;
+
+        }
+
     }
 
-    public void setAge(Integer age) {
+
+
+    public void setAge(Object age) {
+
         this.age = age;
+
     }
+
 
     public Integer getLikes() {
         return likes;
@@ -408,6 +448,29 @@ public class UsersResult {
 
         this.city = city;
 
+    }
+    @SerializedName("is_online")
+    @Expose
+    private boolean isOnline;
+
+    @SerializedName("timestamp")
+    @Expose
+    private long timestamp;
+
+    public boolean isOnline() {
+        return isOnline;
+    }
+
+    public void setOnline(boolean online) {
+        this.isOnline = online;
+    }
+
+    public long getTimestamp() {
+        return timestamp;
+    }
+
+    public void setTimestamp(long timestamp) {
+        this.timestamp = timestamp;
     }
 
 

@@ -16,11 +16,11 @@ import android.widget.RelativeLayout;
 import com.ambitious.meetmeeplus.Adapter.RecentChatListAdapter;
 import com.ambitious.meetmeeplus.App.FirestoreHelper;
 import com.ambitious.meetmeeplus.App.CustomSnakbar;
+import com.ambitious.meetmeeplus.App.GPSTracker;
 import com.ambitious.meetmeeplus.R;
 import com.ambitious.meetmeeplus.Result.UsersResult;
 
 import java.util.List;
-
 
 public class HistoryActivity extends AppCompatActivity implements View.OnClickListener {
 
@@ -29,6 +29,7 @@ public class HistoryActivity extends AppCompatActivity implements View.OnClickLi
     private RelativeLayout rl_Loader;
     private String user_id;
     private LinearLayout lay_not;
+    private Double latitude = 0.0, longitude = 0.0;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -41,8 +42,16 @@ public class HistoryActivity extends AppCompatActivity implements View.OnClickLi
     @Override
     protected void onResume() {
         super.onResume();
+
+        // NOVÉ: Získanie GPS súradníc pre výpočet vzdialenosti v histórii
+        GPSTracker track = new GPSTracker(this);
+        if (track.canGetLocation()) {
+            latitude = track.getLatitude();
+            longitude = track.getLongitude();
+        }
+
         loadHistory();
-        loadRecentMatches(); // NOVÉ: Spustí načítanie prepojení
+        loadRecentMatches();
     }
 
     private void findId() {
@@ -53,11 +62,7 @@ public class HistoryActivity extends AppCompatActivity implements View.OnClickLi
         rl_Loader = findViewById(R.id.rl_Loader);
 
         back_btn.setOnClickListener(this);
-
-        // NOVÉ: Inicializujeme LayoutManagery hneď tu! Predchádza to pádom pri načítavaní.
         chats_rv.setLayoutManager(new LinearLayoutManager(this, RecyclerView.VERTICAL, false));
-
-        // Matches sa budú scrollovať horizontálne (zľava doprava):
         recent_rv.setLayoutManager(new LinearLayoutManager(this, RecyclerView.HORIZONTAL, false));
     }
 
@@ -69,13 +74,14 @@ public class HistoryActivity extends AppCompatActivity implements View.OnClickLi
     }
 
     private void loadHistory() {
-        rl_Loader.setVisibility(View.GONE);
+        rl_Loader.setVisibility(View.VISIBLE);
         FirestoreHelper.getRecentConversations(user_id, new FirestoreHelper.FirestoreCallback<List<UsersResult>>() {
             @Override
             public void onSuccess(List<UsersResult> activeChats) {
                 rl_Loader.setVisibility(View.GONE);
                 if (activeChats != null && !activeChats.isEmpty()) {
-                    RecentChatListAdapter adapter = new RecentChatListAdapter(HistoryActivity.this, activeChats);
+                    // ODOSIELAME SÚRADNICE DO ADAPTÉRA
+                    RecentChatListAdapter adapter = new RecentChatListAdapter(HistoryActivity.this, activeChats, latitude, longitude);
                     chats_rv.setAdapter(adapter);
                     chats_rv.setVisibility(View.VISIBLE);
                     lay_not.setVisibility(View.GONE);
@@ -94,46 +100,24 @@ public class HistoryActivity extends AppCompatActivity implements View.OnClickLi
         });
     }
 
-    // 2. Uprav metódu na načítanie matches takto:
-
     private void loadRecentMatches() {
-
         FirestoreHelper.getRecentMatches(user_id, new FirestoreHelper.FirestoreCallback<List<UsersResult>>() {
-
             @Override
-
             public void onSuccess(List<UsersResult> result) {
-
                 if (result != null && !result.isEmpty()) {
-
-                    // Použijeme rovnaký adaptér aj pre Matches! [1.1.4]
-
-                    RecentChatListAdapter adapter = new RecentChatListAdapter(HistoryActivity.this, result);
-
+                    // ODOSIELAME SÚRADNICE DO ADAPTÉRA
+                    RecentChatListAdapter adapter = new RecentChatListAdapter(HistoryActivity.this, result, latitude, longitude);
                     recent_rv.setAdapter(adapter);
-
                     recent_rv.setVisibility(View.VISIBLE);
-
                 } else {
-
                     recent_rv.setVisibility(View.GONE);
-
                 }
-
             }
-
 
             @Override
-
             public void onFailure(String errorMessage) {
-
                 Log.e("HistoryActivity", "Matches error: " + errorMessage);
-
             }
-
         });
-
     }
-
-
 }
