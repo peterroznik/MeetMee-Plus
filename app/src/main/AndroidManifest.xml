@@ -127,7 +127,8 @@
             android:exported="false" />
         <activity
             android:name=".Activity.HomeActivity"
-            android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize"
+            android:resizeableActivity="true"
+            android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|density"
             android:exported="true" />
         <activity
             android:name=".Activity.ConfirmActivity"
