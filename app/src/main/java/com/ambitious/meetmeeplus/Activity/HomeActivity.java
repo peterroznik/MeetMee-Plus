@@ -154,6 +154,9 @@ public class HomeActivity extends AppCompatActivity implements View.OnClickListe
     private List<String> myInterests = new ArrayList<>();
     private java.util.Set<String> shownMatchPopups = new java.util.HashSet<>();
 
+    // Poistka pre zobrazené okná blízkosti (proximity)
+    private java.util.Set<String> shownProximityPopups = new java.util.HashSet<>();
+
     private android.location.LocationManager locationManager;
     private android.location.LocationListener locationListener;
 
@@ -777,162 +780,92 @@ public class HomeActivity extends AppCompatActivity implements View.OnClickListe
         FirestoreHelper.getUsersList(user_id, new FirestoreHelper.FirestoreCallback<List<UsersResult>>() {
             @Override
             public void onSuccess(List<UsersResult> resultList) {
-                rl_Loader.setVisibility(View.GONE);
+                if (rl_Loader != null) rl_Loader.setVisibility(View.GONE);
                 if (mMap == null) return;
 
-                //clearMap();   -- preblikavanie markerov
-                //updateMarkersOnMap(resultList); -- prekreslenie markerov, nefunguje
-
-
-                activeMarkers.clear(); // ⬅️ PRIDAJ TENTO RIADOK sem
-
-                drawMyOwnMarker();
-
-                // Vytvoríme dva samostatné zoznamy pre hromadné zhluky
+                // Vytvoríme dva čisté zoznamy pre hľadanie zhody
                 List<UsersResult> nearbyList = new ArrayList<>();
                 List<UsersResult> interestMatchList = new ArrayList<>();
 
-                // 1. Nastavíme si predvolenú vzdialenosť (keby sa mapa ešte len načítavala)
-
                 float distance = 50.0f;
 
-
-// 2. Ak už máme mapu (mMap) načítanú, vypočítame vzdialenosť dynamicky z obrazovky
-
                 if (mMap != null) {
-
                     try {
-
                         VisibleRegion visibleRegion = mMap.getProjection().getVisibleRegion();
-
                         float[] distanceResults = new float[1];
-
                         Location.distanceBetween(
-
                                 visibleRegion.farLeft.latitude, visibleRegion.farLeft.longitude,
-
                                 visibleRegion.nearRight.latitude, visibleRegion.nearRight.longitude,
-
                                 distanceResults
-
                         );
-
                         distance = (distanceResults[0] / 2) / 1000; // Rádius viditeľného okna v km
-
                     } catch (Exception e) {
-
                         Log.e("HomeActivity", "Chyba pri získavaní VisibleRegion", e);
-
                     }
-
                 }
 
-
-// 3. A teraz pokračuje tvoj cyklus prechádzania používateľov, ktorý sme už upravili:
-
-               /* for (UsersResult user : resultList) {
-
+                // 1. LOGICKÝ CYKLUS: Vyhľadávanie blízkych polôh a zhody záujmov
+                for (UsersResult user : resultList) {
                     if (user.getUserId().equalsIgnoreCase(user_id)) continue;
-
                     if (user.getLat() == null || user.getLng() == null) continue;
 
-
                     try {
-
                         double userLat = Double.parseDouble(user.getLat());
-
                         double userLng = Double.parseDouble(user.getLng());
 
-
                         float[] results = new float[1];
-
                         Location.distanceBetween(centerLat, centerLng, userLat, userLng, results);
-
                         float distanceInKm = results[0] / 1000;
 
-
                         // Blízka poloha (< 200 m)
-
                         if (distanceInKm <= 0.2) {
-
                             nearbyList.add(user);
-
                         }
 
-
-                        // Sem vstupuje naša nová dynamická vzdialenosť "distance"!
-
+                        // Zhoda záujmov (vo vnútri viditeľnej vzdialenosti na mape)
                         if (distanceInKm <= distance) {
-
                             List<String> otherInterests = user.getInterests();
 
-
-
                             int matchPercent = 0;
-
                             if (myInterests != null && !myInterests.isEmpty() && otherInterests != null && !otherInterests.isEmpty()) {
-
                                 matchPercent = calculateMatchPercentage(myInterests, otherInterests);
-
                             }
 
-
-                            if (matchPercent == 100) {
-
+                            // PRE TEST DOČASNE: Aspoň jeden spoločný záujem (> 0) namiesto prísnych 100 [2]
+                            if (matchPercent > 0) {
                                 interestMatchList.add(user);
-
                             }
-
-
-                            String textToShow = (user.getCity() != null) ? user.getCity() : "";
-
-                            String otherNameWithAge = user.getName() + ((user.getAge() != null && user.getAge() > 0) ? " (" + user.getAge() + ")" : "");
-
-
-                            addCustomMarker(userLat, userLng, user.getUserImage(), otherNameWithAge, textToShow, new Gson().toJson(user));
-
                         }
-
                     } catch (NumberFormatException e) {
-
                         Log.e("HomeActivity", "Chyba pri prevode", e);
-
                     }
+                }
 
-                }   */  // Koniec cyklu for
-
-                // KĽÚČOVÁ ZMENA: Žiadne clearMap()! Iba plynulá aktualizácia.
-
+                // 2. RAKETOVÉ VYKRESLENIE: Plynulá aktualizácia markerov na mape bez blikania!
                 updateMarkersOnMap(resultList);
-
 
                 // 3. SPRACOVANIE: Blízka poloha (< 200 m)
                 if (nearbyList.size() > 2) {
                     showBulkNearbyDialog(nearbyList);
-
                 } else if (nearbyList.size() == 1) {
-
-                showProximityMatchDialog(nearbyList.get(0)); // ⬅️ KĽÚČOVÝ FIX pre jedného usera nablízku! [2]
-
+                    showProximityMatchDialog(nearbyList.get(0)); // Jedna blízka zhoda
                 }
 
-
-            // 4. SPRACOVANIE: Zhoda záujmov (Interests)
+                // 4. SPRACOVANIE: Zhoda záujmov (Interests)
                 if (interestMatchList.size() > 1) {
-                    // Ak je viac zhod, ukážeme hromadný zoznam záujmov
-                    showBulkInterestsDialog(interestMatchList);
+                    showBulkInterestsDialog(interestMatchList); // Hromadný popup
                 } else if (interestMatchList.size() == 1) {
-                    // Ak je len jedna jediná zhoda, ukážeme klasické pekné okno s dvoma fotkami
-                    showInterestMatchDialog(interestMatchList.get(0));
+                    showInterestMatchDialog(interestMatchList.get(0)); // Pekný popup s fotkami
                 }
             }
 
             @Override
             public void onFailure(String errorMessage) {
-                rl_Loader.setVisibility(View.GONE);
+                if (rl_Loader != null) rl_Loader.setVisibility(View.GONE);
             }
         });
     }
+
 
 
 
@@ -1889,8 +1822,11 @@ public class HomeActivity extends AppCompatActivity implements View.OnClickListe
     // SÚBOR: HomeActivity.java (showProximityMatchDialog)
     // V HomeActivity.java prepíš celú metódu showProximityMatchDialog():
     private void showProximityMatchDialog(UsersResult user) {
-        if (shownMatchPopups.contains(user.getUserId())) return;
-        shownMatchPopups.add(user.getUserId());
+        // KĽÚČOVÝ FIX: Použijeme samostatnú poistku pre blízkosť
+
+        if (shownProximityPopups.contains(user.getUserId())) return;
+
+        shownProximityPopups.add(user.getUserId());
 
         Dialog dialog = new Dialog(HomeActivity.this);
         if (dialog.getWindow() != null && Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) {
