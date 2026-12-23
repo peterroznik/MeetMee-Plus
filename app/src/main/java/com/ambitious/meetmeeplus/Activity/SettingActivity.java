@@ -70,6 +70,7 @@ public class SettingActivity extends AppCompatActivity implements View.OnClickLi
 
         boolean isEdge = getData(this, "marker_style", "edge").equalsIgnoreCase("edge"); // ZMENENÉ TU!
 
+
         switchtoggleButton.setChecked(isEdge);
 
         //currentLanguage = getData(this, "lng", "en");

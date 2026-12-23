@@ -129,7 +129,11 @@ public class RecentChatListAdapter extends RecyclerView.Adapter<RecentChatListAd
                     java.text.SimpleDateFormat sdf = new java.text.SimpleDateFormat("dd.MM.yyyy", Locale.getDefault());
                     holder.txt_date.setText(sdf.format(new java.util.Date(user.getTimestamp())));
                 } else {
-                    holder.txt_date.setText("");
+
+                    //holder.txt_date.setText("");
+                    // Ak je timestamp v databáze prázdny (0), vypíšeme záložný text
+
+                    holder.txt_date.setText("Date: None");
                 }
             }
 

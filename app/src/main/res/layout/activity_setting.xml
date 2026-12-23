@@ -415,6 +415,7 @@
                     android:checked="true"
                     android:text=" "
                     android:textOff=""
+                    android:visibility="gone"
                     android:textOn="" />
 
             </RelativeLayout>

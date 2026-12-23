@@ -965,7 +965,9 @@ public class HomeActivity extends AppCompatActivity implements View.OnClickListe
                         .into(new CustomTarget<Bitmap>() {
                             @Override
                             public void onResourceReady(@NonNull Bitmap resource, @Nullable Transition<? super Bitmap> transition) {
-                                String style = getData(HomeActivity.this, "marker_style", "edge");
+
+                                String style = "edge";
+
                                 Bitmap finalMarker;
 
                                 if (style.equalsIgnoreCase("edge")) {
@@ -1107,7 +1109,8 @@ public class HomeActivity extends AppCompatActivity implements View.OnClickListe
 
                                         public void onResourceReady(@NonNull Bitmap resource, @Nullable Transition<? super Bitmap> transition) {
 
-                                            String style = getData(HomeActivity.this, "marker_style", "edge");
+                                            //String style = getData(HomeActivity.this, "marker_style", "edge");
+                                            String style = "edge";
 
                                             Bitmap finalMarker;
 
@@ -1202,7 +1205,9 @@ public class HomeActivity extends AppCompatActivity implements View.OnClickListe
 
     private Marker addCustomMarker(double latitude, double longitude, String image, String name, String distance, String data) {
         LatLng latLng = new LatLng(latitude, longitude);
-        String style = getData(HomeActivity.this, "marker_style", "edge");
+
+        //String style = getData(HomeActivity.this, "marker_style", "edge");
+        String style = "edge";
 
         String usernameVal = "";
         String ageVal = "";
@@ -2499,6 +2504,26 @@ public class HomeActivity extends AppCompatActivity implements View.OnClickListe
                 data.put("match_type", "interest");
                 FirebaseFirestore.getInstance().collection("matches").add(data);
             });
+
+            // 2. NOVÝ ZÁPIS PRE PARTNERA (Partner ID -> Moje ID) - Spustí popup na druhom telefóne!
+
+            limitHistorySize(user.getUserId(), () -> {
+
+                Map<String, Object> data = new HashMap<>();
+
+                data.put("user_id", user.getUserId());
+
+                data.put("partner_id", user_id);
+
+                data.put("timestamp", System.currentTimeMillis());
+
+                data.put("match_type", "interest");
+
+                FirebaseFirestore.getInstance().collection("matches").add(data);
+
+            });
+
+
         } else if (matchType.equals("proximity")) {
             // Vyčistíme históriu pre mňa a zapíšeme
             limitHistorySize(user_id, () -> {
@@ -2635,6 +2660,11 @@ public class HomeActivity extends AppCompatActivity implements View.OnClickListe
         ImageView imgProfile = view.findViewById(R.id.img_profile_icon);
         Button btnOkSave = view.findViewById(R.id.btn_ok_save);
 
+        // NAJPRV NASTAVÍME PREDVOLENÝ TEXT PRE LADENIE XML
+
+        btnOkSave.setText("Distance: Calculating...");
+
+
         activeDialog = new AlertDialog.Builder(this).setView(view).setCancelable(false).create();
 
         // 1. ZÍSKAME ID DRUHÉHO POUŽÍVATEĽA
@@ -2661,16 +2691,33 @@ public class HomeActivity extends AppCompatActivity implements View.OnClickListe
                     }
                 }
 
-                // 3. VÝPOČET A NASTAVENIE TEXTU S METRAMI
-                if (partnerLat != 0.0 && partnerLng != 0.0 && latitude != null && longitude != null) {
+// 3. VÝPOČET A NASTAVENIE TEXTU S METRAMI
+                if (latitude != null && longitude != null && latitude != 0.0 && longitude != 0.0 && partnerLat != 0.0 && partnerLng != 0.0) {
                     float[] results = new float[1];
                     Location.distanceBetween(latitude, longitude, partnerLat, partnerLng, results);
                     float dist = results[0];
                     String distStr = dist < 1000 ? String.format(Locale.US, "%.0f m", dist) : String.format(Locale.US, "%.1f km", dist / 1000f);
                     btnOkSave.setText("Distance: " + distStr + " - Save to History");
+
+                } else if (latitude == null || longitude == null || (latitude == 0.0 && longitude == 0.0)) {
+                    // NAJPRV BEZPEČNÝ NULL-CHECK! Ak tvoje GPS nemá signál
+                    btnOkSave.setText("Distance: My GPS Null - Save to History");
+
+                } else if (partnerLat == 0.0 || partnerLng == 0.0) {
+                    // Ak partner nemá súradnice v databáze
+                    btnOkSave.setText("Distance: Partner GPS Null - Save to History");
+
+                } else {
+                    // Všeobecná záloha
+                    btnOkSave.setText("Distance: Unknown - Save to History");
                 }
+
+
+
             }
-        });
+
+        }).addOnFailureListener(e -> btnOkSave.setText("Distance: Error - Save to History"));
+
 
         imgProfile.setOnClickListener(v -> {
             PopupMenu popup = new PopupMenu(this, imgProfile);
