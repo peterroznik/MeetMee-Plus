@@ -12,12 +12,10 @@ import androidx.appcompat.widget.AppCompatTextView;
 import androidx.recyclerview.widget.RecyclerView;
 
 import android.app.Dialog;
-import android.content.Context;
 import android.content.Intent;
 import android.graphics.Bitmap;
 import android.graphics.Canvas;
 import android.graphics.drawable.Drawable;
-import android.location.Address;
 import android.location.Location;
 //import android.location.LocationRequest;
 import android.os.Build;
@@ -48,7 +46,6 @@ import android.widget.TextView;
 import android.widget.Toast;
 
 import com.ambitious.meetmeeplus.App.AppConfig;
-import com.ambitious.meetmeeplus.App.CustomSnakbar;
 import com.ambitious.meetmeeplus.App.FirestoreHelper;
 import com.ambitious.meetmeeplus.App.GPSTracker;
 import com.ambitious.meetmeeplus.App.MyBounceInterpolator;
@@ -61,7 +58,6 @@ import com.google.android.gms.location.FusedLocationProviderClient;
 import com.google.android.gms.location.LocationCallback;
 import com.google.android.gms.location.LocationResult;
 import com.google.android.gms.location.LocationServices;
-import com.google.android.gms.location.Priority;
 import com.google.android.gms.maps.CameraUpdate;
 import com.google.android.gms.maps.CameraUpdateFactory;
 import com.google.android.gms.maps.GoogleMap;
@@ -79,7 +75,6 @@ import com.google.firebase.firestore.DocumentChange;
 import com.google.firebase.firestore.GeoPoint;
 import com.google.firebase.firestore.QuerySnapshot;
 import com.google.firebase.firestore.SetOptions;
-import com.google.firebase.functions.FirebaseFunctions;
 import com.google.firebase.messaging.FirebaseMessaging;
 import com.google.gson.Gson;
 
@@ -103,24 +98,9 @@ import java.util.Map;
 
 import com.google.firebase.firestore.FirebaseFirestore;
 
-import android.os.Looper; // pre Looper.getMainLooper()
-import com.google.android.gms.location.LocationCallback; // pre callback
 import com.google.android.gms.location.LocationRequest; // pre Google LocationRequest
-import com.google.android.gms.location.LocationResult; // pre locationResult
-import com.google.android.gms.location.Priority; // pre Priority.PRIORITY_HIGH_ACCURACY
 
-import android.content.Intent;
-import android.view.View;
-import android.widget.Button;
-import android.widget.ImageView;
 import androidx.appcompat.app.AlertDialog;
-import com.google.firebase.firestore.DocumentChange;
-
-import android.graphics.Bitmap;
-import android.graphics.Canvas;
-import com.google.android.gms.maps.model.BitmapDescriptorFactory;
-
-
 
 
 public class HomeActivity extends AppCompatActivity implements View.OnClickListener, OnMapReadyCallback {
@@ -202,6 +182,12 @@ public class HomeActivity extends AppCompatActivity implements View.OnClickListe
     private boolean hasGpsLock = false;
 
     private Button btn2d, btn3d, btnSat;
+
+    private boolean isInitialLoad = true; // Ignoruje staré matches pri štarte
+
+    private boolean isInitialChatLoad = true;
+
+
 
 
     @Override
@@ -427,14 +413,14 @@ public class HomeActivity extends AppCompatActivity implements View.OnClickListe
     protected void onResume() {
         super.onResume();
 
-        // 1. ZÁLOHA SÚRADNÍC: Najprv rýchlo načítame súradnice, aby neboli null! [2]
+        // 1. ZÁLOHA SÚRADNÍC: Najprv rýchlo načítame súradnice, aby neboli null!
         GPSTracker track = new GPSTracker(this);
         if (track.canGetLocation()) {
             latitude = track.getLatitude();
             longitude = track.getLongitude();
         }
 
-        // 2. Bezpečne načítame profil a aktualizujeme Firestore
+        // 2. Bezpečne načítame profil (startLocationUpdates sa spustí až po úspešnom stiahnutí!)
         getProfileCall(txt_km);
         updateProfileInFirestore();
 
@@ -457,13 +443,12 @@ public class HomeActivity extends AppCompatActivity implements View.OnClickListe
                     }
                 }
             });
-        } catch (SecurityException ignored) {
-        }
+        } catch (SecurityException ignored) {}
 
         FirestoreHelper.updateOnlineStatus(user_id, true);
-        startLocationUpdates();
-
+        // ODSTRÁNENÉ: startLocationUpdates() odtiaľto vymazávame!
     }
+
 
 
     @Override
@@ -848,12 +833,10 @@ public class HomeActivity extends AppCompatActivity implements View.OnClickListe
                 if (rl_Loader != null) rl_Loader.setVisibility(View.GONE);
                 if (mMap == null) return;
 
-                // Vytvoríme dva čisté zoznamy pre hľadanie zhody
                 List<UsersResult> nearbyList = new ArrayList<>();
                 List<UsersResult> interestMatchList = new ArrayList<>();
 
-                float distance = 50.0f;
-
+                float mapViewportRadiusKm = 50.0f; // Živý rádius výrezu mapy v km (ZMENENÉ TU!)
                 if (mMap != null) {
                     try {
                         VisibleRegion visibleRegion = mMap.getProjection().getVisibleRegion();
@@ -863,13 +846,12 @@ public class HomeActivity extends AppCompatActivity implements View.OnClickListe
                                 visibleRegion.nearRight.latitude, visibleRegion.nearRight.longitude,
                                 distanceResults
                         );
-                        distance = (distanceResults[0] / 2) / 1000; // Rádius viditeľného okna v km
+                        mapViewportRadiusKm = (distanceResults[0] / 2) / 1000f; // Živý rádius v km
                     } catch (Exception e) {
                         Log.e("HomeActivity", "Chyba pri získavaní VisibleRegion", e);
                     }
                 }
 
-                // 1. LOGICKÝ CYKLUS: Vyhľadávanie blízkych polôh a zhody záujmov
                 for (UsersResult user : resultList) {
                     if (user.getUserId().equalsIgnoreCase(user_id)) continue;
                     if (user.getLat() == null || user.getLng() == null) continue;
@@ -880,47 +862,63 @@ public class HomeActivity extends AppCompatActivity implements View.OnClickListe
 
                         float[] results = new float[1];
                         Location.distanceBetween(centerLat, centerLng, userLat, userLng, results);
-                        float distanceInKm = results[0] / 1000;
+                        float distanceInM = results[0]; // Vzdialenosť v metroch
+                        float distanceInKm = results[0] / 1000f; // Vzdialenosť v km
 
-                        // Blízka poloha (< 200 m)
-                        if (distanceInKm <= 0.2) {
+                        // 1. FILTROVANIE PRE POLOHU (Nearby < 100 m / Riadok .remove() z else je vymazaný)
+                        if (distanceInM <= 30) { // Zmeň na 30 pre test na stole! - default 100m
                             nearbyList.add(user);
+                        }  else {
+
+                            // DYNAMICKÝ RESET POLOHY: Odstráni z pamäte iba tohto jedného konkrétneho človeka!
+
+                            shownProximityPopups.remove(user.getUserId());
+
                         }
 
-                        // Zhoda záujmov (vo vnútri viditeľnej vzdialenosti na mape)
-                        if (distanceInKm <= distance) {
-                            List<String> otherInterests = user.getInterests();
 
+                        // 2. FILTROVANIE PRE ZÁUJMY (Podľa výrezu mapy / Riadok .remove() je vymazaný)
+                        if (distanceInKm <= mapViewportRadiusKm) {
+                            List<String> otherInterests = user.getInterests();
                             int matchPercent = 0;
                             if (myInterests != null && !myInterests.isEmpty() && otherInterests != null && !otherInterests.isEmpty()) {
                                 matchPercent = calculateMatchPercentage(myInterests, otherInterests);
                             }
-
-                            // PRE TEST DOČASNE: Aspoň jeden spoločný záujem (> 0) namiesto prísnych 100 [2]
                             if (matchPercent > 0) {
                                 interestMatchList.add(user);
                             }
                         }
+
                     } catch (NumberFormatException e) {
                         Log.e("HomeActivity", "Chyba pri prevode", e);
                     }
                 }
 
-                // 2. RAKETOVÉ VYKRESLENIE: Plynulá aktualizácia markerov na mape bez blikania!
+                // Aktualizácia markerov na mape
                 updateMarkersOnMap(resultList);
 
-                // 3. SPRACOVANIE: Blízka poloha (< 200 m)
+                // SPRACOVANIE: Blízka poloha (< 100 m)
                 if (nearbyList.size() > 2) {
                     showBulkNearbyDialog(nearbyList);
                 } else if (nearbyList.size() == 1) {
-                    showProximityMatchDialog(nearbyList.get(0)); // Jedna blízka zhoda
+                    UsersResult target = nearbyList.get(0);
+                    if (!shownProximityPopups.contains(target.getUserId())) {
+                        shownProximityPopups.add(target.getUserId());
+                        showProximityMatchDialog(target, true);
+                        saveMatchToHistory(target, "proximity");
+                    }
                 }
 
-                // 4. SPRACOVANIE: Zhoda záujmov (Interests)
+                // SPRACOVANIE: Zhoda záujmov (Podľa viditeľného okna)
                 if (interestMatchList.size() > 1) {
-                    showBulkInterestsDialog(interestMatchList); // Hromadný popup
+                    showBulkInterestsDialog(interestMatchList);
                 } else if (interestMatchList.size() == 1) {
-                    showInterestMatchDialog(interestMatchList.get(0)); // Pekný popup s fotkami
+                    UsersResult target = interestMatchList.get(0);
+                    if (!shownMatchPopups.contains(target.getUserId())) {
+                        shownMatchPopups.add(target.getUserId());
+                        showInterestMatchDialog(target, true);
+                        saveMatchToHistory(target, "interest");
+                    }
                 }
             }
 
@@ -930,6 +928,9 @@ public class HomeActivity extends AppCompatActivity implements View.OnClickListe
             }
         });
     }
+
+
+
 
 
     private void drawMyOwnMarker() {
@@ -1174,7 +1175,7 @@ public class HomeActivity extends AppCompatActivity implements View.OnClickListe
                                     int matchPercent = calculateMatchPercentage(myInterests, otherInterests);
 
                                     if (matchPercent == 100) {
-                                        showInterestMatchDialog(list.get(i));
+                                        showInterestMatchDialog(list.get(i), true);
                                     }
 
                                     String textToShow = matchPercent > 0
@@ -1386,6 +1387,12 @@ public class HomeActivity extends AppCompatActivity implements View.OnClickListe
         FirestoreHelper.getUserProfile(user_id, new FirestoreHelper.FirestoreCallback<JSONObject>() {
             @Override
             public void onSuccess(JSONObject object) {
+
+                // Vyčistíme lokálne poistky pri načítaní nového profilu (vyrieši zmenu v nastaveniach!)
+                shownMatchPopups.clear();
+
+
+
                 try {
                     user_image = object.optString("user_image", "");
                     user_name = object.optString("name", "");
@@ -1432,6 +1439,10 @@ public class HomeActivity extends AppCompatActivity implements View.OnClickListe
                         loadMap();
 
                     }
+
+                    // 🛠️ PRIDAJ TENTO JEDEN RIADOK SEM NA KONIEC onSuccess():
+
+                    startLocationUpdates(); // Spustí GPS aktualizácie až po kompletnom načítaní nových záujmov!
 
 
                 } catch (Exception e) {
@@ -1788,91 +1799,55 @@ public class HomeActivity extends AppCompatActivity implements View.OnClickListe
 
     // SÚBOR: HomeActivity.java (NAHRAĎ TIE DVE PÔVODNÉ METÓDY TÝMTO BLOKOM)
 
-    private void showInterestMatchDialog(UsersResult user) {
+    private void showInterestMatchDialog(UsersResult user, boolean isFromDatabase) {
+
+        // RAM poistku kontrolujeme IBA vtedy, ak ide o lokálnu detekciu
+
+
+        if (!isFromDatabase) {
+
+            if (shownMatchPopups.contains(user.getUserId())) return;
+
+            shownMatchPopups.add(user.getUserId());
+
+        }
+
+
         if (shownMatchPopups.contains(user.getUserId())) return;
         shownMatchPopups.add(user.getUserId());
 
         Dialog dialog = new Dialog(HomeActivity.this);
-        if (dialog.getWindow() != null && Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) {
-            dialog.getWindow().addFlags(android.view.WindowManager.LayoutParams.FLAG_DRAWS_SYSTEM_BAR_BACKGROUNDS);
-            dialog.getWindow().setStatusBarColor(android.graphics.Color.parseColor("#1d4ed8"));
-        }
-
+        dialog.requestWindowFeature(Window.FEATURE_NO_TITLE);
+        dialog.getWindow().setBackgroundDrawableResource(android.R.color.transparent);
         View parentView = getLayoutInflater().inflate(R.layout.activity_match_profile, null);
         dialog.setContentView(parentView);
-
         dialog.setCancelable(false);
-        dialog.setCanceledOnTouchOutside(false);
 
         ImageView match_partner_image = dialog.findViewById(R.id.match_partner_image);
         ImageView user_profile_image1 = dialog.findViewById(R.id.user_profile_image1);
         TextView tv_congratulation = dialog.findViewById(R.id.tv_congratulation);
         TextView details_tv2 = dialog.findViewById(R.id.details_tv2);
-
-        TextView btnViewProfile = dialog.findViewById(R.id.btn_view_profile);
-        TextView sendMessageBtn = dialog.findViewById(R.id.Send_message_btn);
         Button skipTv = dialog.findViewById(R.id.skip_tv);
 
-        // 1. VÝPOČET SPOLOČNÝCH ZÁUJMOV
+        // Spoločné záujmy
         List<String> common = new ArrayList<>();
         if (myInterests != null && user.getInterests() != null) {
             for (String interest : myInterests) {
-                if (user.getInterests().contains(interest)) {
-                    common.add(interest);
-                }
+                if (user.getInterests().contains(interest)) common.add(interest);
             }
         }
-        // Spojíme zoznam do jedného textu: "Coffee, Sports..."
         String commonText = "Common interests: " + android.text.TextUtils.join(", ", common);
 
-        // 2. NASTAVENIE TEXTOV DO ŠABLÓNY [2]
         tv_congratulation.setText("100% MATCH!");
-        details_tv2.setText(commonText);
+        details_tv2.setText(commonText); // Vypíše spoločné záujmy!
 
-        if (btnViewProfile != null) {
-            btnViewProfile.setText("For viewing profile click to icon");
-            btnViewProfile.setClickable(false);
-        }
-        if (sendMessageBtn != null) {
-            sendMessageBtn.setText("To start chat click to icon");
-            sendMessageBtn.setClickable(false);
-        }
         if (skipTv != null) {
-            skipTv.setText("OK - Save to History and Exit");
-            skipTv.setOnClickListener(v -> {
-                saveMatchToHistory(user, "interest");
-                dialog.dismiss();
-            });
+            skipTv.setText("OK - Exit");
+            skipTv.setOnClickListener(v -> dialog.dismiss());
         }
 
-        Glide.with(HomeActivity.this).load(user_image != null && !user_image.isEmpty() ? user_image : R.drawable.logo_1).circleCrop().into(user_profile_image1);
-        Glide.with(HomeActivity.this).load(user.getUserImage() != null && !user.getUserImage().isEmpty() ? user.getUserImage() : R.drawable.logo_1).circleCrop().into(match_partner_image);
-
-        if (match_partner_image != null) {
-            match_partner_image.setOnClickListener(v -> {
-                androidx.appcompat.widget.PopupMenu popup = new androidx.appcompat.widget.PopupMenu(HomeActivity.this, match_partner_image);
-                popup.getMenu().add("View Profile");
-                popup.getMenu().add("Start Chat");
-                popup.setOnMenuItemClickListener(item -> {
-                    String title = item.getTitle().toString();
-                    if (title.equals("View Profile")) {
-                        Intent intent = new Intent(HomeActivity.this, ViewProfileActivity.class);
-                        intent.putExtra("user_id", user.getUserId());
-                        startActivity(intent);
-                    } else if (title.equals("Start Chat")) {
-                        saveMatchToHistory(user, "interest");
-                        sendInitChatMessage(user);
-                        Intent intent = new Intent(HomeActivity.this, ChatActivity.class);
-                        intent.putExtra("receiver_id", user.getUserId());
-                        intent.putExtra("name", user.getName());
-                        startActivity(intent);
-                        dialog.dismiss();
-                    }
-                    return true;
-                });
-                popup.show();
-            });
-        }
+        Glide.with(HomeActivity.this).load(user_image).circleCrop().into(user_profile_image1);
+        Glide.with(HomeActivity.this).load(user.getUserImage()).circleCrop().into(match_partner_image);
 
         View layMain = parentView.findViewById(R.id.lay_main);
         View dialogLoader = parentView.findViewById(R.id.rl_Loader);
@@ -1881,104 +1856,73 @@ public class HomeActivity extends AppCompatActivity implements View.OnClickListe
 
         dialog.show();
     }
+
 
 
     // SÚBOR: HomeActivity.java (showProximityMatchDialog)
     // V HomeActivity.java prepíš celú metódu showProximityMatchDialog():
-    private void showProximityMatchDialog(UsersResult user) {
-        // KĽÚČOVÝ FIX: Použijeme samostatnú poistku pre blízkosť
+    private void showProximityMatchDialog(UsersResult user, boolean isFromDatabase) {
+
+        // RAM poistku kontrolujeme IBA vtedy, ak ide    o lokálnu detekciu
+
+
+        if (!isFromDatabase) {
+
+            if (shownProximityPopups.contains(user.getUserId())) return;
+
+            shownProximityPopups.add(user.getUserId());
+
+        }
+
 
         if (shownProximityPopups.contains(user.getUserId())) return;
-
         shownProximityPopups.add(user.getUserId());
 
         Dialog dialog = new Dialog(HomeActivity.this);
-        if (dialog.getWindow() != null && Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) {
-            dialog.getWindow().addFlags(android.view.WindowManager.LayoutParams.FLAG_DRAWS_SYSTEM_BAR_BACKGROUNDS);
-            dialog.getWindow().setStatusBarColor(android.graphics.Color.parseColor("#1d4ed8"));
-        }
-
+        dialog.requestWindowFeature(Window.FEATURE_NO_TITLE);
+        dialog.getWindow().setBackgroundDrawableResource(android.R.color.transparent);
         View parentView = getLayoutInflater().inflate(R.layout.activity_match_profile, null);
         dialog.setContentView(parentView);
-
         dialog.setCancelable(false);
-        dialog.setCanceledOnTouchOutside(false);
 
         ImageView match_partner_image = dialog.findViewById(R.id.match_partner_image);
         ImageView user_profile_image1 = dialog.findViewById(R.id.user_profile_image1);
         TextView tv_congratulation = dialog.findViewById(R.id.tv_congratulation);
         TextView details_tv2 = dialog.findViewById(R.id.details_tv2);
-
-        TextView btnViewProfile = dialog.findViewById(R.id.btn_view_profile);
-        TextView sendMessageBtn = dialog.findViewById(R.id.Send_message_btn);
         Button skipTv = dialog.findViewById(R.id.skip_tv);
 
-        // Prispôsobíme texty pre blízku vzdialenosť
+        // Výpočet vzdialenosti (Zo živého GeoPointu)
+        String distStr = "";
+        if (user.getLat() != null && user.getLng() != null && !user.getLat().isEmpty() && !user.getLng().isEmpty()
+                && latitude != null && longitude != null && latitude != 0.0 && longitude != 0.0) {
+            try {
+                float[] results = new float[1];
+                Location.distanceBetween(latitude, longitude, Double.parseDouble(user.getLat()), Double.parseDouble(user.getLng()), results);
+                float dist = results[0];
+                distStr = dist < 1000 ? String.format(Locale.US, "%.0f m", dist) : String.format(Locale.US, "%.1f km", dist / 1000f);
+            } catch (Exception ignored) {}
+        }
+
         tv_congratulation.setText("USER NEARBY!");
-        details_tv2.setText("Congratulations! You are near each other.");
+        details_tv2.setText(!distStr.isEmpty() ? "Distance: " + distStr + "\nCongratulations! You are near." : "Congratulations! You are near.");
 
-        // Statické texty popiskov
-        if (btnViewProfile != null) {
-            btnViewProfile.setText("For viewing profile click to icon");
-            btnViewProfile.setOnClickListener(null);
-            btnViewProfile.setClickable(false);
-        }
-        if (sendMessageBtn != null) {
-            sendMessageBtn.setText("To start chat click to icon");
-            sendMessageBtn.setOnClickListener(null);
-            sendMessageBtn.setClickable(false);
-        }
-
-        // Jediné spodné tlačidlo OK
         if (skipTv != null) {
-            skipTv.setText("OK - Save to History and Exit");
-            skipTv.setOnClickListener(v -> {
-                saveMatchToHistory(user, "proximity");
-                dialog.dismiss();
-            });
+            skipTv.setText("OK - Exit");
+            skipTv.setOnClickListener(v -> dialog.dismiss());
         }
 
-        Glide.with(HomeActivity.this).load(user_image != null && !user_image.isEmpty() ? user_image : R.drawable.logo_1).circleCrop().into(user_profile_image1);
-        Glide.with(HomeActivity.this).load(user.getUserImage() != null && !user.getUserImage().isEmpty() ? user.getUserImage() : R.drawable.logo_1).circleCrop().into(match_partner_image);
+        Glide.with(HomeActivity.this).load(user_image).circleCrop().into(user_profile_image1);
+        Glide.with(HomeActivity.this).load(user.getUserImage()).circleCrop().into(match_partner_image);
 
-        // Odkryjeme obsah a bezpečne skryjeme loader dialógu! [1, 2]
         View layMain = parentView.findViewById(R.id.lay_main);
         View dialogLoader = parentView.findViewById(R.id.rl_Loader);
         if (layMain != null) layMain.setVisibility(View.VISIBLE);
         if (dialogLoader != null) dialogLoader.setVisibility(View.GONE);
 
-        // Kliknutie na fotku vyvolá PopupMenu [1]
-        if (match_partner_image != null) {
-            match_partner_image.setOnClickListener(v -> {
-                androidx.appcompat.widget.PopupMenu popup = new androidx.appcompat.widget.PopupMenu(HomeActivity.this, match_partner_image);
-                popup.getMenu().add("View Profile");
-                popup.getMenu().add("Start Chat");
-
-                popup.setOnMenuItemClickListener(item -> {
-                    String title = item.getTitle().toString();
-                    if (title.equals("View Profile")) {
-                        Intent intent = new Intent(HomeActivity.this, ViewProfileActivity.class);
-                        intent.putExtra("user_id", user.getUserId());
-                        startActivity(intent);
-                    } else if (title.equals("Start Chat")) {
-                        // KĽÚČOVÝ FIX: Zapíšeme zhodu blízkosti pre oboch a bezpečne odošleme štartovaciu správu do chats
-                        saveMatchToHistory(user, "proximity");
-                        sendInitChatMessage(user);
-
-                        Intent intent = new Intent(HomeActivity.this, ChatActivity.class);
-                        intent.putExtra("receiver_id", user.getUserId());
-                        intent.putExtra("name", user.getName());
-                        startActivity(intent);
-                        dialog.dismiss();
-                    }
-                    return true;
-                });
-                popup.show();
-            });
-        }
-
         dialog.show();
     }
+
+
 
 
     private void showIncomingChatRequestDialog(UsersResult sender) {
@@ -2060,7 +2004,7 @@ public class HomeActivity extends AppCompatActivity implements View.OnClickListe
 
         if (skipTv != null) {
 
-            skipTv.setText("Dismiss / Odmietnuť");
+            skipTv.setText("Dismiss");
 
             skipTv.setOnClickListener(v -> dialog.dismiss());
 
@@ -2153,6 +2097,10 @@ public class HomeActivity extends AppCompatActivity implements View.OnClickListe
     private void saveMatchToHistory(UsersResult user, String matchType) {
 
         if (user_id == null || user.getUserId() == null) return;
+
+        // Zápis vykonáme okamžite! Lokálne RAM poistky nás chránia pred duplicitami počas behu appky.
+
+        //writeMatchToFirestore(user, matchType);
 
 
         // KĽÚČOVÁ POISTKA: Najprv overíme, či už tento match v DB existuje [2]
@@ -2359,30 +2307,30 @@ public class HomeActivity extends AppCompatActivity implements View.OnClickListe
     }
 
     private void startChatListener() {
-        appStartTime = System.currentTimeMillis();
-
+        isInitialChatLoad = true; // Reset pri každom prebudení
         chatListener = FirebaseFirestore.getInstance().collection("chats")
                 .whereEqualTo("receiver_id", user_id)
                 .addSnapshotListener((snapshots, e) -> {
                     if (e != null || snapshots == null) return;
 
+                    // IGNORUJEME STARÉ SPRÁVY PRI PRVOM SPOJENÍ
+                    if (isInitialChatLoad) {
+                        isInitialChatLoad = false;
+                        return;
+                    }
+
                     for (com.google.firebase.firestore.DocumentChange dc : snapshots.getDocumentChanges()) {
-                        // Reagujeme iba na novo pridané správy v databáze [1]
                         if (dc.getType() == com.google.firebase.firestore.DocumentChange.Type.ADDED) {
                             com.google.firebase.firestore.DocumentSnapshot doc = dc.getDocument();
-                            Long ts = doc.getLong("timestamp");
-
-                            // Poistka: Správa musí byť doručená až po zapnutí aplikácie
-                            if (ts != null && ts > appStartTime) {
-                                String senderId = doc.getString("sender_id");
-                                if (senderId != null) {
-                                    fetchSenderAndShowDialog(senderId);
-                                }
+                            String senderId = doc.getString("sender_id");
+                            if (senderId != null) {
+                                fetchSenderAndShowDialog(senderId);
                             }
                         }
                     }
                 });
     }
+
 
     private void fetchSenderAndShowDialog(String senderId) {
         // Načítame profil odosielateľa cez tvoj existujúci FirestoreHelper
@@ -2413,55 +2361,105 @@ public class HomeActivity extends AppCompatActivity implements View.OnClickListe
     }
 
     private void startMatchesListener() {
-        matchesStartTime = System.currentTimeMillis();
+
+        isInitialLoad = true; // Vždy resetujeme pri prebudení
 
         matchesListener = FirebaseFirestore.getInstance().collection("matches")
                 .whereEqualTo("user_id", user_id)
                 .addSnapshotListener((snapshots, e) -> {
-                    if (e != null || snapshots == null) return;
+                    if (snapshots == null) return;
+
+                    // POISTKA: Ignorujeme prvé načítanie historických dát z databázy
+
+                    if (isInitialLoad) {
+
+                        isInitialLoad = false;
+
+                        return; // Staré prepojenia len načítame do pamäte, popupy nevyskočia!
+
+                    }
+
 
                     for (com.google.firebase.firestore.DocumentChange dc : snapshots.getDocumentChanges()) {
+
                         if (dc.getType() == com.google.firebase.firestore.DocumentChange.Type.ADDED) {
+
                             com.google.firebase.firestore.DocumentSnapshot doc = dc.getDocument();
-                            Long ts = doc.getLong("timestamp");
 
-                            // Reagujeme len na nové stretnutia vygenerované po zapnutí appky [2]
-                            // KĽÚČOVÝ FIX pre časový posun zariadení:
 
-                            if (ts != null && ts > (matchesStartTime - 300000)) { // 5-minútová tolerancia
-                                String partnerId = doc.getString("partner_id");
-                                String matchType = doc.getString("match_type");
-                                if (partnerId != null && matchType != null) {
-                                    fetchPartnerAndShowMatchDialog(partnerId, matchType);
-                                }
+                            String partnerId = doc.getString("partner_id");
+
+                            String matchType = doc.getString("match_type");
+
+
+                            Toast.makeText(this, "Nový Match: " + matchType + " | Partner: " + partnerId, Toast.LENGTH_SHORT).show();
+
+
+                            // SPÚŠŤAME FUNKCIU NAČÍTANIA PROFILU (Bezpečná a odkomentovaná)
+
+                            if (partnerId != null && matchType != null) {
+
+                                fetchPartnerAndShowMatchDialog(partnerId, matchType);
+
+
                             }
+
+
+
                         }
+
                     }
+
                 });
     }
 
+
     private void fetchPartnerAndShowMatchDialog(String partnerId, String matchType) {
-        FirestoreHelper.getUserProfile(partnerId, new FirestoreHelper.FirestoreCallback<org.json.JSONObject>() {
-            @Override
-            public void onSuccess(org.json.JSONObject object) {
-                UsersResult partner = new UsersResult();
-                partner.setUserId(partnerId);
-                partner.setName(object.optString("name", "Užívateľ"));
-                partner.setUserImage(object.optString("user_image", ""));
+        FirebaseFirestore.getInstance().collection("users").document(partnerId)
+                .get()
+                .addOnSuccessListener(doc -> {
+                    if (doc.exists()) {
+                        UsersResult partner = new UsersResult();
+                        partner.setUserId(partnerId);
+                        partner.setName(doc.getString("name"));
+                        partner.setUserImage(doc.getString("user_image"));
+                        partner.setCity(doc.getString("city"));
 
-                // Podľa typu stretnutia zo serveru vyvoláme správne okno
-                if ("interest".equalsIgnoreCase(matchType)) {
-                    showInterestMatchDialog(partner);
-                } else if ("proximity".equalsIgnoreCase(matchType)) {
-                    showProximityMatchDialog(partner);
-                }
-            }
+                        // NAČÍTANIE ŽIVÉHO GEOPOINTU (Vyrieši 724m chybu)
+                        com.google.firebase.firestore.GeoPoint publicLoc = doc.getGeoPoint("public_location");
+                        if (publicLoc != null) {
+                            partner.setLat(String.valueOf(publicLoc.getLatitude()));
+                            partner.setLng(String.valueOf(publicLoc.getLongitude()));
+                        } else {
+                            partner.setLat(String.valueOf(doc.get("lat")));
+                            partner.setLng(String.valueOf(doc.get("lng")));
+                        }
 
-            @Override
-            public void onFailure(String errorMessage) {
-            }
-        });
+                        // BEZPEČNÉ NAČÍTANIE ZÁUJMOM
+                        List<String> partnerInterests = (List<String>) doc.get("interests");
+                        partner.setInterests(partnerInterests);
+
+                        // Spustenie správneho popupu
+                        if ("interest".equalsIgnoreCase(matchType)) {
+
+
+                            showInterestMatchDialog(partner, true); // ZMENENÉ TU!
+
+
+                        } else if ("proximity".equalsIgnoreCase(matchType)) {
+
+                            showProximityMatchDialog(partner, true);
+
+                        }
+
+                        //showProximityMatchDialog(target, false);
+
+
+                    }
+                }).addOnFailureListener(e -> android.util.Log.e("HomeActivity", "Chyba: " + e.getMessage()));
     }
+
+
 
     private void stopMatchesListener() {
         if (matchesListener != null) {
@@ -2555,9 +2553,9 @@ public class HomeActivity extends AppCompatActivity implements View.OnClickListe
                 .addOnCompleteListener(task -> {
                     if (task.isSuccessful() && task.getResult() != null) {
                         List<com.google.firebase.firestore.DocumentSnapshot> docs = task.getResult().getDocuments();
-                        if (docs.size() >= 10) {
-                            // Vymažeme najstaršie, aby po zápise nového bolo v histórii presne 10 najnovších
-                            int deleteCount = docs.size() - 9;
+                        // ZVÄČŠENÉ NA 20 PREPOJENÍ V HISTÓRII
+                        if (docs.size() >= 20) {
+                            int deleteCount = docs.size() - 19;
                             for (int i = 0; i < deleteCount; i++) {
                                 docs.get(i).getReference().delete();
                             }
@@ -2566,6 +2564,7 @@ public class HomeActivity extends AppCompatActivity implements View.OnClickListe
                     onComplete.run();
                 });
     }
+
 
 // 2. METÓDA: Spustenie odposluchu polohy s vysokou presnosťou pre všetky verzie Androidu
 
@@ -2660,17 +2659,25 @@ public class HomeActivity extends AppCompatActivity implements View.OnClickListe
         ImageView imgProfile = view.findViewById(R.id.img_profile_icon);
         Button btnOkSave = view.findViewById(R.id.btn_ok_save);
 
-        // NAJPRV NASTAVÍME PREDVOLENÝ TEXT PRE LADENIE XML
+        // KĽÚČOVÝ FIX: Skryjeme globálny loader HomeActivity (rieši čierne okno!)
+        if (rl_Loader != null) {
+            rl_Loader.setVisibility(View.GONE);
+        }
 
-        btnOkSave.setText("Distance: Calculating...");
+        // NAČÍTANIE TEXTU POD HLAVIČKOU (Používame už LEN detalis_tv - 100% červená čiara zmizne!)
+        TextView detailsTv = view.findViewById(R.id.details_tv);
 
+        if (detailsTv != null) {
+            detailsTv.setText("Distance: Calculating...");
+        } else {
+            btnOkSave.setText("Distance: Calculating...");
+        }
 
         activeDialog = new AlertDialog.Builder(this).setView(view).setCancelable(false).create();
 
-        // 1. ZÍSKAME ID DRUHÉHO POUŽÍVATEĽA
         String otherUserId = matchId.replace(user_id, "").replace("_", "");
+        final TextView finalDetailsTv = detailsTv; // Bezpečné priradenie pre dopyt
 
-        // 2. NAČÍTAME SÚRADNICE (GEOPOINT) DRUHÉHO POUŽÍVATEĽA PRE VÝPOČET VZDIALENOSTI
         db.collection("users").document(otherUserId).get().addOnSuccessListener(doc -> {
             if (doc.exists()) {
                 double partnerLat = 0.0;
@@ -2691,40 +2698,44 @@ public class HomeActivity extends AppCompatActivity implements View.OnClickListe
                     }
                 }
 
-// 3. VÝPOČET A NASTAVENIE TEXTU S METRAMI
+                // BEZPEČNÝ VÝPOČET S NULL-CHECKOM NA ZAČIATKU
                 if (latitude != null && longitude != null && latitude != 0.0 && longitude != 0.0 && partnerLat != 0.0 && partnerLng != 0.0) {
                     float[] results = new float[1];
                     Location.distanceBetween(latitude, longitude, partnerLat, partnerLng, results);
                     float dist = results[0];
                     String distStr = dist < 1000 ? String.format(Locale.US, "%.0f m", dist) : String.format(Locale.US, "%.1f km", dist / 1000f);
-                    btnOkSave.setText("Distance: " + distStr + " - Save to History");
 
-                } else if (latitude == null || longitude == null || (latitude == 0.0 && longitude == 0.0)) {
-                    // NAJPRV BEZPEČNÝ NULL-CHECK! Ak tvoje GPS nemá signál
-                    btnOkSave.setText("Distance: My GPS Null - Save to History");
-
-                } else if (partnerLat == 0.0 || partnerLng == 0.0) {
-                    // Ak partner nemá súradnice v databáze
-                    btnOkSave.setText("Distance: Partner GPS Null - Save to History");
-
+                    if (finalDetailsTv != null) {
+                        finalDetailsTv.setText("Distance: " + distStr);
+                        btnOkSave.setText("Save to History");
+                    } else {
+                        btnOkSave.setText("Distance: " + distStr + " - Save to History");
+                    }
                 } else {
-                    // Všeobecná záloha
-                    btnOkSave.setText("Distance: Unknown - Save to History");
+                    // BEZPEČNÝ ZÁPIS CHYBY PRIAMO POD FOTKU (Už nezamrzne na "Calculating...")
+                    String errorMsg = "Distance: Unknown";
+                    if (latitude == null || longitude == null || (latitude == 0.0 && longitude == 0.0)) {
+                        errorMsg = "Distance: My GPS Null";
+                    } else if (partnerLat == 0.0 || partnerLng == 0.0) {
+                        errorMsg = "Distance: Partner GPS Null";
+                    }
+
+                    if (finalDetailsTv != null) {
+                        finalDetailsTv.setText(errorMsg);
+                        btnOkSave.setText("Save to History");
+                    } else {
+                        btnOkSave.setText(errorMsg + " - Save to History");
+                    }
                 }
-
-
-
             }
-
-        }).addOnFailureListener(e -> btnOkSave.setText("Distance: Error - Save to History"));
-
+        });
 
         imgProfile.setOnClickListener(v -> {
             PopupMenu popup = new PopupMenu(this, imgProfile);
-            popup.getMenu().add("Show Profile");
+            popup.getMenu().add("Zobraz Profil");
             popup.getMenu().add("Start Chat");
             popup.setOnMenuItemClickListener(item -> {
-                if ("Show Profile".equals(item.getTitle())) {
+                if ("Zobraz Profil".equals(item.getTitle())) {
                     Intent intent = new Intent(HomeActivity.this, ProfileActivity.class);
                     intent.putExtra("OTHER_USER_ID", otherUserId);
                     startActivity(intent);
@@ -2747,6 +2758,9 @@ public class HomeActivity extends AppCompatActivity implements View.OnClickListe
 
         activeDialog.show();
     }
+
+
+
 
 
     private void startChatActivity(String matchId) {
