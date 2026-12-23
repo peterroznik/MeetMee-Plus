@@ -434,16 +434,27 @@ public class HomeActivity extends AppCompatActivity implements View.OnClickListe
 
         // OKAMŽITÝ JEDNORAZOVÝ ZÁPIS PRI PREBUDENÍ / ODMINIMALIZOVANÍ
         try {
+
             fusedLocationClient.getLastLocation().addOnSuccessListener(this, location -> {
-                if (location != null) {
+
+                if (location != null && location.getAccuracy() <= 20) { // IBA PRESNÁ POLOHA (pod 20m)
+
                     double myLat = location.getLatitude();
+
                     double myLng = location.getLongitude();
+
                     if (myLat != 0.0 && myLng != 0.0) {
+
                         saveLocationToFirestore(myLat, myLng);
+
                     }
+
                 }
+
             });
+
         } catch (SecurityException ignored) {}
+
 
         FirestoreHelper.updateOnlineStatus(user_id, true);
         // ODSTRÁNENÉ: startLocationUpdates() odtiaľto vymazávame!
@@ -2115,11 +2126,28 @@ public class HomeActivity extends AppCompatActivity implements View.OnClickListe
 
                 .addOnCompleteListener(task -> {
 
-                    if (task.isSuccessful() && task.getResult() != null && task.getResult().isEmpty()) {
+                    if (task.isSuccessful() && task.getResult() != null) {
 
                         // Match v DB ešte nie je, môžeme ho bezpečne zapísať [2]
+                        if (task.getResult().isEmpty()) {
 
-                        writeMatchToFirestore(user, matchType);
+                            // Match v DB ešte nie je, zapíšeme nový
+
+                            writeMatchToFirestore(user, matchType);
+
+                        } else {
+
+                            // KĽÚČOVÝ FIX: Ak match už existuje, aktualizujeme mu čas na najnovší!
+
+                            for (com.google.firebase.firestore.DocumentSnapshot doc : task.getResult().getDocuments()) {
+
+                                doc.getReference().update("timestamp", System.currentTimeMillis());
+
+                            }
+
+                        }
+
+                        //writeMatchToFirestore(user, matchType);
 
                     } else {
 
@@ -2361,7 +2389,6 @@ public class HomeActivity extends AppCompatActivity implements View.OnClickListe
     }
 
     private void startMatchesListener() {
-
         isInitialLoad = true; // Vždy resetujeme pri prebudení
 
         matchesListener = FirebaseFirestore.getInstance().collection("matches")
@@ -2369,49 +2396,30 @@ public class HomeActivity extends AppCompatActivity implements View.OnClickListe
                 .addSnapshotListener((snapshots, e) -> {
                     if (snapshots == null) return;
 
-                    // POISTKA: Ignorujeme prvé načítanie historických dát z databázy
-
+                    // POISTKA: Ignorujeme prvé načítanie starých matches z databázy
                     if (isInitialLoad) {
-
                         isInitialLoad = false;
-
-                        return; // Staré prepojenia len načítame do pamäte, popupy nevyskočia!
-
+                        return;
                     }
 
-
                     for (com.google.firebase.firestore.DocumentChange dc : snapshots.getDocumentChanges()) {
-
                         if (dc.getType() == com.google.firebase.firestore.DocumentChange.Type.ADDED) {
-
                             com.google.firebase.firestore.DocumentSnapshot doc = dc.getDocument();
 
-
                             String partnerId = doc.getString("partner_id");
-
                             String matchType = doc.getString("match_type");
-
 
                             Toast.makeText(this, "Nový Match: " + matchType + " | Partner: " + partnerId, Toast.LENGTH_SHORT).show();
 
-
-                            // SPÚŠŤAME FUNKCIU NAČÍTANIA PROFILU (Bezpečná a odkomentovaná)
-
+                            // ODKOMENTOVANÉ A OPRAVENÉ VOLANIE!
                             if (partnerId != null && matchType != null) {
-
                                 fetchPartnerAndShowMatchDialog(partnerId, matchType);
-
-
                             }
-
-
-
                         }
-
                     }
-
                 });
     }
+
 
 
     private void fetchPartnerAndShowMatchDialog(String partnerId, String matchType) {
@@ -2449,6 +2457,7 @@ public class HomeActivity extends AppCompatActivity implements View.OnClickListe
                         } else if ("proximity".equalsIgnoreCase(matchType)) {
 
                             showProximityMatchDialog(partner, true);
+                            //showProximityMatchDialog(partnerId, true);
 
                         }
 

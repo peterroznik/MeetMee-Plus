@@ -126,7 +126,7 @@ public class RecentChatListAdapter extends RecyclerView.Adapter<RecentChatListAd
             // Dátum
             if (holder.txt_date != null) {
                 if (user.getTimestamp() != 0) {
-                    java.text.SimpleDateFormat sdf = new java.text.SimpleDateFormat("dd.MM.yyyy", Locale.getDefault());
+                    java.text.SimpleDateFormat sdf = new java.text.SimpleDateFormat("dd.MM.yyyy HH:mm", Locale.getDefault());
                     holder.txt_date.setText(sdf.format(new java.util.Date(user.getTimestamp())));
                 } else {
 
