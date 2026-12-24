@@ -5,6 +5,9 @@ import com.google.gson.annotations.SerializedName;
 
 import java.util.List;
 
+import com.google.firebase.Timestamp;
+
+
 public class UsersResult {
     @SerializedName("user_id")
     @Expose
@@ -18,7 +21,7 @@ public class UsersResult {
     @SerializedName("name")
     @Expose
     private String name;
-
+    private Timestamp Timestamp; // alebo "date", podľa názvu poľa vo Firestore
     private String city;
     @Expose
     private String mobile;

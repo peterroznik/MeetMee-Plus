@@ -847,7 +847,7 @@ public class HomeActivity extends AppCompatActivity implements View.OnClickListe
                 List<UsersResult> nearbyList = new ArrayList<>();
                 List<UsersResult> interestMatchList = new ArrayList<>();
 
-                float mapViewportRadiusKm = 50.0f; // Živý rádius výrezu mapy v km (ZMENENÉ TU!)
+                float mapViewportRadiusKm = 50.0f;
                 if (mMap != null) {
                     try {
                         VisibleRegion visibleRegion = mMap.getProjection().getVisibleRegion();
@@ -857,9 +857,9 @@ public class HomeActivity extends AppCompatActivity implements View.OnClickListe
                                 visibleRegion.nearRight.latitude, visibleRegion.nearRight.longitude,
                                 distanceResults
                         );
-                        mapViewportRadiusKm = (distanceResults[0] / 2) / 1000f; // Živý rádius v km
+                        mapViewportRadiusKm = (distanceResults[0] / 2) / 1000f;
                     } catch (Exception e) {
-                        Log.e("HomeActivity", "Chyba pri získavaní VisibleRegion", e);
+                        Log.e("HomeActivity", "Chyba pri získavaní výrezu", e);
                     }
                 }
 
@@ -873,31 +873,30 @@ public class HomeActivity extends AppCompatActivity implements View.OnClickListe
 
                         float[] results = new float[1];
                         Location.distanceBetween(centerLat, centerLng, userLat, userLng, results);
-                        float distanceInM = results[0]; // Vzdialenosť v metroch
-                        float distanceInKm = results[0] / 1000f; // Vzdialenosť v km
+                        float distanceInM = results[0];
+                        float distanceInKm = results[0] / 1000f;
 
-                        // 1. FILTROVANIE PRE POLOHU (Nearby < 100 m / Riadok .remove() z else je vymazaný)
-                        if (distanceInM <= 30) { // Zmeň na 30 pre test na stole! - default 100m
+                        // 1. Poloha (< 30 m pre test na stole)
+                        if (distanceInM <= 30) {
                             nearbyList.add(user);
-                        }  else {
-
-                            // DYNAMICKÝ RESET POLOHY: Odstráni z pamäte iba tohto jedného konkrétneho človeka!
-
+                        } else {
                             shownProximityPopups.remove(user.getUserId());
-
                         }
 
-
-                        // 2. FILTROVANIE PRE ZÁUJMY (Podľa výrezu mapy / Riadok .remove() je vymazaný)
+                        // 2. Záujmy (Vyžadujeme aspoň 50% zhodu!)
                         if (distanceInKm <= mapViewportRadiusKm) {
                             List<String> otherInterests = user.getInterests();
                             int matchPercent = 0;
                             if (myInterests != null && !myInterests.isEmpty() && otherInterests != null && !otherInterests.isEmpty()) {
                                 matchPercent = calculateMatchPercentage(myInterests, otherInterests);
                             }
-                            if (matchPercent > 0) {
+
+                            // ZÁSADNÝ FIX: Match prebehne len pri 50% a viac percentnej zhode!
+                            if (matchPercent >= 50) {
                                 interestMatchList.add(user);
                             }
+                        } else {
+                            shownMatchPopups.remove(user.getUserId());
                         }
 
                     } catch (NumberFormatException e) {
@@ -905,30 +904,37 @@ public class HomeActivity extends AppCompatActivity implements View.OnClickListe
                     }
                 }
 
-                // Aktualizácia markerov na mape
                 updateMarkersOnMap(resultList);
 
-                // SPRACOVANIE: Blízka poloha (< 100 m)
+                // SPRACOVANIE: Blízka poloha
                 if (nearbyList.size() > 2) {
                     showBulkNearbyDialog(nearbyList);
                 } else if (nearbyList.size() == 1) {
                     UsersResult target = nearbyList.get(0);
                     if (!shownProximityPopups.contains(target.getUserId())) {
                         shownProximityPopups.add(target.getUserId());
-                        showProximityMatchDialog(target, true);
-                        saveMatchToHistory(target, "proximity");
+                        showProximityMatchDialog(target);
+
+                        // ABECEDNÁ POISTKA: Zapíše iba jeden z dvoch telefónov (Zabráni slučkovaniu!)
+                        if (user_id.compareTo(target.getUserId()) < 0) {
+                            saveMatchToHistory(target, "proximity");
+                        }
                     }
                 }
 
-                // SPRACOVANIE: Zhoda záujmov (Podľa viditeľného okna)
+                // SPRACOVANIE: Záujmy (Interests)
                 if (interestMatchList.size() > 1) {
                     showBulkInterestsDialog(interestMatchList);
                 } else if (interestMatchList.size() == 1) {
                     UsersResult target = interestMatchList.get(0);
                     if (!shownMatchPopups.contains(target.getUserId())) {
                         shownMatchPopups.add(target.getUserId());
-                        showInterestMatchDialog(target, true);
-                        saveMatchToHistory(target, "interest");
+                        showInterestMatchDialog(target);
+
+                        // ABECEDNÁ POISTKA: Zapíše iba jeden z dvoch telefónov (Zabráni slučkovaniu!)
+                        if (user_id.compareTo(target.getUserId()) < 0) {
+                            saveMatchToHistory(target, "interest");
+                        }
                     }
                 }
             }
@@ -939,9 +945,6 @@ public class HomeActivity extends AppCompatActivity implements View.OnClickListe
             }
         });
     }
-
-
-
 
 
     private void drawMyOwnMarker() {
@@ -1186,7 +1189,7 @@ public class HomeActivity extends AppCompatActivity implements View.OnClickListe
                                     int matchPercent = calculateMatchPercentage(myInterests, otherInterests);
 
                                     if (matchPercent == 100) {
-                                        showInterestMatchDialog(list.get(i), true);
+                                        showInterestMatchDialog(list.get(i));
                                     }
 
                                     String textToShow = matchPercent > 0
@@ -1810,18 +1813,19 @@ public class HomeActivity extends AppCompatActivity implements View.OnClickListe
 
     // SÚBOR: HomeActivity.java (NAHRAĎ TIE DVE PÔVODNÉ METÓDY TÝMTO BLOKOM)
 
-    private void showInterestMatchDialog(UsersResult user, boolean isFromDatabase) {
+    private void showInterestMatchDialog(UsersResult user) {
+    //    private void showInterestMatchDialog(UsersResult user) {
 
         // RAM poistku kontrolujeme IBA vtedy, ak ide o lokálnu detekciu
 
 
-        if (!isFromDatabase) {
+        /*if (!isFromDatabase) {
 
-            if (shownMatchPopups.contains(user.getUserId())) return;
+            //if (shownMatchPopups.contains(user.getUserId())) return;
 
-            shownMatchPopups.add(user.getUserId());
+            //shownMatchPopups.add(user.getUserId());
 
-        }
+        }*/
 
 
         if (shownMatchPopups.contains(user.getUserId())) return;
@@ -1872,18 +1876,18 @@ public class HomeActivity extends AppCompatActivity implements View.OnClickListe
 
     // SÚBOR: HomeActivity.java (showProximityMatchDialog)
     // V HomeActivity.java prepíš celú metódu showProximityMatchDialog():
-    private void showProximityMatchDialog(UsersResult user, boolean isFromDatabase) {
+    private void showProximityMatchDialog(UsersResult user) {
 
         // RAM poistku kontrolujeme IBA vtedy, ak ide    o lokálnu detekciu
 
 
-        if (!isFromDatabase) {
+        /*if (!isFromDatabase) {
 
-            if (shownProximityPopups.contains(user.getUserId())) return;
+            //if (shownProximityPopups.contains(user.getUserId())) return;
 
-            shownProximityPopups.add(user.getUserId());
+            //shownProximityPopups.add(user.getUserId());
 
-        }
+        }*/
 
 
         if (shownProximityPopups.contains(user.getUserId())) return;
@@ -2447,19 +2451,26 @@ public class HomeActivity extends AppCompatActivity implements View.OnClickListe
                         List<String> partnerInterests = (List<String>) doc.get("interests");
                         partner.setInterests(partnerInterests);
 
-                        // Spustenie správneho popupu
+                        // 🛠️ KĽÚČOVÝ FIX: Vyčistíme lokálny zámok pre tohto partnera
+
+                        shownProximityPopups.remove(partnerId);
+
+                        shownMatchPopups.remove(partnerId);
+
+
+
+                        // Spustenie správneho popupu s 1 parametrom!
+
                         if ("interest".equalsIgnoreCase(matchType)) {
 
-
-                            showInterestMatchDialog(partner, true); // ZMENENÉ TU!
-
+                            showInterestMatchDialog(partner);
 
                         } else if ("proximity".equalsIgnoreCase(matchType)) {
 
-                            showProximityMatchDialog(partner, true);
-                            //showProximityMatchDialog(partnerId, true);
+                            showProximityMatchDialog(partner);
 
                         }
+
 
                         //showProximityMatchDialog(target, false);
 

@@ -42,8 +42,13 @@
         android:usesCleartextTraffic="true"
         tools:replace="android:allowBackup">
         <meta-data
+            android:name="com.google.android.gms.wallet.api.enabled"
+            android:value="true" />
+        <meta-data
+
             android:name="com.google.android.geo.API_KEY"
-            android:value="AIzaSyCkzzZmUrEvc8P0374T-1PywwxJQkXvEqE" />
+
+            android:value="AIzaSyBXn-8-W_qgstS3jpfrzgXh0yspsU7cIfk" />
 
         <!-- Zoznam obrazoviek (Aktivít) -->
         <activity
