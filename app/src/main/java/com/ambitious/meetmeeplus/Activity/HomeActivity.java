@@ -200,6 +200,19 @@ public class HomeActivity extends AppCompatActivity implements View.OnClickListe
 
         super.onCreate(savedInstanceState);
 
+        // 🛠️ INICIALIZÁCIA APP CHECK DEBUG PROVIDERA
+
+        com.google.firebase.appcheck.FirebaseAppCheck firebaseAppCheck =
+
+                com.google.firebase.appcheck.FirebaseAppCheck.getInstance();
+
+
+
+        firebaseAppCheck.installAppCheckProviderFactory(
+
+                com.google.firebase.appcheck.debug.DebugAppCheckProviderFactory.getInstance()
+
+        );
 
         // VYNÚTENIE STABILNÉHO VYKRESLOVAČA PRE SAMSUNG GRAPHICS
 

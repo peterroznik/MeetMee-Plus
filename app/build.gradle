@@ -113,7 +113,13 @@ dependencies {
 
     implementation 'com.google.android.gms:play-services-wallet:19.3.0'
 
+    // Odporúčame použiť Firebase BoM pre správu verzií (ak ju už nepoužívaš)
 
+    implementation(platform("com.google.firebase:firebase-bom:35.2.0"))
+
+    // Pridaj závislosť pre ladiaci App Check
+
+    implementation("com.google.firebase:firebase-appcheck-debug")
 
 
 }
