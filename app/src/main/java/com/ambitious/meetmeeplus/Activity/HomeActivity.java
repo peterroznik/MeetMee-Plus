@@ -72,6 +72,7 @@ import com.google.android.gms.tasks.OnCompleteListener;
 import com.google.android.gms.tasks.Task;
 import com.google.android.material.bottomsheet.BottomSheetDialog;
 import com.google.firebase.firestore.DocumentChange;
+import com.google.firebase.firestore.DocumentSnapshot;
 import com.google.firebase.firestore.GeoPoint;
 import com.google.firebase.firestore.QuerySnapshot;
 import com.google.firebase.firestore.SetOptions;
@@ -187,6 +188,9 @@ public class HomeActivity extends AppCompatActivity implements View.OnClickListe
 
     private boolean isInitialChatLoad = true;
 
+    private com.google.firebase.firestore.ListenerRegistration usersListener; // Pridaj na vrch triedy pod ostatné ListenerRegistratio
+
+    private boolean isFirstPreciseLock = true; // 🛠️ Sleduje prvé presné zameranie po prebudení
 
 
 
@@ -274,7 +278,6 @@ public class HomeActivity extends AppCompatActivity implements View.OnClickListe
         db = FirebaseFirestore.getInstance();
         fusedLocationClient = LocationServices.getFusedLocationProviderClient(this);
 
-        // Tvoj inteligentný a optimalizovaný LocationCallback
         locationCallback = new LocationCallback() {
             @Override
             public void onLocationResult(@NonNull LocationResult locationResult) {
@@ -290,18 +293,49 @@ public class HomeActivity extends AppCompatActivity implements View.OnClickListe
                     myMarker.setPosition(myLatLng);
                 }
 
-                boolean isPreciseGPS = currentLocation.getAccuracy() <= 20;
+                //boolean isPreciseGPS = currentLocation.getAccuracy() <= 50;
 
-                // AKTIVÁCIA GPS ZÁMKU (Condition 8)
-                if (isPreciseGPS) {
-                    hasGpsLock = true;
-                }
+                // 🛠️ INTELIGENTNÝ GPS SENSOR CHECK [1]
 
-                // AK MÁME GPS ZÁMOK, ZAKÁŽEME PRECHOD NA WI-FI (Condition 8)
-                if (hasGpsLock && !isPreciseGPS) {
-                    android.util.Log.d("HomeActivity", "Ignorujem nepresný Wi-Fi fallback. GPS je zamknuté.");
+                boolean hasGpsSensor = getPackageManager().hasSystemFeature(android.content.pm.PackageManager.FEATURE_LOCATION_GPS);
+
+                boolean isPreciseGPS = currentLocation.getAccuracy() <= 50;
+
+
+                // Ak zariadenie MÁ GPS, ale signál je nepresný (výpadok/Wi-Fi), ignorujeme zápis a držíme posledné GPS [1]
+
+                if (hasGpsSensor && !isPreciseGPS) {
+
+                    android.util.Log.d("HomeActivity", "Ignorujem nepresný Wi-Fi signál. Držíme poslednú známu GPS polohu z databázy.");
+
                     return;
+
                 }
+
+
+                // Ak zariadenie nemá GPS senzor, táto podmienka sa preskočí a povolí sa Wi-Fi ako fallback [1]
+
+                if (isPreciseGPS) {
+
+                    hasGpsLock = true;
+
+                    FirestoreHelper.updateOnlineStatus(user_id, true);
+
+
+                    if (isFirstPreciseLock) {
+
+                        isFirstPreciseLock = false;
+
+                        latitude = myLat;
+
+                        longitude = myLng;
+
+                        getUsersCallForLocation(myLat, myLng);
+
+                    }
+
+                }
+
 
                 // PRVÝ ŠTART / INŠTALÁCIA (Condition 5)
                 if (lastSavedLocation == null) {
@@ -315,7 +349,6 @@ public class HomeActivity extends AppCompatActivity implements View.OnClickListe
 
                 // SEDÍME NA MIESTE (< 3m) (Condition 6)
                 if (distanceMoved < 3) {
-                    // Posielame presne jeden finálny presný zápis po zastavení
                     if (isPreciseGPS && !hasSavedPreciseLocationSinceStop) {
                         hasSavedPreciseLocationSinceStop = true;
                         lastSavedLocation = currentLocation;
@@ -323,7 +356,7 @@ public class HomeActivity extends AppCompatActivity implements View.OnClickListe
                         getUsersCallForLocation(myLat, myLng);
                         android.util.Log.d("HomeActivity", "Zastavenie zistené. Posielam jeden finálny GPS zápis.");
                     }
-                    return; // Ostatné duplicitné static zápisy blokujeme
+                    return;
                 }
 
                 // HÝBEME SA (> 3m) (Condition 7)
@@ -347,6 +380,7 @@ public class HomeActivity extends AppCompatActivity implements View.OnClickListe
                 }
             }
         };
+
 
 
         if (!getData(this, "distance", "").equalsIgnoreCase("")) {
@@ -420,9 +454,10 @@ public class HomeActivity extends AppCompatActivity implements View.OnClickListe
             longitude = track.getLongitude();
         }
 
-        // 2. Bezpečne načítame profil (startLocationUpdates sa spustí až po úspešnom stiahnutí!)
+        // 2. Bezpečne načítame profil
         getProfileCall(txt_km);
-        updateProfileInFirestore();
+
+        //updateProfileInFirestore();
 
         startHeartbeat();
         startChatListener();
@@ -431,34 +466,27 @@ public class HomeActivity extends AppCompatActivity implements View.OnClickListe
         // Vynútime jeden nový čistý zápis pri prebudení
         lastSavedLocation = null;
         hasSavedPreciseLocationSinceStop = false;
+        isFirstPreciseLock = true; // 🛠️ VYRESETUJEME PRÍZNAK PRI PREBUDENÍ [1]
 
         // OKAMŽITÝ JEDNORAZOVÝ ZÁPIS PRI PREBUDENÍ / ODMINIMALIZOVANÍ
         try {
-
             fusedLocationClient.getLastLocation().addOnSuccessListener(this, location -> {
-
-                if (location != null && location.getAccuracy() <= 20) { // IBA PRESNÁ POLOHA (pod 20m)
-
+                if (location != null && location.getAccuracy() <= 50) {
                     double myLat = location.getLatitude();
-
                     double myLng = location.getLongitude();
-
                     if (myLat != 0.0 && myLng != 0.0) {
-
                         saveLocationToFirestore(myLat, myLng);
-
+                        FirestoreHelper.updateOnlineStatus(user_id, true);
                     }
-
                 }
-
             });
-
         } catch (SecurityException ignored) {}
 
-
-        FirestoreHelper.updateOnlineStatus(user_id, true);
-        // ODSTRÁNENÉ: startLocationUpdates() odtiaľto vymazávame!
+        if (mMap != null) {
+            listenToFirestoreUsers();
+        }
     }
+
 
 
 
@@ -470,7 +498,7 @@ public class HomeActivity extends AppCompatActivity implements View.OnClickListe
         stopMatchesListener();
 
         // JEDNORAZOVÝ ZÁPIS PRED USPÁVANÍM GPS (Condition 1, 3)
-        if (latitude != null && longitude != null && latitude != 0.0 && longitude != 0.0) {
+        if (latitude != null && longitude != null && latitude != 0.0 && longitude != 0.0 && hasGpsLock) {
             saveLocationToFirestore(latitude, longitude);
         }
 
@@ -480,6 +508,17 @@ public class HomeActivity extends AppCompatActivity implements View.OnClickListe
         }
 
         FirestoreHelper.updateOnlineStatus(user_id, false);
+
+        // 🛠️ VYPNUTIE ODPOSLUCHU MAPY PRE ÚSPORU BATÉRIE A DÁT [1]
+
+        if (usersListener != null) {
+
+            usersListener.remove();
+
+            usersListener = null;
+
+        }
+
     }
 
 
@@ -834,6 +873,12 @@ public class HomeActivity extends AppCompatActivity implements View.OnClickListe
                 return true;
             }
         });
+
+        // 🛠️ ZAPNEME ODPOSLUCH IHNEĎ PO NAČÍTANÍ MAPY PRI ŠTARTE APP [1]
+
+        listenToFirestoreUsers();
+
+
     }
 
 
@@ -844,29 +889,42 @@ public class HomeActivity extends AppCompatActivity implements View.OnClickListe
                 if (rl_Loader != null) rl_Loader.setVisibility(View.GONE);
                 if (mMap == null) return;
 
-                List<UsersResult> nearbyList = new ArrayList<>();
-                List<UsersResult> interestMatchList = new ArrayList<>();
-
-                float mapViewportRadiusKm = 50.0f;
-                if (mMap != null) {
-                    try {
-                        VisibleRegion visibleRegion = mMap.getProjection().getVisibleRegion();
-                        float[] distanceResults = new float[1];
-                        Location.distanceBetween(
-                                visibleRegion.farLeft.latitude, visibleRegion.farLeft.longitude,
-                                visibleRegion.nearRight.latitude, visibleRegion.nearRight.longitude,
-                                distanceResults
-                        );
-                        mapViewportRadiusKm = (distanceResults[0] / 2) / 1000f;
-                    } catch (Exception e) {
-                        Log.e("HomeActivity", "Chyba pri získavaní výrezu", e);
-                    }
-                }
+                // 🛠️ JEDINÁ KOMBINOVANÁ POISTKA: Odfiltrujeme vlastný profil, offline a neaktívnych [1]
+                List<UsersResult> activeUsers = new ArrayList<>();
+                long currentTime = System.currentTimeMillis();
 
                 for (UsersResult user : resultList) {
                     if (user.getUserId().equalsIgnoreCase(user_id)) continue;
                     if (user.getLat() == null || user.getLng() == null) continue;
 
+                    long userLastActive = user.getLastActive();
+
+                    // Ak je užívateľ offline v DB, ALEBO ak neodpovedal viac ako 2 minúty [1]
+                    if (!user.isOnline() || (userLastActive > 0 && (currentTime - userLastActive) > 120000)) {
+                        continue; // Ignorujeme ho úplne
+                    }
+                    activeUsers.add(user);
+                }
+
+                List<UsersResult> nearbyList = new ArrayList<>();
+                List<UsersResult> interestMatchList = new ArrayList<>();
+
+                float mapViewportRadiusKm = 50.0f;
+                try {
+                    VisibleRegion visibleRegion = mMap.getProjection().getVisibleRegion();
+                    float[] distanceResults = new float[1];
+                    Location.distanceBetween(
+                            visibleRegion.farLeft.latitude, visibleRegion.farLeft.longitude,
+                            visibleRegion.nearRight.latitude, visibleRegion.nearRight.longitude,
+                            distanceResults
+                    );
+                    mapViewportRadiusKm = (distanceResults[0] / 2) / 1000f;
+                } catch (Exception e) {
+                    Log.e("HomeActivity", "Chyba pri získavaní výrezu", e);
+                }
+
+                // Teraz prechádzame už len čistých AKTÍVNYCH užívateľov
+                for (UsersResult user : activeUsers) {
                     try {
                         double userLat = Double.parseDouble(user.getLat());
                         double userLng = Double.parseDouble(user.getLng());
@@ -883,7 +941,7 @@ public class HomeActivity extends AppCompatActivity implements View.OnClickListe
                             shownProximityPopups.remove(user.getUserId());
                         }
 
-                        // 2. Záujmy (Vyžadujeme aspoň 50% zhodu!)
+                        // 2. Záujmy (Zásadná 50% zhoda)
                         if (distanceInKm <= mapViewportRadiusKm) {
                             List<String> otherInterests = user.getInterests();
                             int matchPercent = 0;
@@ -891,7 +949,6 @@ public class HomeActivity extends AppCompatActivity implements View.OnClickListe
                                 matchPercent = calculateMatchPercentage(myInterests, otherInterests);
                             }
 
-                            // ZÁSADNÝ FIX: Match prebehne len pri 50% a viac percentnej zhode!
                             if (matchPercent >= 50) {
                                 interestMatchList.add(user);
                             }
@@ -904,40 +961,32 @@ public class HomeActivity extends AppCompatActivity implements View.OnClickListe
                     }
                 }
 
-                updateMarkersOnMap(resultList);
+                updateMarkersOnMap(activeUsers);
 
                 // SPRACOVANIE: Blízka poloha
                 if (nearbyList.size() > 2) {
-
                     showBulkMatchDialog(nearbyList, "MULTIPLE USERS NEARBY!", "There are several matching profiles close to you.");
-
-
                 } else if (nearbyList.size() == 1) {
                     UsersResult target = nearbyList.get(0);
                     if (!shownProximityPopups.contains(target.getUserId())) {
                         shownProximityPopups.add(target.getUserId());
                         showProximityMatchDialog(target);
 
-                        // ABECEDNÁ POISTKA: Zapíše iba jeden z dvoch telefónov (Zabráni slučkovaniu!)
                         if (user_id.compareTo(target.getUserId()) < 0) {
                             saveMatchToHistory(target, "proximity");
                         }
                     }
                 }
 
-                // SPRACOVANIE: Záujmy (Interests) (Nahradené univerzálnym volaním)
-
+                // SPRACOVANIE: Záujmy (Interests)
                 if (interestMatchList.size() > 1) {
-
                     showBulkMatchDialog(interestMatchList, "COMMON INTERESTS MATCH!", "You share common interests with these people.");
-
                 } else if (interestMatchList.size() == 1) {
                     UsersResult target = interestMatchList.get(0);
                     if (!shownMatchPopups.contains(target.getUserId())) {
                         shownMatchPopups.add(target.getUserId());
                         showInterestMatchDialog(target);
 
-                        // ABECEDNÁ POISTKA: Zapíše iba jeden z dvoch telefónov (Zabráni slučkovaniu!)
                         if (user_id.compareTo(target.getUserId()) < 0) {
                             saveMatchToHistory(target, "interest");
                         }
@@ -951,6 +1000,7 @@ public class HomeActivity extends AppCompatActivity implements View.OnClickListe
             }
         });
     }
+
 
 
     private void drawMyOwnMarker() {
@@ -1420,6 +1470,17 @@ public class HomeActivity extends AppCompatActivity implements View.OnClickListe
                     user_username = object.optString("username", "");
                     user_city = object.optString("city", "");
 
+                    // 🛠️ FALLBACK NA POSLEDNÚ PRESNÚ POLOHU: Ak GPS ešte nezameralo, načítame starú polohu z profilu! [1]
+
+                    if ((latitude == null || longitude == null || latitude == 0.0) && object.has("lat") && object.has("lng")) {
+
+                        latitude = Double.parseDouble(object.optString("lat", "0.0"));
+
+                        longitude = Double.parseDouble(object.optString("lng", "0.0"));
+
+                    }
+
+
                     // VYČISTENIE A BEZPEČNÉ SAMOSTATNÉ PARSOVANIE ZÁUJMOV [1]
 
                     myInterests.clear();
@@ -1764,7 +1825,9 @@ public class HomeActivity extends AppCompatActivity implements View.OnClickListe
     private Bitmap getSquareMarkerBitmap(Bitmap bitmap, String username, String age, String subText, String distance) {
         float density = getResources().getDisplayMetrics().density;
         int w = (int) (60 * density);
-        int h = (int) (80 * density); // Presný pomer 3/4 k 1/4 (60dp fotka, 20dp text)
+        int markerBodyHeight = (int) (80 * density); // Výška obdĺžnikového tela (80dp)
+        int triangleHeight = (int) (8 * density); // Výška červeného trojuholníka (8dp)
+        int h = markerBodyHeight + triangleHeight; // Celková výška bitmapy (88dp)
 
         Bitmap output = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888);
         Canvas canvas = new Canvas(output);
@@ -1772,13 +1835,13 @@ public class HomeActivity extends AppCompatActivity implements View.OnClickListe
         android.graphics.Paint paint = new android.graphics.Paint();
         paint.setAntiAlias(true);
 
-        // 1. Biele pozadie celého okienka
+        // 1. Biele pozadie tela okienka (iba obdĺžnik)
         paint.setColor(0xFFFFFFFF);
         paint.setStyle(android.graphics.Paint.Style.FILL);
-        canvas.drawRect(0, 0, w, h, paint);
+        canvas.drawRect(0, 0, w, markerBodyHeight, paint);
 
-        // 2. Fotka na horných 3/4 plochy (0 až 60dp) bez okrajov (edge-to-edge)
-        int photoHeight = (int) (h * 0.75f); // Presne 60dp
+        // 2. Fotka na horných 3/4 obdĺžnika (0 až 60dp)
+        int photoHeight = (int) (markerBodyHeight * 0.75f); // 60dp
         if (bitmap != null) {
             int size = Math.min(bitmap.getWidth(), bitmap.getHeight());
             Bitmap squarePhoto = Bitmap.createBitmap(bitmap, (bitmap.getWidth() - size) / 2, (bitmap.getHeight() - size) / 2, size, size);
@@ -1786,22 +1849,22 @@ public class HomeActivity extends AppCompatActivity implements View.OnClickListe
             canvas.drawBitmap(scaledPhoto, 0, 0, paint);
         }
 
-        // 3. Jemné ohraničenie celého markeru
+        // 3. Jemné ohraničenie tela obdĺžnika
         paint.setStyle(android.graphics.Paint.Style.STROKE);
         paint.setColor(0xFFDDDDDD);
         paint.setStrokeWidth(2 * density);
-        canvas.drawRect(0, 0, w, h, paint);
+        canvas.drawRect(0, 0, w, markerBodyHeight, paint);
 
-        // 4. TEXTY na spodnej 1/4 plochy (60dp až 80dp)
+        // 4. TEXTY na spodnej 1/4 obdĺžnika (60dp až 80dp)
         paint.setStyle(android.graphics.Paint.Style.FILL);
 
         // Riadok 1: "username (vek)"
         paint.setFakeBoldText(true);
-        paint.setTextSize(6.5f * density); // Mierne menší text pre úsporu miesta
+        paint.setTextSize(6.5f * density);
         paint.setColor(0xFF222222);
         String displayUser = (username != null && !username.isEmpty()) ? username : "User";
         String ageText = (age != null && !age.isEmpty()) ? " (" + age + ")" : "";
-        canvas.drawText(displayUser + ageText, 4 * density, photoHeight + 7 * density, paint); // Posunuté vyššie
+        canvas.drawText(displayUser + ageText, 4 * density, photoHeight + 7 * density, paint);
 
         // Riadok 2: "City / Mesto"
         paint.setFakeBoldText(false);
@@ -1810,12 +1873,24 @@ public class HomeActivity extends AppCompatActivity implements View.OnClickListe
         String cityText = (subText != null && !subText.isEmpty() && !subText.equalsIgnoreCase("Locating...")) ? subText : "Unknown";
         canvas.drawText(cityText, 4 * density, photoHeight + 13 * density, paint);
 
-        // Riadok 3 (NOVÝ): "Vzdialenosť"
+        // Riadok 3: "Vzdialenosť"
         String distText = (distance != null && !distance.isEmpty()) ? distance : "";
         canvas.drawText(distText, 4 * density, photoHeight + 19 * density, paint);
 
+        // 5. 🛠️ VYKRESLENIE ČERVENÉHO TROJUHOLNÍKA NA SPODKU [1]
+        android.graphics.Path path = new android.graphics.Path();
+        path.moveTo((w / 2f) - (6 * density), markerBodyHeight); // Ľavý horný bod trojuholníka
+        path.lineTo((w / 2f) + (6 * density), markerBodyHeight); // Pravý horný bod trojuholníka
+        path.lineTo(w / 2f, h); // Spodný hrot (ukazuje presne na GPS súradnicu!)
+        path.close();
+
+        paint.setColor(0xFFFF0000); // Červená farba trojuholníka [1]
+        paint.setStyle(android.graphics.Paint.Style.FILL);
+        canvas.drawPath(path, paint);
+
         return output;
     }
+
 
     // SÚBOR: HomeActivity.java (NAHRAĎ TIE DVE PÔVODNÉ METÓDY TÝMTO BLOKOM)
 
@@ -2514,18 +2589,21 @@ public class HomeActivity extends AppCompatActivity implements View.OnClickListe
 
         data.put("public_location", geoPoint); // Ukladáme LEN do public_location, aby sme vyhrali nad Cloud funkciou!
 
+        // 🛠️ JEDNODUCHÝ A SPRÁVNY ZÁPIS ČASU AKTIVITY [1]
+        data.put("updated_at", com.google.firebase.Timestamp.now());
+
 
         // Používame .set() s merge pre bezpečný a bleskový zápis [4]
-
         db.collection("users").document(myUid)
 
                 .set(data, SetOptions.merge())
 
-                .addOnSuccessListener(aVoid -> android.util.Log.d("HomeActivity", "Presná poloha priamo zapísaná!"))
+                .addOnSuccessListener(aVoid -> android.util.Log.d("HomeActivity", "Presná poloha a čas úspešne zapísané!"))
 
                 .addOnFailureListener(e -> android.util.Log.e("HomeActivity", "Chyba priameho zápisu polohy", e));
 
     }
+
 
     private void listenToMatches(String currentUserId) {
         db.collection("matches")
@@ -2567,12 +2645,10 @@ public class HomeActivity extends AppCompatActivity implements View.OnClickListe
         ImageView imgProfile = view.findViewById(R.id.img_profile_icon);
         Button btnOkSave = view.findViewById(R.id.btn_ok_save);
 
-        // KĽÚČOVÝ FIX: Skryjeme globálny loader HomeActivity (rieši čierne okno!)
         if (rl_Loader != null) {
             rl_Loader.setVisibility(View.GONE);
         }
 
-        // NAČÍTANIE TEXTU POD HLAVIČKOU (Používame už LEN detalis_tv - 100% červená čiara zmizne!)
         TextView detailsTv = view.findViewById(R.id.details_tv);
 
         if (detailsTv != null) {
@@ -2584,7 +2660,7 @@ public class HomeActivity extends AppCompatActivity implements View.OnClickListe
         activeDialog = new AlertDialog.Builder(this).setView(view).setCancelable(false).create();
 
         String otherUserId = matchId.replace(user_id, "").replace("_", "");
-        final TextView finalDetailsTv = detailsTv; // Bezpečné priradenie pre dopyt
+        final TextView finalDetailsTv = detailsTv;
 
         db.collection("users").document(otherUserId).get().addOnSuccessListener(doc -> {
             if (doc.exists()) {
@@ -2606,7 +2682,6 @@ public class HomeActivity extends AppCompatActivity implements View.OnClickListe
                     }
                 }
 
-                // BEZPEČNÝ VÝPOČET S NULL-CHECKOM NA ZAČIATKU
                 if (latitude != null && longitude != null && latitude != 0.0 && longitude != 0.0 && partnerLat != 0.0 && partnerLng != 0.0) {
                     float[] results = new float[1];
                     Location.distanceBetween(latitude, longitude, partnerLat, partnerLng, results);
@@ -2620,7 +2695,6 @@ public class HomeActivity extends AppCompatActivity implements View.OnClickListe
                         btnOkSave.setText("Distance: " + distStr + " - Save to History");
                     }
                 } else {
-                    // BEZPEČNÝ ZÁPIS CHYBY PRIAMO POD FOTKU (Už nezamrzne na "Calculating...")
                     String errorMsg = "Distance: Unknown";
                     if (latitude == null || longitude == null || (latitude == 0.0 && longitude == 0.0)) {
                         errorMsg = "Distance: My GPS Null";
@@ -2655,17 +2729,17 @@ public class HomeActivity extends AppCompatActivity implements View.OnClickListe
             popup.show();
         });
 
+        // 🛠️ OPRAVENÉ: Match sa z databázy nevymazáva [1]
         btnOkSave.setOnClickListener(v -> {
-            Map<String, Object> hist = new HashMap<>();
-            hist.put("matchId", matchId);
-            hist.put("savedAt", com.google.firebase.Timestamp.now());
-            db.collection("history").add(hist).addOnSuccessListener(ref -> {
-                db.collection("matches").document(matchId).delete();
-            });
+            if (activeDialog != null) {
+                activeDialog.dismiss();
+                activeDialog = null;
+            }
         });
 
         activeDialog.show();
     }
+
 
 
 
@@ -2702,9 +2776,15 @@ public class HomeActivity extends AppCompatActivity implements View.OnClickListe
 
     private void listenToFirestoreUsers() {
         if (db == null) return;
+        if (usersListener != null) return; // Zabránime duplicite dopytov
 
-        // Načítame používateľov jednorazovo cez .get() pri každom pustení prsta z mapy
-        db.collection("users").get().addOnSuccessListener(value -> {
+        // 🛠️ REAL-TIME ODPOSLUCH ZMIEN: Mapa sa prekreslí sama pri každej zmene online stavu [1]
+        usersListener = db.collection("users").addSnapshotListener((value, error) -> {
+            if (error != null) {
+                android.util.Log.e("HomeActivity", "Chyba real-time načítania: " + error.getMessage());
+                return;
+            }
+
             if (value == null) return;
 
             List<UsersResult> incomingUsers = parseUsersFromSnapshot(value);
@@ -2716,8 +2796,9 @@ public class HomeActivity extends AppCompatActivity implements View.OnClickListe
                     getUsersCallForLocation(latitude, longitude);
                 }
             }
-        }).addOnFailureListener(e -> android.util.Log.e("HomeActivity", "Chyba načítania z Firestore", e));
+        });
     }
+
 
     // Prevedie dáta z Firestore snapshotu na čistý zoznam objektov UsersResult
     private List<UsersResult> parseUsersFromSnapshot(QuerySnapshot value) {
@@ -2780,13 +2861,24 @@ public class HomeActivity extends AppCompatActivity implements View.OnClickListe
             String oldImg = oldUser.getUserImage() != null ? oldUser.getUserImage() : "";
             String newImg = newUser.getUserImage() != null ? newUser.getUserImage() : "";
 
-            // Ak sa čokoľvek z tohto zmenilo, vráti true (mapu treba prekresliť)
-            if (!oldId.equals(newId) || !oldName.equals(newName) || !oldImg.equals(newImg)) {
+            // 🛠️ NAČÍTANIE STAVU ONLINE A ČASU AKTIVITY PRE POROVNANIE [1]
+            boolean oldOnline = oldUser.isOnline();
+            boolean newOnline = newUser.isOnline();
+            long oldActive = oldUser.getLastActive();
+            long newActive = newUser.getLastActive();
+
+            // Ak sa zmenilo ID, meno, fotka, stav online ALEBO čas aktivity, vrátime true [1]
+            if (!oldId.equals(newId) ||
+                    !oldName.equals(newName) ||
+                    !oldImg.equals(newImg) ||
+                    oldOnline != newOnline ||
+                    oldActive != newActive) {
                 return true;
             }
         }
         return false;
     }
+
 
     private void updateMarkersOnMap(List<UsersResult> newList) {
         if (mMap == null) return;

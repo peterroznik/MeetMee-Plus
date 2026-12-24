@@ -131,13 +131,32 @@ public class FirestoreHelper {
                             .get()
                             .addOnSuccessListener(receiverSnaps -> {
                                 java.util.Set<String> partnerIds = new java.util.HashSet<>();
+                                Map<String, Long> chatTimes = new HashMap<>();
+
                                 for (DocumentSnapshot doc : senderSnaps.getDocuments()) {
                                     String rId = doc.getString("receiver_id");
-                                    if (rId != null) partnerIds.add(rId);
+                                    Long ts = doc.getLong("timestamp");
+                                    if (rId != null) {
+                                        partnerIds.add(rId);
+                                        if (ts != null && !chatTimes.containsKey(rId)) {
+                                            chatTimes.put(rId, ts);
+                                        }
+                                    }
                                 }
+
                                 for (DocumentSnapshot doc : receiverSnaps.getDocuments()) {
                                     String sId = doc.getString("sender_id");
-                                    if (sId != null) partnerIds.add(sId);
+                                    Long ts = doc.getLong("timestamp");
+                                    if (sId != null) {
+                                        partnerIds.add(sId);
+                                        if (ts != null) {
+                                            if (!chatTimes.containsKey(sId)) {
+                                                chatTimes.put(sId, ts);
+                                            } else {
+                                                chatTimes.put(sId, Math.max(chatTimes.get(sId), ts));
+                                            }
+                                        }
+                                    }
                                 }
 
                                 if (partnerIds.isEmpty()) {
@@ -155,9 +174,17 @@ public class FirestoreHelper {
                                                     user.setUserId(doc.getId());
                                                     user.setName(doc.getString("name"));
                                                     user.setUserImage(doc.getString("user_image"));
+
+                                                    if (chatTimes.containsKey(doc.getId())) {
+                                                        user.setTimestamp(chatTimes.get(doc.getId()));
+                                                    }
                                                     chatPartners.add(user);
                                                 }
                                             }
+
+                                            // 🛠️ OPRAVENÉ: Chronologické zoradenie na strane klienta [1]
+                                            Collections.sort(chatPartners, (u1, u2) -> Long.compare(u2.getTimestamp(), u1.getTimestamp()));
+
                                             callback.onSuccess(chatPartners);
                                         })
                                         .addOnFailureListener(e -> callback.onFailure(e.getMessage()));
@@ -166,6 +193,8 @@ public class FirestoreHelper {
                 })
                 .addOnFailureListener(e -> callback.onFailure(e.getMessage()));
     }
+
+
 
 // --- 3. GET USER PROFILE (UPRAVENÝ NA CACHE-FIRST) ---
 
@@ -256,6 +285,19 @@ public class FirestoreHelper {
 
                         user.setBio(doc.getString("bio"));
                         user.setRegisterId(doc.getString("register_id"));
+
+                        // 🛠️ PRIDAJ TIETO RIADKY PRE NAČÍTANIE AKTIVITY
+
+                        Long lastActiveVal = doc.getLong("last_active");
+
+                        user.setLastActive(lastActiveVal != null ? lastActiveVal : 0);
+
+
+                        Boolean isOnlineVal = doc.getBoolean("is_online");
+
+                        user.setOnline(isOnlineVal != null ? isOnlineVal : false);
+
+
                         userList.add(user);
 
 
@@ -317,11 +359,7 @@ public class FirestoreHelper {
     public static ListenerRegistration getRecentMatches(String userId, FirestoreCallback<List<UsersResult>> callback) {
         return getDb().collection("matches")
                 .whereEqualTo("user_id", userId)
-
-                // docasne len na test , kvoli indexu , ale je uz vybudovany - ak to pojde potom zapnut
-                //.orderBy("timestamp", com.google.firebase.firestore.Query.Direction.DESCENDING)
-
-                .limit(10)
+                .limit(20)
                 .addSnapshotListener((snapshots, e) -> {
                     if (e != null) {
                         callback.onFailure(e.getMessage());
@@ -329,9 +367,25 @@ public class FirestoreHelper {
                     }
                     if (snapshots != null) {
                         java.util.Set<String> partnerIds = new java.util.HashSet<>();
+                        Map<String, Long> matchTimes = new HashMap<>();
+
                         for (DocumentSnapshot doc : snapshots.getDocuments()) {
                             String pId = doc.getString("partner_id");
-                            if (pId != null) partnerIds.add(pId);
+                            Object tsObj = doc.get("timestamp");
+                            Long ts = null;
+
+                            if (tsObj instanceof Number) {
+                                ts = ((Number) tsObj).longValue();
+                            } else if (tsObj instanceof com.google.firebase.Timestamp) {
+                                ts = ((com.google.firebase.Timestamp) tsObj).toDate().getTime();
+                            }
+
+                            if (pId != null) {
+                                partnerIds.add(pId);
+                                if (ts != null) {
+                                    matchTimes.put(pId, ts); // 🛠️ OPRAVENÉ: Zápis času do mapy
+                                }
+                            }
                         }
 
                         if (partnerIds.isEmpty()) {
@@ -339,7 +393,6 @@ public class FirestoreHelper {
                             return;
                         }
 
-                        // Druhý krok: Načítame reálne profily (mená a fotky) z kolekcie users [1]
                         getDb().collection(USERS_COLLECTION)
                                 .get()
                                 .addOnSuccessListener(userSnaps -> {
@@ -351,15 +404,24 @@ public class FirestoreHelper {
                                             user.setName(doc.getString("name"));
                                             user.setUserImage(doc.getString("user_image"));
                                             user.setCity(doc.getString("city"));
+
+                                            if (matchTimes.containsKey(doc.getId())) {
+                                                user.setTimestamp(matchTimes.get(doc.getId()));
+                                            }
                                             matchedPartners.add(user);
                                         }
                                     }
+
+                                    // 🛠️ OPRAVENÉ: Chronologické zoradenie na strane klienta [1]
+                                    Collections.sort(matchedPartners, (u1, u2) -> Long.compare(u2.getTimestamp(), u1.getTimestamp()));
+
                                     callback.onSuccess(matchedPartners);
                                 })
                                 .addOnFailureListener(err -> callback.onFailure(err.getMessage()));
                     }
                 });
     }
+
 
 
     // --- 8. CHECK MOBILE EXISTS ---
@@ -512,7 +574,20 @@ public class FirestoreHelper {
                 user.setBio(doc.getString("bio"));
                 user.setRegisterId(doc.getString("register_id"));
                 user.setInterests((List<String>) doc.get("interests"));
+
+
+                // 🛠️ PRIDAJ TIETO RIADKY PRE NAČÍTANIE AKTIVITY
+
+                Long lastActiveVal = doc.getLong("last_active");
+
+                user.setLastActive(lastActiveVal != null ? lastActiveVal : 0);
+
+                Boolean isOnlineVal = doc.getBoolean("is_online");
+
+                user.setOnline(isOnlineVal != null ? isOnlineVal : false);
+
                 userList.add(user);
+
             }
             callback.onSuccess(userList, newLastVisible);
         }).addOnFailureListener(e -> callback.onFailure(e.getMessage()));

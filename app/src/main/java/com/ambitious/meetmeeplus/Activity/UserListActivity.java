@@ -79,17 +79,32 @@ public class UserListActivity extends AppCompatActivity implements View.OnClickL
                         rl_Loader.setVisibility(View.GONE);
                         isLoading = false;
 
+                        // 🛠️ KOMBINOVANÉ FILTROVANIE PRE ZOZNAM (Len online a aktívni) [1]
+                        List<UsersResult> activeOnlyList = new ArrayList<>();
+                        long currentTime = System.currentTimeMillis();
+
+                        for (UsersResult user : resultList) {
+                            if (user.getUserId().equalsIgnoreCase(user_id)) continue;
+
+                            long userLastActive = user.getLastActive();
+
+                            // Užívateľ musí byť online A zároveň nesmie prekročiť 2-minútovú neaktivitu [1]
+                            if (user.isOnline() && (userLastActive == 0 || (currentTime - userLastActive) <= 120000)) {
+                                activeOnlyList.add(user);
+                            }
+                        }
+
+                        // Raw veľkosť resultList určuje koniec stránky [1]
                         if (resultList.size() < 15) {
                             isLastPageReached = true;
                         }
                         lastVisibleDocument = lastDocument;
 
                         if (userListAdapter == null) {
-                            totalUserList.addAll(resultList);
+                            totalUserList.addAll(activeOnlyList);
                             LinearLayoutManager manager = new LinearLayoutManager(UserListActivity.this);
                             rv_user.setLayoutManager(manager);
 
-                            // TU ODOSIELAME SÚRADNICE DO ADAPTÉRA PRE VÝPOČET VZDIALENOSTI
                             userListAdapter = new UserListAdapter(UserListActivity.this, totalUserList, latitude, longitude);
                             rv_user.setAdapter(userListAdapter);
 
@@ -102,7 +117,7 @@ public class UserListActivity extends AppCompatActivity implements View.OnClickL
                                 }
                             });
                         } else {
-                            totalUserList.addAll(resultList);
+                            totalUserList.addAll(activeOnlyList);
                             userListAdapter.notifyDataSetChanged();
                         }
                     }
@@ -115,4 +130,5 @@ public class UserListActivity extends AppCompatActivity implements View.OnClickL
                     }
                 });
     }
+
 }

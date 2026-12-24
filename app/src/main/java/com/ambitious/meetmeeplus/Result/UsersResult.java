@@ -7,6 +7,12 @@ import java.util.List;
 
 import com.google.firebase.Timestamp;
 
+import java.text.SimpleDateFormat;
+
+import java.util.Date;
+
+import java.util.Locale;
+
 
 public class UsersResult {
     @SerializedName("user_id")
@@ -468,12 +474,110 @@ public class UsersResult {
         this.isOnline = online;
     }
 
+    @SerializedName("updated_at")
+
+    @Expose
+
+    private Timestamp updatedAt;
+
+
+    public Timestamp getUpdatedAt() {
+
+        return updatedAt;
+
+    }
+
+
+    public void setUpdatedAt(Timestamp updatedAt) {
+
+        this.updatedAt = updatedAt;
+
+    }
+
+
+// Pomocná metóda pre bezpečné formátovanie dátumu
+
+    public String getFormattedDate() {
+
+        Date date = null;
+
+
+        // 1. Skúsime updatedAt (z users kolekcie)
+
+        if (updatedAt != null) {
+
+            date = updatedAt.toDate();
+
+        }
+
+        // 2. Skúsime starší objekt Timestamp
+
+        else if (Timestamp != null) {
+
+            date = Timestamp.toDate();
+
+        }
+
+        // 3. Skúsime primitívny timestamp (long)
+
+        else if (timestamp > 0) {
+
+            if (timestamp < 100000000000L) { // Sekundy
+
+                date = new Date(timestamp * 1000);
+
+            } else { // Milisekundy
+
+                date = new Date(timestamp);
+
+            }
+
+        }
+
+
+        if (date != null) {
+
+            SimpleDateFormat sdf = new SimpleDateFormat("dd.MM.yyyy HH:mm", Locale.getDefault());
+
+            return sdf.format(date);
+
+        }
+
+
+        return "Date: none"; // Fallback
+
+    }
+
+    @SerializedName("last_active")
+
+    @Expose
+
+    private long lastActive;
+
+
+    public long getLastActive() {
+
+        return lastActive;
+
+    }
+
+
+    public void setLastActive(long lastActive) {
+
+        this.lastActive = lastActive;
+
+    }
+
     public long getTimestamp() {
         return timestamp;
     }
 
     public void setTimestamp(long timestamp) {
         this.timestamp = timestamp;
+    }
+
+    public void setTimestamp(Long aLong) {
+        this.timestamp = aLong != null ? aLong : 0;
     }
 
 

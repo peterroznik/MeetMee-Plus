@@ -123,21 +123,10 @@ public class RecentChatListAdapter extends RecyclerView.Adapter<RecentChatListAd
                         }).addOnFailureListener(e -> android.util.Log.e("MEETMEE", "Chyba: " + e.getMessage()));
             }
 
-            // DÁTUM: Oprava formátu na dd.MM.yy HH:mm s poistkou na sekundy/milisekundy
-            if (holder.txt_date != null) {
-                long ts = user.getTimestamp();
-                if (ts != 0) {
-                    // Poistka: Ak je timestamp vo Firestore uložený v sekundách, vynásobíme ho 1000 na milisekundy
-                    if (ts < 100000000000L) {
-                        ts = ts * 1000;
-                    }
-                    java.text.SimpleDateFormat sdf = new java.text.SimpleDateFormat("dd.MM.yy HH:mm", Locale.getDefault());
-                    holder.txt_date.setText("Date: " + sdf.format(new java.util.Date(ts)));
-                } else {
-                    // Ak je hodnota stále 0, pravdepodobne v databáze chýba pole "timestamp" alebo má nesprávny typ v UsersResult.java
-                    holder.txt_date.setText("Date: None");
-                }
-            }
+            // V RecentChatListAdapter.java v onBindViewHolder nastav iba:
+
+            holder.txt_date.setText(user.getFormattedDate());
+
 
             // Glide fotka
             if (holder.profile_image != null) {
