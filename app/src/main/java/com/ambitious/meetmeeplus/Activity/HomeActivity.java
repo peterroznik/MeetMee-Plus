@@ -908,7 +908,10 @@ public class HomeActivity extends AppCompatActivity implements View.OnClickListe
 
                 // SPRACOVANIE: Blízka poloha
                 if (nearbyList.size() > 2) {
-                    showBulkNearbyDialog(nearbyList);
+
+                    showBulkMatchDialog(nearbyList, "MULTIPLE USERS NEARBY!", "There are several matching profiles close to you.");
+
+
                 } else if (nearbyList.size() == 1) {
                     UsersResult target = nearbyList.get(0);
                     if (!shownProximityPopups.contains(target.getUserId())) {
@@ -922,9 +925,12 @@ public class HomeActivity extends AppCompatActivity implements View.OnClickListe
                     }
                 }
 
-                // SPRACOVANIE: Záujmy (Interests)
+                // SPRACOVANIE: Záujmy (Interests) (Nahradené univerzálnym volaním)
+
                 if (interestMatchList.size() > 1) {
-                    showBulkInterestsDialog(interestMatchList);
+
+                    showBulkMatchDialog(interestMatchList, "COMMON INTERESTS MATCH!", "You share common interests with these people.");
+
                 } else if (interestMatchList.size() == 1) {
                     UsersResult target = interestMatchList.get(0);
                     if (!shownMatchPopups.contains(target.getUserId())) {
@@ -2163,124 +2169,6 @@ public class HomeActivity extends AppCompatActivity implements View.OnClickListe
 
     }
 
-
-    private void showBulkNearbyDialog(List<UsersResult> nearbyUsers) {
-        Dialog dialog = new Dialog(HomeActivity.this);
-        if (dialog.getWindow() != null && Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) {
-            dialog.getWindow().addFlags(android.view.WindowManager.LayoutParams.FLAG_DRAWS_SYSTEM_BAR_BACKGROUNDS);
-            dialog.getWindow().setStatusBarColor(android.graphics.Color.parseColor("#1d4ed8"));
-        }
-
-        View parentView = getLayoutInflater().inflate(R.layout.activity_match_profile, null);
-        dialog.setContentView(parentView);
-        dialog.setCancelable(false);
-
-        // 1. Skryjeme single-user fotky
-        View imagesContainer = parentView.findViewById(R.id.images_container);
-        if (imagesContainer != null) imagesContainer.setVisibility(View.GONE);
-
-        // 2. Zviditeľníme biely zaoblený obdĺžnik s RecyclerView
-        androidx.cardview.widget.CardView cardBulk = parentView.findViewById(R.id.card_bulk_container);
-        RecyclerView rvBulk = parentView.findViewById(R.id.rv_bulk_users);
-        if (cardBulk != null) cardBulk.setVisibility(View.VISIBLE);
-
-        TextView tv_congratulation = parentView.findViewById(R.id.tv_congratulation);
-        TextView details_tv2 = parentView.findViewById(R.id.details_tv2);
-        Button btnClose = parentView.findViewById(R.id.skip_tv);
-
-        tv_congratulation.setText("MULTIPLE USERS NEARBY!");
-        details_tv2.setText("There are several matching profiles close to you.");
-
-        // 3. Nastavenie horizontálneho zoznamu
-        if (rvBulk != null) {
-            rvBulk.setLayoutManager(new androidx.recyclerview.widget.LinearLayoutManager(this, androidx.recyclerview.widget.LinearLayoutManager.HORIZONTAL, false));
-            NearbyAdapter adapter = new NearbyAdapter(nearbyUsers, user -> {
-                Intent intent = new Intent(HomeActivity.this, ViewProfileActivity.class);
-                intent.putExtra("user_id", user.getUserId());
-                startActivity(intent);
-                dialog.dismiss();
-            });
-            rvBulk.setAdapter(adapter);
-        }
-
-        if (btnClose != null) {
-            btnClose.setText("OK - Close");
-            btnClose.setOnClickListener(v -> dialog.dismiss());
-        }
-
-        View layMain = parentView.findViewById(R.id.lay_main);
-        View dialogLoader = parentView.findViewById(R.id.rl_Loader);
-        if (layMain != null) layMain.setVisibility(View.VISIBLE);
-        if (dialogLoader != null) dialogLoader.setVisibility(View.GONE);
-
-        // Nastavenie optimálnej veľkosti okna
-        dialog.getWindow().setLayout(
-                (int) (getResources().getDisplayMetrics().widthPixels * 0.85),
-                (int) (getResources().getDisplayMetrics().heightPixels * 0.70)
-        );
-        dialog.show();
-    }
-
-
-    private void showBulkInterestsDialog(List<UsersResult> matchedUsers) {
-        Dialog dialog = new Dialog(HomeActivity.this);
-        if (dialog.getWindow() != null && Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) {
-            dialog.getWindow().addFlags(android.view.WindowManager.LayoutParams.FLAG_DRAWS_SYSTEM_BAR_BACKGROUNDS);
-            dialog.getWindow().setStatusBarColor(android.graphics.Color.parseColor("#1d4ed8"));
-        }
-
-        View parentView = getLayoutInflater().inflate(R.layout.activity_match_profile, null);
-        dialog.setContentView(parentView);
-        dialog.setCancelable(false);
-
-        // 1. Skryjeme fotky pre jedného používateľa
-        View imagesContainer = parentView.findViewById(R.id.images_container);
-        if (imagesContainer != null) imagesContainer.setVisibility(View.GONE);
-
-        // 2. Aktivujeme biely obdĺžnik pre hromadný match
-        androidx.cardview.widget.CardView cardBulk = parentView.findViewById(R.id.card_bulk_container);
-        RecyclerView rvBulk = parentView.findViewById(R.id.rv_bulk_users);
-        if (cardBulk != null) cardBulk.setVisibility(View.VISIBLE);
-
-        TextView tv_congratulation = parentView.findViewById(R.id.tv_congratulation);
-        TextView details_tv2 = parentView.findViewById(R.id.details_tv2);
-        Button btnClose = parentView.findViewById(R.id.skip_tv);
-
-        tv_congratulation.setText("MULTIPLE INTEREST MATCHES!");
-        details_tv2.setText("You have common interests with several people.");
-
-        // 3. Horizontálne listovanie používateľov
-        if (rvBulk != null) {
-            rvBulk.setLayoutManager(new androidx.recyclerview.widget.LinearLayoutManager(this, androidx.recyclerview.widget.LinearLayoutManager.HORIZONTAL, false));
-            NearbyAdapter adapter = new NearbyAdapter(matchedUsers, user -> {
-                saveMatchToHistory(user, "interest");
-                Intent intent = new Intent(HomeActivity.this, ChatActivity.class);
-                intent.putExtra("receiver_id", user.getUserId());
-                intent.putExtra("name", user.getName());
-                startActivity(intent);
-                dialog.dismiss();
-            });
-            rvBulk.setAdapter(adapter);
-        }
-
-        if (btnClose != null) {
-            btnClose.setText("OK - Close");
-            btnClose.setOnClickListener(v -> dialog.dismiss());
-        }
-
-        View layMain = parentView.findViewById(R.id.lay_main);
-        View dialogLoader = parentView.findViewById(R.id.rl_Loader);
-        if (layMain != null) layMain.setVisibility(View.VISIBLE);
-        if (dialogLoader != null) dialogLoader.setVisibility(View.GONE);
-
-        dialog.getWindow().setLayout(
-                (int) (getResources().getDisplayMetrics().widthPixels * 0.85),
-                (int) (getResources().getDisplayMetrics().heightPixels * 0.70)
-        );
-        dialog.show();
-    }
-
-
 // Pridaj do HomeActivity.java pre zápis aktivity každých 30s:
 
     private void startHeartbeat() {
@@ -2935,5 +2823,48 @@ public class HomeActivity extends AppCompatActivity implements View.OnClickListe
             }
         }
     }
+
+    private void showBulkMatchDialog(List<UsersResult> matchedUsers, String title, String description) {
+        Dialog dialog = new Dialog(HomeActivity.this);
+        if (dialog.getWindow() != null && Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) {
+            dialog.getWindow().addFlags(android.view.WindowManager.LayoutParams.FLAG_DRAWS_SYSTEM_BAR_BACKGROUNDS);
+            dialog.getWindow().setStatusBarColor(android.graphics.Color.parseColor("#1d4ed8"));
+        }
+
+        View parentView = getLayoutInflater().inflate(R.layout.dialog_bulk_nearby, null);
+        dialog.setContentView(parentView);
+        dialog.setCancelable(false);
+
+        // Teraz už ID txt_nearby_title v XML bezpečne existuje!
+        TextView tvTitle = parentView.findViewById(R.id.txt_nearby_title);
+        RecyclerView rvBulk = parentView.findViewById(R.id.rv_nearby_users);
+        Button btnClose = parentView.findViewById(R.id.btn_close_bulk);
+
+        if (tvTitle != null) {
+            tvTitle.setText(title);
+        }
+
+        if (rvBulk != null) {
+            rvBulk.setLayoutManager(new androidx.recyclerview.widget.LinearLayoutManager(this, androidx.recyclerview.widget.LinearLayoutManager.HORIZONTAL, false));
+            NearbyAdapter adapter = new NearbyAdapter(matchedUsers, user -> {
+                Intent intent = new Intent(HomeActivity.this, ViewProfileActivity.class);
+                intent.putExtra("user_id", user.getUserId());
+                startActivity(intent);
+                dialog.dismiss();
+            });
+            rvBulk.setAdapter(adapter);
+        }
+
+        if (btnClose != null) {
+            btnClose.setOnClickListener(v -> dialog.dismiss());
+        }
+
+        dialog.getWindow().setLayout(
+                (int) (getResources().getDisplayMetrics().widthPixels * 0.90),
+                (int) (getResources().getDisplayMetrics().heightPixels * 0.50)
+        );
+        dialog.show();
+    }
+
 
 }
