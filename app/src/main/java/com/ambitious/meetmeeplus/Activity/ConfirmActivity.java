@@ -65,7 +65,7 @@ public class ConfirmActivity extends AppCompatActivity {
                 case 0: // English
                     appLocale = androidx.core.os.LocaleListCompat.forLanguageTags("en");
                     break;
-                case 1: // Slovenčina
+                /*case 1: // Slovenčina
                     appLocale = androidx.core.os.LocaleListCompat.forLanguageTags("sk");
                     break;
                 case 2: // Čeština
@@ -79,7 +79,7 @@ public class ConfirmActivity extends AppCompatActivity {
                     break;
                 case 5: // Francúzština
                     appLocale = androidx.core.os.LocaleListCompat.forLanguageTags("fr");
-                    break;
+                    break;*/
                 default:
                     appLocale = androidx.core.os.LocaleListCompat.forLanguageTags("en");
                     break;
