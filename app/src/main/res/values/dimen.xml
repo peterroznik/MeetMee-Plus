@@ -5,7 +5,4 @@
     <dimen name="Main_Heading_txt_size">17sp</dimen>
     <dimen name="Margin">20dp</dimen>
     <dimen name="Button_text_size">15sp</dimen>
-    <dimen name="radius_large">120dp</dimen>
-    <dimen name="radius_small">50dp</dimen>
-    <dimen name="radius_medium">72dp</dimen>
 </resources>

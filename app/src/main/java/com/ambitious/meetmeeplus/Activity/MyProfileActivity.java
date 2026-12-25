@@ -67,12 +67,12 @@ public class MyProfileActivity extends AppCompatActivity implements View.OnClick
         //lay_main = findViewById(R.id.lay_main);
         rl_Loader = findViewById(R.id.rl_Loader);
 
-        email_img = findViewById(R.id.email_img);
-        facebook_img = findViewById(R.id.facebook_img);
-        twitter_img = findViewById(R.id.twitter_img);
-        instagram_img = findViewById(R.id.instagram_img);
-        skype_img = findViewById(R.id.skype_img);
-        telegram_img = findViewById(R.id.telegram_img);
+        email_img = findViewById(R.id.email_edittext);
+        facebook_img = findViewById(R.id.facebook_edittext);
+        twitter_img = findViewById(R.id.twitter_edittext);
+        instagram_img = findViewById(R.id.Instagram_edittext);
+        skype_img = findViewById(R.id.Skype_edittext);
+        telegram_img = findViewById(R.id.Telegram_edittext);
 
         user_image = findViewById(R.id.user_image);
         txt_username = findViewById(R.id.txt_username);

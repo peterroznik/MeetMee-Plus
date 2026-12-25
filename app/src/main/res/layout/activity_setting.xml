@@ -392,6 +392,7 @@
                 android:layout_marginTop="@dimen/_10sdp"
                 android:layout_marginEnd="@dimen/Margin">
 
+
                 <TextView
                     android:id="@+id/switch_view"
                     android:layout_width="wrap_content"
@@ -402,6 +403,7 @@
                     android:text="@string/set_view_to_circular_edge"
                     android:textColor="@color/black"
                     android:textSize="@dimen/_11sdp"
+                    android:visibility="gone"
                     tools:ignore="RelativeOverlap" />
 
                 <ToggleButton
