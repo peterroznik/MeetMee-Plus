@@ -1,13 +1,21 @@
 <?xml version="1.0" encoding="utf-8"?>
+
 <RelativeLayout xmlns:android="http://schemas.android.com/apk/res/android"
+
     xmlns:app="http://schemas.android.com/apk/res-auto"
+
     xmlns:tools="http://schemas.android.com/tools"
+
     android:layout_width="match_parent"
-    android:layout_height="wrap_content"
+
+    android:layout_height="match_parent"
+
     android:background="#1d4ed8"
+
     android:fitsSystemWindows="true">
 
-    <RelativeLayout
+
+<RelativeLayout
         android:id="@+id/rlheader"
         android:layout_width="match_parent"
         android:layout_height="@dimen/_45sdp"
@@ -306,12 +314,23 @@
                     tools:ignore="ContentDescription,RtlHardcoded" />
             </RelativeLayout>
 
-            <!-- VÝBER JAZYKA (Umiestnený pod Kontaktom) -->
+            <!-- 🛠️ NOVÁ DELIACA ČIARA POD KONTAKTOM A NAD JAZYKOM [1] -->
+            <View
+                android:id="@+id/view5"
+                android:layout_width="match_parent"
+                android:layout_height="@dimen/_1sdp"
+                android:layout_below="@+id/contact_layout"
+                android:layout_marginStart="@dimen/Margin"
+                android:layout_marginEnd="@dimen/Margin"
+                android:background="@color/colorGray"
+                android:layerType="software" />
+
+            <!-- VÝBER JAZYKA (Umiestnený pod View5) [1] -->
             <RelativeLayout
                 android:id="@+id/lyt_language"
                 android:layout_width="match_parent"
                 android:layout_height="@dimen/_35sdp"
-                android:layout_below="@id/contact_layout"
+                android:layout_below="@id/view5"
                 android:layout_marginStart="@dimen/Margin"
                 android:layout_marginTop="@dimen/_10sdp"
                 android:layout_marginEnd="@dimen/Margin">
@@ -338,9 +357,9 @@
                     tools:ignore="ContentDescription,RtlHardcoded" />
             </RelativeLayout>
 
-            <!-- DELIACA ČIARA (Umiestnená pod Jazykom) -->
+            <!-- DELIACA ČIARA POD JAZYKOM (Umiestnená nad Odhlásením) [1] -->
             <View
-                android:id="@+id/view5"
+                android:id="@+id/view7"
                 android:layout_width="match_parent"
                 android:layout_height="@dimen/_1sdp"
                 android:layout_below="@+id/lyt_language"
@@ -349,12 +368,12 @@
                 android:background="@color/colorGray"
                 android:layerType="software" />
 
-            <!-- ODHLÁSENIE (Umiestnené pod Jazykom/View5) [1] -->
+            <!-- ODHLÁSENIE (Umiestnené pod View7) [1] -->
             <RelativeLayout
                 android:id="@+id/logout_layout"
                 android:layout_width="match_parent"
                 android:layout_height="@dimen/_35sdp"
-                android:layout_below="@id/view5"
+                android:layout_below="@id/view7"
                 android:layout_marginStart="@dimen/Margin"
                 android:layout_marginTop="@dimen/_10sdp"
                 android:layout_marginEnd="@dimen/Margin">
@@ -382,57 +401,18 @@
                     tools:ignore="ContentDescription,RtlHardcoded" />
             </RelativeLayout>
 
-            <!-- PREPÍNAČ MAPY (Kruh/Štvorec) -->
-            <RelativeLayout
-                android:id="@+id/switch_layout"
-                android:layout_width="match_parent"
-                android:layout_height="@dimen/_35sdp"
-                android:layout_below="@id/logout_layout"
-                android:layout_marginStart="@dimen/Margin"
-                android:layout_marginTop="@dimen/_10sdp"
-                android:layout_marginEnd="@dimen/Margin">
-
-
-                <TextView
-                    android:id="@+id/switch_view"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_centerVertical="true"
-                    android:fontFamily="@font/montserrat_regular"
-                    android:gravity="center"
-                    android:text="@string/set_view_to_circular_edge"
-                    android:textColor="@color/black"
-                    android:textSize="@dimen/_11sdp"
-                    android:visibility="gone"
-                    tools:ignore="RelativeOverlap" />
-
-                <ToggleButton
-                    android:id="@+id/switchtoggleButton"
-                    android:layout_width="40dp"
-                    android:layout_height="40dp"
-                    android:layout_alignParentEnd="true"
-                    android:layout_centerVertical="true"
-                    android:layout_gravity="center"
-                    android:background="@drawable/toggle_selector"
-                    android:checked="true"
-                    android:text=" "
-                    android:textOff=""
-                    android:visibility="gone"
-                    android:textOn="" />
-
-            </RelativeLayout>
-
+            <!-- DELIACA ČIARA POD ODHLÁSENÍM (Umiestnená nad Vymazaním účtu) [1] -->
             <View
                 android:id="@+id/view6"
                 android:layout_width="match_parent"
                 android:layout_height="@dimen/_1sdp"
-                android:layout_below="@+id/switch_layout"
+                android:layout_below="@+id/logout_layout"
                 android:layout_marginStart="@dimen/Margin"
                 android:layout_marginEnd="@dimen/Margin"
                 android:background="@color/colorGray"
                 android:layerType="software" />
 
-            <!-- VYMAZAŤ ÚČET -->
+            <!-- VYMAZAŤ ÚČET (Umiestnené pod View6) [1] -->
             <RelativeLayout
                 android:id="@+id/delete_layout"
                 android:layout_width="match_parent"
@@ -465,36 +445,11 @@
                     tools:ignore="ContentDescription,RtlHardcoded" />
             </RelativeLayout>
 
-
         </RelativeLayout>
+
+    <!-- Úplný spodok tvojho súboru prepíš na toto: -->
+
     </androidx.core.widget.NestedScrollView>
 
-    <!-- LOADER -->
-    <RelativeLayout
-        android:id="@+id/rl_Loader"
-        android:layout_width="match_parent"
-        android:layout_height="match_parent"
-        android:background="#80000000"
-        android:clickable="true"
-        android:elevation="@dimen/_20sdp"
-        android:visibility="gone">
-
-        <ImageView
-            android:layout_width="@dimen/_75sdp"
-            android:layout_height="@dimen/_75sdp"
-            android:layout_centerInParent="true"
-            android:layout_gravity="center"
-            android:src="@drawable/logo_1" />
-
-        <com.github.ybq.android.spinkit.SpinKitView xmlns:app="http://schemas.android.com/apk/res-auto"
-            android:id="@+id/spin_kit"
-            style="@style/SpinKitView.Large.PulseRing"
-            android:layout_width="@dimen/_120sdp"
-            android:layout_height="@dimen/_120sdp"
-            android:layout_centerInParent="true"
-            android:elevation="@dimen/_10sdp"
-            app:SpinKit_Color="@color/colorWhite" />
-
-    </RelativeLayout>
 
 </RelativeLayout>

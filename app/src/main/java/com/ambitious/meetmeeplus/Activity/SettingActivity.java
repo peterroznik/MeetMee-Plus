@@ -45,7 +45,8 @@ public class SettingActivity extends AppCompatActivity implements View.OnClickLi
 
     private ImageView back_btn;
     private RelativeLayout rl_Loader, change_pass_layout, about_layout, term_layout, policy_layout, contact_layout, logout_layout, delete_layout, lyt_language, test_interests_btn, test_proximity_btn;
-    private ToggleButton toggleButton, switchtoggleButton;
+    //private ToggleButton toggleButton, switchtoggleButton;
+    private ToggleButton toggleButton;
     private String user_id, notification;
     private String currentLanguage;
 
@@ -71,13 +72,13 @@ public class SettingActivity extends AppCompatActivity implements View.OnClickLi
         boolean isEdge = getData(this, "marker_style", "edge").equalsIgnoreCase("edge"); // ZMENENÉ TU!
 
 
-        switchtoggleButton.setChecked(isEdge);
+        //  switchtoggleButton.setChecked(isEdge);
 
         //currentLanguage = getData(this, "lng", "en");
     }
 
-    /* DOČASNE ZAKOMENTOVANÉ PRE ZABRÁNENIE NEKONEČNEJ SĽUČKE [1]
-    @Override
+    //DOČASNE ZAKOMENTOVANÉ PRE ZABRÁNENIE NEKONEČNEJ SĽUČKE [1]
+   /* @Override
     protected void onResume() {
         super.onResume();
         String newLanguage = getData(this, "lng", "en");
@@ -85,8 +86,8 @@ public class SettingActivity extends AppCompatActivity implements View.OnClickLi
             currentLanguage = newLanguage;
             recreate();
         }
-    }
-    */
+    }*/
+
 
     private void findId() {
         back_btn = findViewById(R.id.back_btn);
@@ -98,7 +99,7 @@ public class SettingActivity extends AppCompatActivity implements View.OnClickLi
         logout_layout = findViewById(R.id.logout_layout);
         delete_layout = findViewById(R.id.delete_layout);
         toggleButton = findViewById(R.id.toggleButton);
-        switchtoggleButton = findViewById(R.id.switchtoggleButton);
+        //switchtoggleButton = findViewById(R.id.switchtoggleButton);
         rl_Loader = findViewById(R.id.rl_Loader);
 
         back_btn.setOnClickListener(this);
@@ -126,6 +127,7 @@ public class SettingActivity extends AppCompatActivity implements View.OnClickLi
             }
         });
 
+        /*
         switchtoggleButton.setOnCheckedChangeListener(new CompoundButton.OnCheckedChangeListener() {
             @Override
             public void onCheckedChanged(CompoundButton compoundButton, boolean b) {
@@ -134,7 +136,7 @@ public class SettingActivity extends AppCompatActivity implements View.OnClickLi
                         "Zobrazenie nastavené na: " + (b ? "Hranaté" : "Okrúhle"),
                         Toast.LENGTH_SHORT).show();
             }
-        });
+        });*/
     }
 
     @Override

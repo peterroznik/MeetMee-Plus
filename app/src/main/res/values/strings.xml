@@ -67,7 +67,6 @@
     <string name="recent_chats">Recent chats</string>
     <string name="state">State</string>
     <string name="enter_state">Enter state</string>
-    <string name="you_can_choose_status_message_from_categories_following_more_statuses_by_your_plan_or_no_any_message_let_s_go">You can choose status message from categories following, more statuses by your plan or no any message. Let\'s Go !</string>
     <string name="change_password">Change Password</string>
     <string name="enter_password">Enter Password</string>
     <string name="str_fail">Something is wrong</string>
@@ -99,7 +98,6 @@
     <string name="chat_not_found">Chat Not Found</string>
     <string name="age_error">Your age must be greater than 18.</string>
     <string name="cancel">Cancel</string>
-    <string name="set_view_to_circular_edge">Set View to circular-edge</string>
     <string name="str_success">Success</string>
     <string name="str_mobile_error">Mobile error</string>
     <string name="enter_email_valid">Enter valid email</string>

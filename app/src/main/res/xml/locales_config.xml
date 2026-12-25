@@ -1,5 +1,13 @@
 <?xml version="1.0" encoding="utf-8"?>
 <locale-config xmlns:android="http://schemas.android.com/apk/res/android">
     <locale android:name="en"/> <!-- Angličtina -->
-
+    <locale android:name="sk"/> <!-- Slovenčina -->
+    <locale android:name="cs"/> <!-- Čeština -->
+    <locale android:name="de"/> <!-- Nemčina -->
+    <locale android:name="es"/> <!-- Španielčina -->
+    <locale android:name="fr"/> <!-- Francúzština -->
+    <locale android:name="it"/> <!-- Taliancina -->
+    <locale android:name="pl"/> <!-- Polstina -->
+    <locale android:name="hu"/> <!-- Madarcina -->
+    <locale android:name="ru"/> <!-- Rustina -->
 </locale-config>

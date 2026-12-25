@@ -51,9 +51,9 @@
             android:value="AIzaSyBXn-8-W_qgstS3jpfrzgXh0yspsU7cIfk" />
 
         <!-- Zoznam obrazoviek (Aktivít) -->
-        <activity
+        <!--<activity
             android:name=".Activity.PaymentActivity"
-            android:exported="false" />
+            android:exported="false" />  -->
         <activity
             android:name=".Activity.QuestionsListActivity"
             android:exported="false" />
@@ -75,9 +75,9 @@
         <activity
             android:name=".Activity.UserListActivity"
             android:exported="false" />
-        <activity
+        <!--<activity
             android:name=".Activity.PlanDetailActivity"
-            android:exported="false" />
+            android:exported="false" /> -->
         <activity
             android:name=".Activity.SubscriptionActivity"
             android:exported="false" />

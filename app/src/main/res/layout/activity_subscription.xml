@@ -64,11 +64,12 @@
             android:layout_width="match_parent"
             android:layout_height="55dp"
             android:background="@android:color/black"
-            android:text="donate_with_google_pay"
             android:textColor="@android:color/white"
             android:textSize="16sp"
             android:textStyle="bold"
-            android:elevation="4dp" />
+            android:elevation="4dp"
+            android:text="@string/donate_with_google_pay"/>
+
 
     </LinearLayout>
 

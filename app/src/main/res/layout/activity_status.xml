@@ -61,7 +61,6 @@
                 android:layout_marginEnd="@dimen/_30sdp"
                 android:fontFamily="@font/montserrat_regular"
                 android:gravity="center"
-                android:text="@string/you_can_choose_status_message_from_categories_following_more_statuses_by_your_plan_or_no_any_message_let_s_go"
                 android:textColor="@color/black"
                 android:textSize="@dimen/Paragraph_txt_size"
                 android:textStyle="normal" />
