@@ -102,10 +102,18 @@ public class SelectLanguageActivity extends AppCompatActivity implements View.On
     }
 
     @Override
+
     public void onClick(View view) {
+
         if (view == continue_btn) {
-            //startActivity(new Intent(getApplicationContext(), ConfirmActivity.class));
+
+            // Keďže používateľ úspešne vybral jazyk, pokračujeme na LoginActivity
+
+            startActivity(new Intent(SelectLanguageActivity.this, LoginActivity.class));
+
             finish();
+
         }
+
     }
 }

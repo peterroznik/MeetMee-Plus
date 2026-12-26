@@ -48,9 +48,9 @@
 
             android:name="com.google.android.geo.API_KEY"
 
-            android:value="AIzaSyBXn-8-W_qgstS3jpfrzgXh0yspsU7cIfk" />
+            android:value="AIzaSyCkzzZmUrEvc8P0374T-1PywwxJQkXvEqE" />
 
-        <!-- Zoznam obrazoviek (Aktivít) -->
+        <!-- Zoznam obrazoviek (Aktivít) -->-*
         <!--<activity
             android:name=".Activity.PaymentActivity"
             android:exported="false" />  -->
@@ -123,7 +123,8 @@
         <activity
             android:name=".Activity.LoginActivity"
             android:exported="false"
-            android:launchMode="singleTask" />
+            android:windowSoftInputMode="adjustResize"/>
+
         <activity
             android:name=".Activity.SelectLanguageActivity"
             android:exported="false" />

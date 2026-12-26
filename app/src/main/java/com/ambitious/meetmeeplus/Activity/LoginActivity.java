@@ -45,10 +45,33 @@ public class LoginActivity extends AppCompatActivity implements View.OnClickList
     private LinearLayout lay_email;
 
     @Override
-    protected void onCreate(Bundle savedInstanceState) {
+    protected void onCreate(Bundle savedInstanceState) { // Opravené z java.lang.Void na void
+
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_login);
         findId();
+
+        // Zafixovanie šírky pre tablety a skladacie telefóny
+
+        View mainContainer = findViewById(R.id.main_container);
+
+        if (mainContainer != null) {
+
+            int screenWidthDp = getResources().getConfiguration().screenWidthDp;
+
+            if (screenWidthDp >= 600) { // Hranica pre veľké obrazovky
+
+                float density = getResources().getDisplayMetrics().density;
+
+                mainContainer.getLayoutParams().width = (int) (450 * density);
+
+                mainContainer.requestLayout();
+
+            }
+
+        }
+
+
         getFirebaseToken();
         lng = "en";
 
@@ -110,64 +133,120 @@ public class LoginActivity extends AppCompatActivity implements View.OnClickList
         password = edt_password.getText().toString().trim();
         username = edt_email.getText().toString().trim();
 
+        // Pomocný výpis do konzoly Logcat (Hľadaj tag "LOGIN_DEBUG")
+
+        Log.d("LOGIN_DEBUG", "Odosielam -> Email: '" + username + "' | Heslo: '" + password + "'");
+
+
         if (username.isEmpty()) {
             CustomSnakbar.showErrorSnakabar(this, edt_email, "Zadajte e-mailovú adresu");
         } else if (password.isEmpty()) {
             CustomSnakbar.showErrorSnakabar(this, edt_email, "Zadajte heslo");
         } else {
+
+            if (rl_Loader != null) rl_Loader.setVisibility(View.VISIBLE); // Zobrazíme loader
+
             loginCall(edt_email);
         }
     }
 
     private void loginCall(final View v) {
-        //rl_Loader.setVisibility(View.GONE);
+
+        // 1. Zobrazíme loader pred odoslaním požiadavky
+
+        if (rl_Loader != null) {
+
+            rl_Loader.setVisibility(View.VISIBLE);
+
+        }
+
+
         com.ambitious.meetmeeplus.App.FirestoreHelper.loginUser(username, password, firebaseToken, new com.ambitious.meetmeeplus.App.FirestoreHelper.FirestoreCallback<JSONObject>() {
+
             @Override
+
             public void onSuccess(JSONObject object) {
-                //rl_Loader.setVisibility(View.GONE);
+
+                // 2. Skryjeme loader pri úspechu
+
+                if (rl_Loader != null) {
+
+                    rl_Loader.setVisibility(View.GONE);
+
+                }
+
                 try {
+
                     String uid = object.getString("user_id");
+
                     saveData(getApplicationContext(), "ldata", object.toString());
+
                     saveData(getApplicationContext(), "user_id", uid);
 
+
                     java.util.Map<String, Object> updates = new java.util.HashMap<>();
+
                     updates.put("is_online", true);
 
+
                     com.ambitious.meetmeeplus.App.FirestoreHelper.updateProfile(uid, updates, new com.ambitious.meetmeeplus.App.FirestoreHelper.FirestoreCallback<Void>() {
-                        @Override
-                        public void onSuccess(Void result) {
-                            Intent intent = new Intent(getApplicationContext(), HomeActivity.class);
-                            intent.addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_CLEAR_TASK);
-                            startActivity(intent);
-                            finish();
-                        }
 
                         @Override
-                        public void onFailure(String errorMessage) {}
+
+                        public void onSuccess(Void result) {
+
+                            Intent intent = new Intent(getApplicationContext(), HomeActivity.class);
+
+                            intent.addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_CLEAR_TASK);
+
+                            startActivity(intent);
+
+                            finish();
+
+                        }
+
+
+                        @Override
+
+                        public void onFailure(String errorMessage) {
+
+                            Toast.makeText(LoginActivity.this, "Chyba profilu: " + errorMessage, Toast.LENGTH_LONG).show();
+
+                        }
+
                     });
+
                 } catch (JSONException e) {
+
                     e.printStackTrace();
+
                 }
+
             }
+
 
             @Override
 
             public void onFailure(String errorMessage) {
 
-               /* if (rl_Loader != null) {
+                // 3. Skryjeme loader pri chybe
 
-                    //rl_Loader.setVisibility(View.GONE); // Skryje loader pri neúspechu [1]
+                if (rl_Loader != null) {
 
-                }*/
+                    rl_Loader.setVisibility(View.GONE);
 
-                // Vypíše presný dôvod zlyhania priamo na obrazovku! [1]
+                }
 
-                //Toast.makeText(LoginActivity.this, "Chyba prihlásenia: " + errorMessage, Toast.LENGTH_LONG).show();
+                // 4. Zobrazíme presnú chybovú hlášku z databázy na obrazovku!
+
+                Toast.makeText(LoginActivity.this, "Chyba prihlásenia: " + errorMessage, Toast.LENGTH_LONG).show();
 
             }
 
         });
+
     }
+
 
     private void showForgotPasswordDialog() {
         androidx.appcompat.app.AlertDialog.Builder builder = new androidx.appcompat.app.AlertDialog.Builder(this);

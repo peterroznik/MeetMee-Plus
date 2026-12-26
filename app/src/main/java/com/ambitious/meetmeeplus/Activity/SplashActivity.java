@@ -71,6 +71,7 @@ public class SplashActivity extends AppCompatActivity {
                 Animation animation = AnimationUtils.loadAnimation(SplashActivity.this, R.anim.zoom_in);
                 image.startAnimation(animation);
 
+                /*
                 new Handler().postDelayed(new Runnable() {
                     @Override
                     public void run() {
@@ -87,7 +88,31 @@ public class SplashActivity extends AppCompatActivity {
                             finish();
                         }
                     }
+                }, 0);  */
+
+                new Handler().postDelayed(new Runnable() {
+                    @Override
+                    public void run() {
+                        String ldata = getData(SplashActivity.this, "ldata", null);
+                        String userId = getData(SplashActivity.this, "user_id", null);
+                        String lng = getData(SplashActivity.this, "lng", null); // 🛠️ Načítame uložený jazyk
+
+                        if (lng == null || lng.isEmpty()) {
+                            // 1. Ak nie je vybraný jazyk (prvý štart po inštalácii), ideme na výber jazyka!
+                            startActivity(new Intent(SplashActivity.this, SelectLanguageActivity.class));
+                            finish();
+                        } else if (ldata != null && userId != null && !userId.isEmpty()) {
+                            // 2. Ak je prihlásený, ideme rovno na domovskú obrazovku
+                            startActivity(new Intent(SplashActivity.this, HomeActivity.class));
+                            finish();
+                        } else {
+                            // 3. Ak je odhlásený, ale jazyk už vybral, ideme rovno na Login
+                            startActivity(new Intent(SplashActivity.this, LoginActivity.class));
+                            finish();
+                        }
+                    }
                 }, 0);
+
             }
         }, 0);
     }

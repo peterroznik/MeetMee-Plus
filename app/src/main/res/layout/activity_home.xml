@@ -279,8 +279,8 @@
                             android:id="@+id/paln_lyt"
                             android:layout_width="@dimen/_32sdp"
                             android:layout_height="@dimen/_32sdp"
-                            android:layout_gravity="start"
-                            android:layout_marginStart="@dimen/_78sdp"
+                            android:layout_gravity="top|center_horizontal"
+                            android:layout_marginTop="@dimen/_8sdp"
                             android:background="@drawable/circle"
                             android:gravity="center">
 
@@ -292,6 +292,7 @@
                                 android:padding="@dimen/_5sdp"
                                 android:src="@drawable/ic_plan" />
                         </LinearLayout>
+
 
                         <LinearLayout
                             android:id="@+id/chat_lyt"
@@ -371,17 +372,21 @@
 
     <ImageView
         android:id="@+id/img_gps"
-        android:layout_width="@dimen/_35sdp"
-        android:layout_height="@dimen/_35sdp"
+        android:layout_width="@dimen/_45sdp"
+        android:layout_height="@dimen/_45sdp"
         android:layout_alignParentStart="true"
         android:layout_alignParentBottom="true"
         android:layout_marginStart="16dp"
         android:layout_marginBottom="140dp"
         android:elevation="@dimen/_30sdp"
-        android:padding="@dimen/_8sdp"
+        android:padding="@dimen/_10sdp"
         android:clickable="true"
         android:focusable="true"
-        android:src="@drawable/gps" />
+        android:background="@drawable/circle"
+        android:backgroundTint="@color/white"
+        android:src="@drawable/gps"
+        app:tint="@color/colorPrimaryDark" />
+
 
     <RelativeLayout
         android:id="@+id/rl_Loader"
