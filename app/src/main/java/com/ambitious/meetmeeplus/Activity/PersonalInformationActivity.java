@@ -314,78 +314,72 @@ public class PersonalInformationActivity extends AppCompatActivity implements Vi
 
 
     @Override
-
     protected void onActivityResult(int requestCode, int resultCode, @Nullable Intent data) {
-
         super.onActivityResult(requestCode, resultCode, data);
-
         if (resultCode == RESULT_OK) {
-
             Bitmap bitmap = null;
 
-
             if (requestCode == 101 && data != null) { // 1. Galéria
-
                 try {
-
                     android.net.Uri imageUri = data.getData();
-
                     bitmap = android.provider.MediaStore.Images.Media.getBitmap(this.getContentResolver(), imageUri);
-
                 } catch (Exception e) {
-
                     e.printStackTrace();
-
                 }
-
             } else if (requestCode == 102 && data != null) { // 2. Fotoaparát
-
                 Bundle extras = data.getExtras();
-
                 if (extras != null) {
-
                     bitmap = (Bitmap) extras.get("data");
-
                 }
-
             }
-
-
-            // 3. Ak máme bitmapu, skomprimujeme ju a uložíme priamo do premennej user_image!
 
             if (bitmap != null) {
+                if (rl_Loader != null) {
+                    runOnUiThread(() -> rl_Loader.setVisibility(View.VISIBLE));
+                }
 
-                String base64Image = convertBitmapToBase64(bitmap);
+                // 1. Kompresia bitmapy do byte poľa
+                java.io.ByteArrayOutputStream baos = new java.io.ByteArrayOutputStream();
+                bitmap.compress(Bitmap.CompressFormat.JPEG, 90, baos);
+                byte[] byteData = baos.toByteArray();
 
+                // 2. Unikátny názov súboru (použijeme ID, ak existuje, inak vygenerujeme UUID)
+                String fileName = (user_id != null && !user_id.isEmpty()) ? user_id : java.util.UUID.randomUUID().toString();
 
+                com.google.firebase.storage.StorageReference storageRef =
+                        com.google.firebase.storage.FirebaseStorage.getInstance().getReference()
+                                .child("user_images/" + fileName + ".jpg");
 
-                // Uložíme Base64 text s prefixom priamo do premennej user_image
+                // 3. Nahrávanie byte poľa na Firebase Storage
+                storageRef.putBytes(byteData)
+                        .addOnSuccessListener(taskSnapshot -> {
+                            storageRef.getDownloadUrl().addOnSuccessListener(uri -> {
+                                if (rl_Loader != null) {
+                                    runOnUiThread(() -> rl_Loader.setVisibility(View.GONE));
+                                }
 
-                user_image = "data:image/jpeg;base64," + base64Image;
+                                // 4. Uložíme verejnú URL adresu (nahradí Base64!)
+                                user_image = uri.toString();
 
+                                // 5. Zobrazenie v kruhu cez Glide
+                                Glide.with(PersonalInformationActivity.this)
+                                        .load(user_image)
+                                        .placeholder(R.drawable.ic_camera_3)
+                                        .into(profile_image);
 
-                // Zobrazíme vybraný obrázok v kruhu na registračnej obrazovke
-
-                // Na tento bezpečný Glide kód:
-
-                Glide.with(PersonalInformationActivity.this)
-
-                        .load(bitmap)
-
-                        .placeholder(R.drawable.ic_camera_3)
-
-                        .into(profile_image);
-
-
-
-
-                Log.d("MEETMEE_DEBUG", "Base64 fotka úspešne pripravená na registráciu!");
-
+                                Toast.makeText(PersonalInformationActivity.this, "Fotka úspešne nahratá!", Toast.LENGTH_SHORT).show();
+                            });
+                        })
+                        .addOnFailureListener(e -> {
+                            if (rl_Loader != null) {
+                                runOnUiThread(() -> rl_Loader.setVisibility(View.GONE));
+                            }
+                            Toast.makeText(PersonalInformationActivity.this, "Chyba nahrávania: " + e.getMessage(), Toast.LENGTH_LONG).show();
+                        });
             }
-
         }
-
     }
+
 
 
 
@@ -773,30 +767,6 @@ public class PersonalInformationActivity extends AppCompatActivity implements Vi
         }
     }
 
-    private String convertBitmapToBase64(Bitmap bitmap) {
-        // 1. Proporčne zmenšíme obrázok na max 300px pre nízku veľkosť v DB
-        int maxDimension = 300;
-        int originalWidth = bitmap.getWidth();
-        int originalHeight = bitmap.getHeight();
-        int newWidth = maxDimension;
-        int newHeight = maxDimension;
-
-        if (originalWidth > originalHeight) {
-            newHeight = (int) (maxDimension * ((float) originalHeight / originalWidth));
-        } else if (originalHeight > originalWidth) {
-            newWidth = (int) (maxDimension * ((float) originalWidth / originalHeight));
-        }
-        Bitmap scaledBitmap = Bitmap.createScaledBitmap(bitmap, newWidth, newHeight, true);
-
-        // 2. Skomprimujeme bitmapu do JPEG s kvalitou 60%
-        java.io.ByteArrayOutputStream baos = new java.io.ByteArrayOutputStream();
-        scaledBitmap.compress(Bitmap.CompressFormat.JPEG, 60, baos);
-        byte[] imageBytes = baos.toByteArray();
-
-        // 3. Prevedieme bajty na Base64 reťazec
-        return android.util.Base64.encodeToString(imageBytes, android.util.Base64.DEFAULT);
-    }
-
     // Otvorenie galérie mobilu
     private void openGallery() {
         Intent intent = new Intent(Intent.ACTION_PICK, android.provider.MediaStore.Images.Media.EXTERNAL_CONTENT_URI);
@@ -808,8 +778,6 @@ public class PersonalInformationActivity extends AppCompatActivity implements Vi
         Intent intent = new Intent(android.provider.MediaStore.ACTION_IMAGE_CAPTURE);
         startActivityForResult(intent, 102);
     }
-
-    private String base64UserImage = ""; // Globálna premenná
 
 
 }

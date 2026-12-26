@@ -50,7 +50,7 @@
 
             android:value="AIzaSyCkzzZmUrEvc8P0374T-1PywwxJQkXvEqE" />
 
-        <!-- Zoznam obrazoviek (Aktivít) -->-*
+        <!-- Zoznam obrazoviek (Aktivít) -->
         <!--<activity
             android:name=".Activity.PaymentActivity"
             android:exported="false" />  -->

@@ -208,63 +208,65 @@ public class MyProfileActivity extends AppCompatActivity implements View.OnClick
             }
 
             if (bitmap != null) {
-                // 1. Zobrazenie loaderu presunieme bezpečne na UI Vlákno
-                //runOnUiThread(() -> rl_Loader.setVisibility(View.VISIBLE));
-                // Poistka na null pre zobrazenie loaderu
-
+                // Zobrazenie loaderu presunieme bezpečne na UI Vlákno
                 if (rl_Loader != null) {
-
-                    runOnUiThread(() -> rl_Loader.setVisibility(View.GONE));
-
+                    runOnUiThread(() -> rl_Loader.setVisibility(View.VISIBLE)); // ⬅️ Opravené na VISIBLE pri štarte nahrávania!
                 }
 
+                // 1. Kompresia bitmapy do byte poľa (JPEG, 90% kvalita)
+                java.io.ByteArrayOutputStream baos = new java.io.ByteArrayOutputStream();
+                bitmap.compress(Bitmap.CompressFormat.JPEG, 90, baos);
+                byte[] byteData = baos.toByteArray();
 
-                String base64Image = convertBitmapToBase64(bitmap);
-                String fullBase64 = "data:image/jpeg;base64," + base64Image;
+                // 2. Referencia na Firebase Storage (nahrá a prepíše starú profilovku)
+                com.google.firebase.storage.StorageReference storageRef =
+                        com.google.firebase.storage.FirebaseStorage.getInstance().getReference()
+                                .child("user_images/" + user_id + ".jpg");
 
-                Map<String, Object> updates = new HashMap<>();
-                updates.put("user_image", fullBase64);
+                // 3. Spustenie nahrávania byte poľa
+                storageRef.putBytes(byteData)
+                        .addOnSuccessListener(taskSnapshot -> {
+                            // 4. Po úspešnom nahratí získame verejný odkaz (URL)
+                            storageRef.getDownloadUrl().addOnSuccessListener(uri -> {
+                                String downloadUrl = uri.toString();
 
-                // Zápis do Firestore
-                FirestoreHelper.updateProfile(user_id, updates, new FirestoreHelper.FirestoreCallback<Void>() {
-                    @Override
-                    public void onSuccess(Void result) {
-                        // 2. Úspešné zmeny vizuálu presunieme na UI Vlákno
-                        // Poistka na null pre zobrazenie loaderu
+                                Map<String, Object> updates = new HashMap<>();
+                                updates.put("user_image", downloadUrl);
 
-                        if (rl_Loader != null) {
+                                // 5. Aktualizácia odkazu vo Firestore
+                                FirestoreHelper.updateProfile(user_id, updates, new FirestoreHelper.FirestoreCallback<Void>() {
+                                    @Override
+                                    public void onSuccess(Void result) {
+                                        if (rl_Loader != null) {
+                                            runOnUiThread(() -> rl_Loader.setVisibility(View.GONE));
+                                        }
+                                        Toast.makeText(MyProfileActivity.this, "Fotka úspešne zmenená!", Toast.LENGTH_SHORT).show();
+                                        Glide.with(MyProfileActivity.this)
+                                                .load(downloadUrl)
+                                                .placeholder(R.drawable.ic_camera_3)
+                                                .into(user_image);
+                                    }
 
-                            runOnUiThread(() -> rl_Loader.setVisibility(View.GONE));
-
-                        }
-
-                            Toast.makeText(MyProfileActivity.this, "Fotka úspešne zmenená!", Toast.LENGTH_SHORT).show();
-                            Glide.with(MyProfileActivity.this)
-                                    .load(fullBase64)
-                                    .placeholder(R.drawable.ic_camera_3)
-                                    .into(user_image);
-                        //});
-                    }
-
-                    @Override
-                    public void onFailure(String errorMessage) {
-                        // 3. Chybové hlášky a skrytie loaderu na UI Vlákno
-                        // Poistka na null pre zobrazenie loaderu
-
-                        if (rl_Loader != null) {
-
-                            runOnUiThread(() -> rl_Loader.setVisibility(View.GONE));
-
-                        }
-
-                            Toast.makeText(MyProfileActivity.this, "Chyba uloženia: " + errorMessage, Toast.LENGTH_LONG).show();
-                        };
-                //}
-                });
+                                    @Override
+                                    public void onFailure(String errorMessage) {
+                                        if (rl_Loader != null) {
+                                            runOnUiThread(() -> rl_Loader.setVisibility(View.GONE));
+                                        }
+                                        Toast.makeText(MyProfileActivity.this, "Chyba uloženia URL vo Firestore: " + errorMessage, Toast.LENGTH_LONG).show();
+                                    }
+                                });
+                            });
+                        })
+                        .addOnFailureListener(e -> {
+                            if (rl_Loader != null) {
+                                runOnUiThread(() -> rl_Loader.setVisibility(View.GONE));
+                            }
+                            Toast.makeText(MyProfileActivity.this, "Chyba nahrávania do Storage: " + e.getMessage(), Toast.LENGTH_LONG).show();
+                        });
             }
-
         }
     }
+
 
     private void showImageSelectionDialog() {
         String[] options = {"Vybrať z galérie", "Odfotiť telefónom"};
@@ -290,6 +292,7 @@ public class MyProfileActivity extends AppCompatActivity implements View.OnClick
         startActivityForResult(intent, 102);
     }
 
+    /*
     private String convertBitmapToBase64(Bitmap bitmap) {
         int maxDimension = 300;
         int originalWidth = bitmap.getWidth();
@@ -308,5 +311,5 @@ public class MyProfileActivity extends AppCompatActivity implements View.OnClick
         scaledBitmap.compress(Bitmap.CompressFormat.JPEG, 60, baos);
         byte[] imageBytes = baos.toByteArray();
         return android.util.Base64.encodeToString(imageBytes, android.util.Base64.DEFAULT);
-    }
+    }*/
 }

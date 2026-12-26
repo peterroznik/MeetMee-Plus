@@ -66,6 +66,7 @@ dependencies {
     implementation 'androidx.compose.material3:material3'
     implementation 'androidx.activity:activity-compose:1.9.3'
     implementation 'com.google.firebase:firebase-functions:23.0.1'
+    implementation 'com.google.firebase:firebase-storage:23.0.1'
     debugImplementation 'androidx.compose.ui:ui-tooling'
     implementation 'androidx.appcompat:appcompat:1.6.1'
     implementation 'com.google.android.material:material:1.7.0'
