@@ -145,7 +145,11 @@ public class SettingActivity extends AppCompatActivity implements View.OnClickLi
             finish();
         } else if (view == lyt_language) {
             Intent intent = new Intent(SettingActivity.this, SelectLanguageActivity.class);
+
+            intent.putExtra("from_settings", true); // ⬅️ Kľúčová zmena!
+
             startActivity(intent);
+
         } else if (view == change_pass_layout) {
             startActivity(new Intent(getApplicationContext(), ChangePasswordActivity.class));
         } else if (view == about_layout) {
@@ -186,6 +190,24 @@ public class SettingActivity extends AppCompatActivity implements View.OnClickLi
                     rl_Loader.setVisibility(View.GONE);
                 }
             });
+
+            // 2. OKAMŽITE vymažeme lokálne relácie a presmerujeme na Login
+
+            saveData(getApplicationContext(), "ldata", "");
+
+            saveData(getApplicationContext(), "user_id", "");
+
+            com.google.firebase.auth.FirebaseAuth.getInstance().signOut();
+
+            Intent intent = new Intent(SettingActivity.this, LoginActivity.class);
+
+            intent.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK);
+
+            startActivity(intent);
+
+            finish();
+
+
         } else if (view == delete_layout) {
             deleteUserCall(about_layout);
         }
@@ -216,7 +238,13 @@ public class SettingActivity extends AppCompatActivity implements View.OnClickLi
                             if (task.isSuccessful()) {
                                 // Účet bol úspešne zmazaný z Auth (redundantný druhý zápis Firestore delete sme odstránili) [1]
                                 Intent intent = new Intent(SettingActivity.this, LoginActivity.class);
+
+                                //intent.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK);
+                                // PRIDANIE SPRÁVNYCH VLAJIEK PRE ÚPLNÉ VYMAZANIE MAPY Z PAMÄTE:
+
                                 intent.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK);
+
+
                                 startActivity(intent);
                                 finish();
                             } else {

@@ -460,6 +460,33 @@ public class HomeActivity extends AppCompatActivity implements View.OnClickListe
     protected void onResume() {
         super.onResume();
 
+        // 1. NEPRIESTRELNÁ POISTKA: Ak po odhlásení chýba ID, okamžite vypni mapu!
+
+        user_id = getData(this, "user_id", "");
+
+        com.google.firebase.auth.FirebaseUser currentUser = com.google.firebase.auth.FirebaseAuth.getInstance().getCurrentUser();
+
+
+        if (user_id == null || user_id.isEmpty() || currentUser == null) {
+
+            saveData(this, "user_id", "");
+
+            com.google.firebase.auth.FirebaseAuth.getInstance().signOut();
+
+
+            Intent intent = new Intent(HomeActivity.this, LoginActivity.class);
+
+            intent.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK);
+
+            startActivity(intent);
+
+            finish();
+
+            return; // Zastaví vykonávanie zvyšku onResume()!
+
+        }
+
+
         // 1. ZÁLOHA SÚRADNÍC: Najprv rýchlo načítame súradnice, aby neboli null!
         GPSTracker track = new GPSTracker(this);
         if (track.canGetLocation()) {
@@ -2065,7 +2092,7 @@ public class HomeActivity extends AppCompatActivity implements View.OnClickListe
 
         TextView btnViewProfile = dialog.findViewById(R.id.btn_view_profile);
 
-        TextView sendMessageBtn = dialog.findViewById(R.id.Send_message_btn);
+        Button sendMessageBtn = dialog.findViewById(R.id.Send_message_btn);
 
         Button skipTv = dialog.findViewById(R.id.skip_tv);
 
@@ -2083,8 +2110,6 @@ public class HomeActivity extends AppCompatActivity implements View.OnClickListe
 
         }
 
-
-        // Tlačidlo Prijať (v Jave ho znova urobíme plne klikateľným)
 
         if (sendMessageBtn != null) {
 
