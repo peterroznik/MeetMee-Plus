@@ -1,113 +1,139 @@
 package com.ambitious.meetmeeplus.Service;
 
-import android.content.Context;
+import android.app.NotificationChannel;
+import android.app.NotificationManager;
+import android.app.PendingIntent;
 import android.content.Intent;
-import android.util.Log;
-
-import androidx.localbroadcastmanager.content.LocalBroadcastManager;
-
+import android.os.Build;
+import androidx.core.app.NotificationCompat;
 import com.ambitious.meetmeeplus.Activity.HomeActivity;
 import com.ambitious.meetmeeplus.R;
 import com.google.firebase.messaging.FirebaseMessagingService;
 import com.google.firebase.messaging.RemoteMessage;
-
-import org.json.JSONException;
-import org.json.JSONObject;
-
+import java.util.Map;
+import java.util.Locale;
 
 public class MyFirebaseMessagingService extends FirebaseMessagingService {
 
-    private static final String TAG = MyFirebaseMessagingService.class.getSimpleName();
-    private NotificationUtils notificationUtils;
+    private android.speech.tts.TextToSpeech tts;
 
     @Override
     public void onMessageReceived(RemoteMessage remoteMessage) {
-        Log.e(TAG, "From: " + remoteMessage.getFrom());
-        System.out.println("------------------------In MyFirebaseMessagingService---------------------------------");
-        if (remoteMessage == null)
-            return;
+        super.onMessageReceived(remoteMessage);
 
-        // Check if message contains a notification payload.
-        if (remoteMessage.getNotification() != null) {
-            Log.e(TAG, "Notification Body: " + remoteMessage.getNotification().getBody());
-            handleNotification(remoteMessage.getNotification().getBody());
+        String title = "";
+        String body = "";
+        String type = "default";
+
+        // 1. Skontrolujeme dáta z našich Cloud funkcií (data payload) [1.1.2]
+        if (remoteMessage.getData().size() > 0) {
+            Map<String, String> data = remoteMessage.getData();
+            type = data.get("type");
+            title = data.get("title");
+            body = data.get("body");
         }
 
-        // Check if message contains a data payload.
-        if (remoteMessage.getData().size() > 0) {
-            Log.e(TAG, "Data Payload: " + remoteMessage.getData().toString());
-            try {
-                JSONObject json = new JSONObject(remoteMessage.getData().toString());
-                handleDataMessage(json);
-            } catch (Exception e) {
-                Log.e(TAG, "Exception: " + e.getMessage());
+        // 2. FALLBACK: Ak sú prázdne, načítame dáta z Firebase konzoly (notification payload) [1.1.2]
+        if (remoteMessage.getNotification() != null) {
+            if (title == null || title.isEmpty()) title = remoteMessage.getNotification().getTitle();
+            if (body == null || body.isEmpty()) body = remoteMessage.getNotification().getBody();
+        }
+
+        // 3. Bezpečne zobrazíme notifikáciu a vygenerujeme náš vlastný text pre hlas!
+        if (title != null && !title.isEmpty()) {
+            showNotification(title, body, type);
+
+            // Generujeme prispôsobený text pre hlasový výstup [1.1.2]
+            String ttsText = "";
+
+            if ("incoming_chat".equals(type) || "new_message".equals(type)) {
+                String isChatOn = com.ambitious.meetmeeplus.App.MySharedPref.getData(getApplicationContext(), "isChatOn", "0");
+
+                if ("1".equals(isChatOn)) {
+                    // Sme v aktívnom čate -> prečítame reálnu správu [1.1.2]
+                    ttsText = body;
+                } else {
+                    // Sme mimo čatu -> ohlásime prichádzajúcu žiadosť o čet [1.1.2]
+                    ttsText = "INCOMING CHAT REQUEST! User " + title + " wants to chat with you! ACCEPT or DISMISS?";
+                }
+            } else if ("nearby_match".equals(type)) {
+                ttsText = "Nearby match detected. " + body;
+            } else if ("interests_match".equals(type)) {
+                ttsText = "Interests match detected. " + body;
+            } else {
+                // Pre akýkoľvek iný typ (alebo test z konzoly) prečítame len samotné telo správy [1.1.2]
+                ttsText = body;
+            }
+
+            if (ttsText != null && !ttsText.isEmpty()) {
+                // 🛠️ KĽÚČOVÝ FIX: Voláme speakText s ttsText, nie s body!
+                speakText(ttsText);
             }
         }
     }
 
 
+    private void speakText(String text) {
 
+        // 🛠️ KĽÚČOVÝ FIX: Spustíme inicializáciu na hlavnom vlákne (UI Thread) [1.1]
 
-    private void handleDataMessage(JSONObject json) {
-        Log.e(TAG, "push json: " + json.toString());
-        Intent resultIntent = new Intent(getApplicationContext(), HomeActivity.class);
+        new android.os.Handler(android.os.Looper.getMainLooper()).post(() -> {
 
-        try {
-            JSONObject data = json.getJSONObject("message");
-            String message = data.getString("message");
-            String key = data.getString("key");
+            if (tts != null) {
 
-            if (!NotificationUtils.isAppIsInBackground(getApplicationContext())) {
-                // app is in foreground, broadcast the push message
-                Intent pushNotification = new Intent("pushNotification");
-                pushNotification.putExtra("message", message);
-                LocalBroadcastManager.getInstance(this).sendBroadcast(pushNotification);
-
-                showNotificationMessage(getApplicationContext(), key, "" + message, "Timestamp", resultIntent);
+                tts.speak(text, android.speech.tts.TextToSpeech.QUEUE_FLUSH, null, "MeetMeeTTS");
 
             } else {
-                showNotificationMessage(getApplicationContext(), key, "" + message, "Timestamp", resultIntent);
+
+                tts = new android.speech.tts.TextToSpeech(getApplicationContext(), status -> {
+
+                    if (status == android.speech.tts.TextToSpeech.SUCCESS) {
+
+                        tts.setLanguage(Locale.US);
+
+                        tts.speak(text, android.speech.tts.TextToSpeech.QUEUE_FLUSH, null, "MeetMeeTTS");
+
+                    }
+
+                });
+
             }
 
-        } catch (JSONException e) {
-            Log.e(TAG, "Json Exception: " + e.getMessage());
-        } catch (Exception e) {
-            Log.e(TAG, "Exception: " + e.getMessage());
+        });
+
+    }
+
+
+    private void showNotification(String title, String body, String type) {
+        NotificationManager manager = (NotificationManager) getSystemService(NOTIFICATION_SERVICE);
+        String channelId = "meetmee_notifications_v3"; // Nový kanál aktivuje zablokovaný zvuk na Samsungu! [1.1.2]
+
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            NotificationChannel channel = new NotificationChannel(channelId, "MeetMee Notifications", NotificationManager.IMPORTANCE_HIGH);
+            manager.createNotificationChannel(channel);
         }
+
+        Intent intent = new Intent(this, HomeActivity.class);
+        intent.addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP);
+        intent.putExtra("notification_type", type);
+
+        PendingIntent pendingIntent = PendingIntent.getActivity(this, (int) System.currentTimeMillis(), intent, PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);
+
+        NotificationCompat.Builder builder = new NotificationCompat.Builder(this, channelId)
+                .setSmallIcon(R.drawable.logo_1)
+                .setContentTitle(title)
+                .setContentText(body)
+                .setAutoCancel(true)
+                .setPriority(NotificationCompat.PRIORITY_HIGH)
+                .setContentIntent(pendingIntent);
+
+        int notificationId = 99;
+        if ("new_message".equals(type)) notificationId = 100;
+        else if ("nearby_match".equals(type)) notificationId = 101;
+        else if ("interests_match".equals(type)) notificationId = 102;
+
+        manager.notify(notificationId, builder.build());
     }
 
-    private void handleNotification(String message) {
-        Intent resultIntent = new Intent(getApplicationContext(), HomeActivity.class);
 
-        if (!NotificationUtils.isAppIsInBackground(getApplicationContext())) {
-            // app is in foreground, broadcast the push message
-            Intent pushNotification = new Intent("pushNotification");
-            pushNotification.putExtra("message", message);
-            LocalBroadcastManager.getInstance(this).sendBroadcast(pushNotification);
-
-            // play notification sound
-            showNotificationMessage(getApplicationContext(), getResources().getString(R.string.app_name), "" + message, "Timestamp", resultIntent);
-        } else {
-            showNotificationMessage(getApplicationContext(), getResources().getString(R.string.app_name), "" + message, "Timestamp", resultIntent);
-            // If the app is in background, firebase itself handles the notification
-        }
-    }
-
-    /**
-     * Showing notification with text only
-     */
-    private void showNotificationMessage(Context context, String title, String message, String timeStamp, Intent intent) {
-        notificationUtils = new NotificationUtils(context);
-        intent.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK);
-        notificationUtils.showNotificationMessages(title, message, intent);
-    }
-
-    /*
-     * Showing notification with text and image
-     */
-    private void showNotificationMessageWithBigImage(Context context, String title, String message, String timeStamp, Intent intent, String imageUrl) {
-        notificationUtils = new NotificationUtils(context);
-        intent.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK);
-        notificationUtils.showNotificationMessage(title, message, intent, imageUrl);
-    }
 }

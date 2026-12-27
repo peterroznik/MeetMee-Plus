@@ -20,9 +20,8 @@ import org.json.JSONArray;
 import org.json.JSONObject;
 
 import java.util.ArrayList;
-import java.util.HashMap;
 import java.util.List;
-import java.util.Map;
+import java.util.Locale;
 
 import de.hdodenhof.circleimageview.CircleImageView;
 
@@ -37,6 +36,9 @@ public class MatchProfileActivity extends AppCompatActivity implements View.OnCl
     private RelativeLayout rl_Loader, lay_main;
     private String user_id, user_name, parent_id;
     private CircleImageView match_partner_image, user_profile_image1;
+
+    private android.speech.tts.TextToSpeech tts;
+
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -130,6 +132,16 @@ public class MatchProfileActivity extends AppCompatActivity implements View.OnCl
                             } else {
                                 tv_congratulation.setText(getResources().getString(R.string.congratulations));
                                 details_tv2.setText(getResources().getString(R.string.do_not_waste_time_and_start_a_conversation_with_each_other_hurry_up));
+
+                                // 🛠️ OPRAVA: Prečítanie gratulácie nahlas v angličtine! [1.1.2]
+
+                                //speakText("Congratulations! You share " + percent + " percent of mutual interests with " + user_name);  //  speakText  : txttospeech
+
+                                speakText("Congratulations! You share " + percent + " percent of mutual interests!");
+
+
+
+
                             }
 
                         } catch (Exception e) {
@@ -169,5 +181,47 @@ public class MatchProfileActivity extends AppCompatActivity implements View.OnCl
         int maxSize = Math.max(myInterests.size(), otherInterests.size());
         return (sharedCount * 100) / maxSize;
     }
+
+    private void speakText(String text) {
+
+        // 🛠️ KĽÚČOVÝ FIX: Spustíme inicializáciu na hlavnom vlákne (UI Thread) [1.1]
+
+        new android.os.Handler(android.os.Looper.getMainLooper()).post(() -> {
+
+            if (tts != null) {
+
+                tts.speak(text, android.speech.tts.TextToSpeech.QUEUE_FLUSH, null, "MeetMeeTTS");
+
+            } else {
+
+                tts = new android.speech.tts.TextToSpeech(getApplicationContext(), status -> {
+
+                    if (status == android.speech.tts.TextToSpeech.SUCCESS) {
+
+                        tts.setLanguage(Locale.US);
+
+                        tts.speak(text, android.speech.tts.TextToSpeech.QUEUE_FLUSH, null, "MeetMeeTTS");
+
+                    }
+
+                });
+
+            }
+
+        });
+
+    }
+
+
+    @Override
+    protected void onDestroy() {
+        super.onDestroy();
+        // Uvoľnenie pamäte Text-to-Speech
+        if (tts != null) {
+            tts.stop();
+            tts.shutdown();
+        }
+    }
+
 
 }

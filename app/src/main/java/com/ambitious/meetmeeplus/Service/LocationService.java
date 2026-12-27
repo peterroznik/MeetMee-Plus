@@ -107,7 +107,9 @@ public class LocationService extends Service {
         startBackgroundHeartbeat();
 
         // 🛠️ OPRAVA: Return musí byť úplne posledným riadkom v tejto metóde!
-        return START_STICKY;
+        // 🛠️ KĽÚČOVÝ FIX: Zmena zo START_STICKY na START_NOT_STICKY!
+
+        return START_NOT_STICKY;
     }
 
 
@@ -166,16 +168,19 @@ public class LocationService extends Service {
             public void run() {
                 String userId = com.ambitious.meetmeeplus.App.MySharedPref.getData(LocationService.this, "user_id", "");
                 if (!userId.isEmpty()) {
+                    // 🛠️ KĽÚČOVÝ FIX: Zapisujeme čas aktivity AJ stav online naraz!
                     com.google.firebase.firestore.FirebaseFirestore.getInstance()
                             .collection("users").document(userId)
-                            .update("last_active", System.currentTimeMillis());
-                    android.util.Log.d("LocationService", "Background heartbeat sent successfully!");
+                            .update("last_active", System.currentTimeMillis(), "is_online", true);
+
+                    android.util.Log.d("LocationService", "Background heartbeat and online status sent successfully!");
                 }
                 heartbeatHandler.postDelayed(this, 60000); // Spustiť znova o 60 sekúnd
             }
         };
         heartbeatHandler.post(heartbeatRunnable);
     }
+
 
 
 }

@@ -9,7 +9,6 @@ import androidx.annotation.RequiresApi;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.appcompat.widget.AppCompatImageView;
 import androidx.appcompat.widget.AppCompatTextView;
-import androidx.core.content.ContextCompat;
 import androidx.recyclerview.widget.RecyclerView;
 
 import android.app.Dialog;
@@ -73,7 +72,6 @@ import com.google.android.gms.tasks.OnCompleteListener;
 import com.google.android.gms.tasks.Task;
 import com.google.android.material.bottomsheet.BottomSheetDialog;
 import com.google.firebase.firestore.DocumentChange;
-import com.google.firebase.firestore.DocumentSnapshot;
 import com.google.firebase.firestore.GeoPoint;
 import com.google.firebase.firestore.QuerySnapshot;
 import com.google.firebase.firestore.SetOptions;
@@ -192,6 +190,8 @@ public class HomeActivity extends AppCompatActivity implements View.OnClickListe
     private com.google.firebase.firestore.ListenerRegistration usersListener; // Pridaj na vrch triedy pod ostatné ListenerRegistratio
 
     private boolean isFirstPreciseLock = true; // 🛠️ Sleduje prvé presné zameranie po prebudení
+
+    private android.speech.tts.TextToSpeech tts;
 
 
 
@@ -451,9 +451,18 @@ public class HomeActivity extends AppCompatActivity implements View.OnClickListe
                             return;
                         }
                         firebaseToken = task.getResult();
+
+                        // 🛠️ KĽÚČOVÁ OPRAVA: Zapíšeme získaný token priamo do Firestore k tvojmu profilu! [1.2]
+                        if (user_id != null && !user_id.isEmpty()) {
+                            FirebaseFirestore.getInstance().collection("users").document(user_id)
+                                    .update("firebase_token", firebaseToken)
+                                    .addOnSuccessListener(aVoid -> Log.d("HomeActivity", "FCM Token successfully saved to Firestore!"))
+                                    .addOnFailureListener(e -> Log.e("HomeActivity", "Failed to save FCM Token: " + e.getMessage()));
+                        }
                     }
                 });
     }
+
 
     // V HomeActivity.java v metóde onResume():
 
@@ -544,11 +553,20 @@ public class HomeActivity extends AppCompatActivity implements View.OnClickListe
             saveLocationToFirestore(latitude, longitude);
         }
 
-        if (fusedLocationClient != null && locationCallback != null) {
-            // FusedLocation môžeme dočasne nechať zakomentovaný,
-            // no na reálnom standby pozadí to bez Služby fungovať nebude.
-            //fusedLocationClient.removeLocationUpdates(locationCallback);
+        // 🛠️ OPRAVA: Bezpečné spustenie služby s try-catch poistkou proti pádu na pozadí! [1.1]
+
+        try {
+
+            Intent serviceIntent = new Intent(this, com.ambitious.meetmeeplus.Service.LocationService.class);
+
+            androidx.core.content.ContextCompat.startForegroundService(this, serviceIntent);
+
+        } catch (Exception e) {
+
+            android.util.Log.e("HomeActivity", "Foreground service start blocked by OS: " + e.getMessage());
+
         }
+
 
         // AK CHCEŠ, ABY ŤA VIDELI ONLINE: Zakomentuj zhadzovanie statusu na false!
         // FirestoreHelper.updateOnlineStatus(user_id, false);
@@ -557,9 +575,6 @@ public class HomeActivity extends AppCompatActivity implements View.OnClickListe
             usersListener.remove(); // Spusti späť pre úsporu dát
             usersListener = null;
         }
-
-        Intent serviceIntent = new Intent(this, com.ambitious.meetmeeplus.Service.LocationService.class);
-        ContextCompat.startForegroundService(this, serviceIntent);
 
     }
 
@@ -1551,10 +1566,11 @@ public class HomeActivity extends AppCompatActivity implements View.OnClickListe
                     }
 
 
-                    Glide.with(HomeActivity.this)
+                    Glide.with(getApplicationContext()) // ⬅️ Bezpečný kontext celej aplikácie, ktorý nikdy nespôsobí pád!
                             .load(user_image)
                             .placeholder(R.drawable.logo_1)
                             .into(profile_image);
+
 
                     drawMyOwnMarker();
 
@@ -1644,16 +1660,29 @@ public class HomeActivity extends AppCompatActivity implements View.OnClickListe
         AppCompatTextView txt_name = dialog.findViewById(R.id.txt_name);
         AppCompatTextView txt_age = dialog.findViewById(R.id.txt_age);
 
+        // 🛠️ OPRAVENÝ GLIDE PRE DIALÓG ZHODY (Zobrazí správne partnerovu fotku):
+
         try {
-            Glide.with(HomeActivity.this)
-                    .load(object.getString("user_image"))
+
+            Glide.with(getApplicationContext()) // Bezpečný kontext celej aplikácie! [1]
+
+                    .load(object.getString("user_image")) // Načíta fotku partnera z JSONu!
+
                     .placeholder(R.drawable.logo_1)
-                    .into(img_user);
+
+                    .into(img_user); // Vloží do ImageView dialógu!
+
+
             txt_name.setText(object.getString("name"));
+
             txt_age.setText(object.getString("age") + " Years");
+
         } catch (Exception e) {
+
             e.printStackTrace();
+
         }
+
 
         img_close.setOnClickListener(new View.OnClickListener() {
             @Override
@@ -2958,6 +2987,7 @@ public class HomeActivity extends AppCompatActivity implements View.OnClickListe
     }
 
     private void showBulkMatchDialog(List<UsersResult> matchedUsers, String title, String description) {
+
         Dialog dialog = new Dialog(HomeActivity.this);
         if (dialog.getWindow() != null && Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) {
             dialog.getWindow().addFlags(android.view.WindowManager.LayoutParams.FLAG_DRAWS_SYSTEM_BAR_BACKGROUNDS);
@@ -2997,7 +3027,64 @@ public class HomeActivity extends AppCompatActivity implements View.OnClickListe
                 (int) (getResources().getDisplayMetrics().heightPixels * 0.50)
         );
         dialog.show();
+
+        speakText("Attention! Multiple nearby matches detected close to you!");
+
+        //  txttospeech   speakText
+
     }
+
+    private void speakText(String text) {
+
+        // 🛠️ KĽÚČOVÝ FIX: Spustíme inicializáciu na hlavnom vlákne (UI Thread) [1.1]
+
+        new android.os.Handler(android.os.Looper.getMainLooper()).post(() -> {
+
+            if (tts != null) {
+
+                tts.speak(text, android.speech.tts.TextToSpeech.QUEUE_FLUSH, null, "MeetMeeTTS");
+
+            } else {
+
+                tts = new android.speech.tts.TextToSpeech(getApplicationContext(), status -> {
+
+                    if (status == android.speech.tts.TextToSpeech.SUCCESS) {
+
+                        tts.setLanguage(Locale.US);
+
+                        tts.speak(text, android.speech.tts.TextToSpeech.QUEUE_FLUSH, null, "MeetMeeTTS");
+
+                    }
+
+                });
+
+            }
+
+        });
+
+    }
+
+    private void stopUpdates() {
+        if (chatListener != null) {
+            chatListener.remove();
+            chatListener = null;
+        }
+    }
+
+    @Override
+    protected void onDestroy() {
+        stopUpdates();
+
+        // 🛠️ OPRAVA: Bezpečné vypnutie hlasového motora pri zatvorení četu [1]
+        if (tts != null) {
+            tts.stop();
+            tts.shutdown();
+        }
+
+        super.onDestroy();
+        saveData(this, "isChatOn", "0");
+    }
+
 
 
 }

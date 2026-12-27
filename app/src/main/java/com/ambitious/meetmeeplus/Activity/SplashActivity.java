@@ -53,7 +53,30 @@ public class SplashActivity extends AppCompatActivity {
 
     }
     private void askPermission() {
+
         ActivityCompat.requestPermissions(SplashActivity.this, permissions, 1);
+
+        // Pridanie do tvojho úvodného overovania oprávnení:
+
+        if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.TIRAMISU) {
+
+            if (androidx.core.content.ContextCompat.checkSelfPermission(this, android.Manifest.permission.POST_NOTIFICATIONS)
+
+                    != android.content.pm.PackageManager.PERMISSION_GRANTED) {
+
+
+
+                // 🛠️ Systémové vyžiadanie povolenia pre notifikácie (Android 13+)
+
+                androidx.core.app.ActivityCompat.requestPermissions(this,
+
+                        new String[]{android.Manifest.permission.POST_NOTIFICATIONS}, 101);
+
+            }
+
+        }
+
+
     }
 
     private void afterPermission() {

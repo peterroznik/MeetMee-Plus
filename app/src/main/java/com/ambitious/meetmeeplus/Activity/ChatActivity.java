@@ -15,6 +15,7 @@ import android.view.View;
 import android.widget.ImageView;
 import android.widget.ListView;
 import android.widget.RelativeLayout;
+import android.widget.Toast;
 
 import com.ambitious.meetmeeplus.Adapter.ChatLVAdapter;
 import com.ambitious.meetmeeplus.App.CustomSnakbar;
@@ -23,12 +24,14 @@ import com.ambitious.meetmeeplus.R;
 import com.ambitious.meetmeeplus.Result.ChatResult;
 import com.bumptech.glide.Glide;
 import com.google.firebase.auth.FirebaseAuth;
+import com.google.firebase.database.annotations.Nullable;
 import com.google.firebase.firestore.ListenerRegistration;
 
 import org.apache.commons.lang3.StringEscapeUtils;
 import org.json.JSONObject;
 
 import java.util.List;
+import java.util.Locale;
 
 import de.hdodenhof.circleimageview.CircleImageView;
 
@@ -46,6 +49,9 @@ public class ChatActivity extends AppCompatActivity implements View.OnClickListe
 
     private FirestoreHelper firestoreHelper;
 
+    private int previousMessageCount = -1; // Sleduje počet správ v čate
+
+    private android.speech.tts.TextToSpeech tts;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -79,15 +85,26 @@ public class ChatActivity extends AppCompatActivity implements View.OnClickListe
     protected void onResume() {
         super.onResume();
         saveData(this, "isChatOn", "1");
+
         if (chatListener == null) {
             chatListener = com.ambitious.meetmeeplus.App.FirestoreHelper.listenForChat(sender_id, receiver_id, new com.ambitious.meetmeeplus.App.FirestoreHelper.FirestoreCallback<java.util.List<com.ambitious.meetmeeplus.Result.ChatResult>>() {
                 @Override
                 public void onSuccess(java.util.List<com.ambitious.meetmeeplus.Result.ChatResult> result) {
                     ChatLVAdapter adapter = new ChatLVAdapter(ChatActivity.this, result);
                     chatRecyclerView.setAdapter(adapter);
-
-                    // Správne posunutie ListView na spodok:
                     chatRecyclerView.setSelection(adapter.getCount() - 1);
+
+                    // 🛠️ HLASOVÉ PREČÍTANIE NOVEJ PRICHÁDZAJÚCEJ SPRÁVY [1.1.2]
+                    int currentCount = result.size();
+                    if (previousMessageCount != -1 && currentCount > previousMessageCount) {
+                        com.ambitious.meetmeeplus.Result.ChatResult lastMessage = result.get(currentCount - 1);
+
+                        // Správu prečítame iba vtedy, ak ju poslal partner (nie my sami) [1.1.2]
+                        if (lastMessage != null && !sender_id.equals(lastMessage.getSenderId())) {
+                            speakText(lastMessage.getChatMessage());
+                        }
+                    }
+                    previousMessageCount = currentCount; // Aktualizujeme počet správ
                 }
 
                 @Override
@@ -98,12 +115,21 @@ public class ChatActivity extends AppCompatActivity implements View.OnClickListe
         }
     }
 
+
     @Override
     protected void onDestroy() {
         stopUpdates();
+
+        // 🛠️ OPRAVA: Bezpečné vypnutie hlasového motora pri zatvorení četu [1]
+        if (tts != null) {
+            tts.stop();
+            tts.shutdown();
+        }
+
         super.onDestroy();
         saveData(this, "isChatOn", "0");
     }
+
 
     @Override
     protected void onPause() {
@@ -137,6 +163,16 @@ public class ChatActivity extends AppCompatActivity implements View.OnClickListe
 
         back_btn.setOnClickListener(this);
         img_send.setOnClickListener(this);
+        // Dlhým stlačením na pole písania správy spustíš diktovanie hlasom!
+
+        edt_message.setOnLongClickListener(v -> {
+
+            startVoiceInput();
+
+            return true;
+
+        });
+
     }
 
     @Override
@@ -202,4 +238,65 @@ public class ChatActivity extends AppCompatActivity implements View.OnClickListe
             }
         });
     }
+
+    private void speakText(String text) {
+
+        // 🛠️ KĽÚČOVÝ FIX: Spustíme inicializáciu na hlavnom vlákne (UI Thread) [1.1]
+
+        new android.os.Handler(android.os.Looper.getMainLooper()).post(() -> {
+
+            if (tts != null) {
+
+                tts.speak(text, android.speech.tts.TextToSpeech.QUEUE_FLUSH, null, "MeetMeeTTS");
+
+            } else {
+
+                tts = new android.speech.tts.TextToSpeech(getApplicationContext(), status -> {
+
+                    if (status == android.speech.tts.TextToSpeech.SUCCESS) {
+
+                        tts.setLanguage(Locale.US);
+
+                        tts.speak(text, android.speech.tts.TextToSpeech.QUEUE_FLUSH, null, "MeetMeeTTS");
+
+                    }
+
+                });
+
+            }
+
+        });
+
+    }
+
+    private void startVoiceInput() {
+        Intent intent = new Intent(android.speech.RecognizerIntent.ACTION_RECOGNIZE_SPEECH);
+        intent.putExtra(android.speech.RecognizerIntent.EXTRA_LANGUAGE_MODEL,
+                android.speech.RecognizerIntent.LANGUAGE_MODEL_FREE_FORM);
+        intent.putExtra(android.speech.RecognizerIntent.EXTRA_LANGUAGE, java.util.Locale.getDefault());
+        intent.putExtra(android.speech.RecognizerIntent.EXTRA_PROMPT, "Speak your message now...");
+
+        try {
+            startActivityForResult(intent, 150); // Request kód 150 pre rozpoznanie reči
+        } catch (android.content.ActivityNotFoundException e) {
+            Toast.makeText(this, "Speech recognition is not supported on this device.", Toast.LENGTH_SHORT).show();
+        }
+    }
+
+    @Override
+    protected void onActivityResult(int requestCode, int resultCode, @Nullable Intent data) {
+        super.onActivityResult(requestCode, resultCode, data);
+        if (requestCode == 150 && resultCode == RESULT_OK && data != null) {
+            // Získame zoznam možných prekladov reči
+            java.util.ArrayList<String> result = data.getStringArrayListExtra(android.speech.RecognizerIntent.EXTRA_RESULTS);
+            if (result != null && !result.isEmpty()) {
+                String spokenText = result.get(0); // Prvý výsledok v zozname je najpresnejší
+
+                // 🛠️ Zapíšeme prečítaný text priamo do poľa pre správu!
+                edt_message.setText(spokenText);
+            }
+        }
+    }
+
+
 }
