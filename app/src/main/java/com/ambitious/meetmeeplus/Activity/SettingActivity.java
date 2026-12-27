@@ -166,54 +166,42 @@ public class SettingActivity extends AppCompatActivity implements View.OnClickLi
                     .putExtra("page_id", "privacy"));
         } else if (view == contact_layout) {
             startActivity(new Intent(getApplicationContext(), ContactusActivity.class));
+
         } else if (view == logout_layout) {
-            //rl_Loader.setVisibility(View.VISIBLE);
+            // 1. Zastavenie GPS služby na pozadí pri odhlásení!
+            Intent serviceIntent = new Intent(SettingActivity.this, com.ambitious.meetmeeplus.Service.LocationService.class);
+            stopService(serviceIntent);
+
+            // 2. Aktualizácia stavu v databáze na pozadí
             Map<String, Object> updates = new HashMap<>();
             updates.put("is_online", false);
 
             com.ambitious.meetmeeplus.App.FirestoreHelper.updateProfile(user_id, updates, new com.ambitious.meetmeeplus.App.FirestoreHelper.FirestoreCallback<Void>() {
-                @Override
-                public void onSuccess(Void result) {
-                    rl_Loader.setVisibility(View.GONE);
-                    saveData(getApplicationContext(), "ldata", "");
-                    saveData(getApplicationContext(), "user_id", "");
-                    com.google.firebase.auth.FirebaseAuth.getInstance().signOut();
-
-                    Intent intent = new Intent(getApplicationContext(), LoginActivity.class);
-                    intent.addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_CLEAR_TASK);
-                    startActivity(intent);
-                    finish();
-                }
-
-                @Override
-                public void onFailure(String errorMessage) {
-                    rl_Loader.setVisibility(View.GONE);
-                }
+                @Override public void onSuccess(Void result) {}
+                @Override public void onFailure(String errorMessage) {}
             });
 
-            // 2. OKAMŽITE vymažeme lokálne relácie a presmerujeme na Login
-
+            // 3. OKAMŽITE vymažeme lokálne relácie a presmerujeme na Login
             saveData(getApplicationContext(), "ldata", "");
-
             saveData(getApplicationContext(), "user_id", "");
-
             com.google.firebase.auth.FirebaseAuth.getInstance().signOut();
 
             Intent intent = new Intent(SettingActivity.this, LoginActivity.class);
-
             intent.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK);
-
             startActivity(intent);
-
             finish();
 
-
-        } else if (view == delete_layout) {
+        }  else if (view == delete_layout) {
             deleteUserCall(about_layout);
         }
     }
 
     private void deleteUserCall(final View v) {
+
+        // Zastavenie GPS služby pred vymazaním účtu
+        Intent serviceIntent = new Intent(SettingActivity.this, com.ambitious.meetmeeplus.Service.LocationService.class);
+        stopService(serviceIntent);
+
         // 1. Zobrazíme bezpečnostný potvrdzujúci dialóg
         androidx.appcompat.app.AlertDialog.Builder builder = new androidx.appcompat.app.AlertDialog.Builder(SettingActivity.this);
         builder.setTitle("Delete Account / Vymazať účet");

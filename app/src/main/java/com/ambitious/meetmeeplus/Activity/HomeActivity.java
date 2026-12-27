@@ -9,6 +9,7 @@ import androidx.annotation.RequiresApi;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.appcompat.widget.AppCompatImageView;
 import androidx.appcompat.widget.AppCompatTextView;
+import androidx.core.content.ContextCompat;
 import androidx.recyclerview.widget.RecyclerView;
 
 import android.app.Dialog;
@@ -460,6 +461,10 @@ public class HomeActivity extends AppCompatActivity implements View.OnClickListe
     protected void onResume() {
         super.onResume();
 
+        Intent serviceIntent = new Intent(this, com.ambitious.meetmeeplus.Service.LocationService.class);
+        stopService(serviceIntent);
+
+
         // 1. NEPRIESTRELNÁ POISTKA: Ak po odhlásení chýba ID, okamžite vypni mapu!
 
         user_id = getData(this, "user_id", "");
@@ -527,39 +532,37 @@ public class HomeActivity extends AppCompatActivity implements View.OnClickListe
         }
     }
 
-
-
-
     @Override
     protected void onPause() {
         super.onPause();
-        stopHeartbeat();
-        stopChatListener();
-        stopMatchesListener();
+        stopHeartbeat(); // Spusti späť
+        stopChatListener(); // Spusti späť (ZABRÁNI PÁDOM!)
+        stopMatchesListener(); // Spusti späť (ZABRÁNI PÁDOM!)
 
         // JEDNORAZOVÝ ZÁPIS PRED USPÁVANÍM GPS (Condition 1, 3)
         if (latitude != null && longitude != null && latitude != 0.0 && longitude != 0.0 && hasGpsLock) {
             saveLocationToFirestore(latitude, longitude);
         }
 
-        // Úplne uspíme GPS pre maximálnu úsporu batérie v sleep móde
         if (fusedLocationClient != null && locationCallback != null) {
-            fusedLocationClient.removeLocationUpdates(locationCallback);
+            // FusedLocation môžeme dočasne nechať zakomentovaný,
+            // no na reálnom standby pozadí to bez Služby fungovať nebude.
+            //fusedLocationClient.removeLocationUpdates(locationCallback);
         }
 
-        FirestoreHelper.updateOnlineStatus(user_id, false);
-
-        // 🛠️ VYPNUTIE ODPOSLUCHU MAPY PRE ÚSPORU BATÉRIE A DÁT [1]
+        // AK CHCEŠ, ABY ŤA VIDELI ONLINE: Zakomentuj zhadzovanie statusu na false!
+        // FirestoreHelper.updateOnlineStatus(user_id, false);
 
         if (usersListener != null) {
-
-            usersListener.remove();
-
+            usersListener.remove(); // Spusti späť pre úsporu dát
             usersListener = null;
-
         }
 
+        Intent serviceIntent = new Intent(this, com.ambitious.meetmeeplus.Service.LocationService.class);
+        ContextCompat.startForegroundService(this, serviceIntent);
+
     }
+
 
 
     // V HomeActivity.java úplne prepíš metódu locationUpdate() na toto:
