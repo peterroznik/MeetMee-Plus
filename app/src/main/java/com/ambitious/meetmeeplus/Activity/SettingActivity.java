@@ -49,6 +49,8 @@ public class SettingActivity extends AppCompatActivity implements View.OnClickLi
     private ToggleButton toggleButton;
     private String user_id, notification;
     private String currentLanguage;
+    private ToggleButton toggleVoice;
+
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -68,6 +70,15 @@ public class SettingActivity extends AppCompatActivity implements View.OnClickLi
         } else {
             toggleButton.setChecked(false);
         }
+
+        // Načítanie stavu hlasu (ak neexistuje, predvolene nastavíme "1" - čiže zapnuté) [2]
+        String voiceEnabled = getData(this, "voice_enabled", "1");
+        if (voiceEnabled.equalsIgnoreCase("1")) {
+            toggleVoice.setChecked(true); // Prepne na ON (zelený kruh) [2]
+        } else {
+            toggleVoice.setChecked(false); // Prepne na OFF (červený kruh) [2]
+        }
+
 
         boolean isEdge = getData(this, "marker_style", "edge").equalsIgnoreCase("edge"); // ZMENENÉ TU!
 
@@ -111,6 +122,15 @@ public class SettingActivity extends AppCompatActivity implements View.OnClickLi
         logout_layout.setOnClickListener(this);
         delete_layout.setOnClickListener(this);
 
+        toggleVoice = findViewById(R.id.toggleVoice);
+        boolean voiceEnabled = getData(this, "voice_enabled", "1").equals("1");
+        toggleVoice.setChecked(voiceEnabled);
+
+        toggleVoice.setOnCheckedChangeListener((btn, checked) -> {
+            saveData(getApplicationContext(), "voice_enabled", checked ? "1" : "0");
+        });
+
+
         lyt_language = findViewById(R.id.lyt_language);
         if (lyt_language != null) {
             lyt_language.setOnClickListener(this);
@@ -126,6 +146,17 @@ public class SettingActivity extends AppCompatActivity implements View.OnClickLi
                 }
             }
         });
+
+        toggleVoice = findViewById(R.id.toggleVoice);
+
+        toggleVoice.setOnCheckedChangeListener(new CompoundButton.OnCheckedChangeListener() {
+            @Override
+            public void onCheckedChanged(CompoundButton compoundButton, boolean b) {
+                // Ukladáme "1" pre povolený hlas, "0" pre stíšený [2]
+                saveData(getApplicationContext(), "voice_enabled", b ? "1" : "0");
+            }
+        });
+
 
         /*
         switchtoggleButton.setOnCheckedChangeListener(new CompoundButton.OnCheckedChangeListener() {

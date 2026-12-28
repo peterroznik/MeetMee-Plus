@@ -53,12 +53,19 @@ public class ChatActivity extends AppCompatActivity implements View.OnClickListe
 
     private android.speech.tts.TextToSpeech tts;
 
+    private ImageView btn_mute;
+
+
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         firestoreHelper = new FirestoreHelper();
         setContentView(R.layout.activity_chat);
         findId();
+
+        edt_message.setHint("or press finger for 3s to show voice input");
+
+
         sender_id = getData(ChatActivity.this, "user_id", "");
 
         //receiver_id = getIntent().getExtras().getString("receiver_id");
@@ -152,6 +159,11 @@ public class ChatActivity extends AppCompatActivity implements View.OnClickListe
     }
 
     private void findId() {
+
+        btn_mute = findViewById(R.id.btn_mute);
+        if (btn_mute != null) btn_mute.setOnClickListener(this);
+        updateMuteUi();
+
         back_btn = findViewById(R.id.back_btn);
         txt_name = findViewById(R.id.txt_name);
         txt_age = findViewById(R.id.txt_age);
@@ -181,8 +193,13 @@ public class ChatActivity extends AppCompatActivity implements View.OnClickListe
             finish();
         } else if (view == img_send) {
             insertChat();
-        }
+        } else if (view == btn_mute) {
+        boolean enabled = getData(this, "voice_enabled", "1").equals("1");
+        saveData(this, "voice_enabled", enabled ? "0" : "1"); // prepnutie stavu [2]
+        updateMuteUi();
     }
+
+}
 
     private void getUsersCall(final View v) {
         com.ambitious.meetmeeplus.App.FirestoreHelper.getUserProfile(receiver_id, new com.ambitious.meetmeeplus.App.FirestoreHelper.FirestoreCallback<JSONObject>() {
@@ -241,6 +258,8 @@ public class ChatActivity extends AppCompatActivity implements View.OnClickListe
 
     private void speakText(String text) {
 
+        if (!getData(this, "voice_enabled", "1").equals("1")) return; // Ak je stíšené, ticho mlč! [2]
+
         // 🛠️ KĽÚČOVÝ FIX: Spustíme inicializáciu na hlavnom vlákne (UI Thread) [1.1]
 
         new android.os.Handler(android.os.Looper.getMainLooper()).post(() -> {
@@ -295,6 +314,13 @@ public class ChatActivity extends AppCompatActivity implements View.OnClickListe
                 // 🛠️ Zapíšeme prečítaný text priamo do poľa pre správu!
                 edt_message.setText(spokenText);
             }
+        }
+    }
+    private void updateMuteUi() {
+        boolean enabled = getData(this, "voice_enabled", "1").equals("1");
+        if (btn_mute != null) {
+            btn_mute.setColorFilter(enabled ? android.graphics.Color.GREEN : android.graphics.Color.RED);
+            btn_mute.setImageResource(enabled ? android.R.drawable.ic_lock_silent_mode_off : android.R.drawable.ic_lock_silent_mode);
         }
     }
 

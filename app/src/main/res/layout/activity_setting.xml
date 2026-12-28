@@ -91,8 +91,8 @@
 
                 <ToggleButton
                     android:id="@+id/toggleButton"
-                    android:layout_width="40dp"
-                    android:layout_height="40dp"
+                    android:layout_width="50dp"
+                    android:layout_height="50dp"
                     android:layout_alignParentEnd="true"
                     android:layout_centerVertical="true"
                     android:layout_gravity="center"
@@ -444,6 +444,66 @@
                     android:src="@drawable/ic_delete"
                     tools:ignore="ContentDescription,RtlHardcoded" />
             </RelativeLayout>
+
+            <!-- DELIACA ČIARA POD VYMAZANÍM ÚČTU -->
+            <View
+                android:id="@+id/view9"
+                android:layout_width="match_parent"
+                android:layout_height="@dimen/_1sdp"
+                android:layout_below="@+id/delete_layout"
+                android:layout_marginStart="@dimen/Margin"
+                android:layout_marginEnd="@dimen/Margin"
+                android:background="@color/colorGray"
+                android:layerType="software" />
+
+            <!-- HLASOVÉ NASTAVENIA (Umiestnené pod zmazaním účtu) -->
+
+            <RelativeLayout
+                android:id="@+id/voice_layout"
+                android:layout_width="match_parent"
+                android:layout_height="@dimen/_35sdp"
+                android:layout_below="@id/view9"
+                android:layout_marginStart="@dimen/Margin"
+                android:layout_marginTop="@dimen/_10sdp"
+                android:layout_marginEnd="@dimen/Margin">
+
+                <TextView
+                    android:id="@+id/voice_tv"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_centerVertical="true"
+                    android:fontFamily="@font/montserrat_regular"
+                    android:gravity="center"
+                    android:text="Turn ON/OFF for voice messages"
+                    android:textColor="@color/black"
+                    android:textSize="@dimen/_11sdp" />
+
+                <ToggleButton
+                    android:id="@+id/toggleVoice"
+                    android:layout_width="50dp"
+                    android:layout_height="50dp"
+                    android:layout_alignParentRight="true"
+                    android:layout_centerVertical="true"
+                    android:layout_gravity="center"
+                    android:background="@drawable/toggle_selector"
+                    android:checked="true"
+                    android:text=" "
+                    android:textOff=""
+                    android:textOn="" />
+
+            </RelativeLayout>
+
+            <!-- DELIACA ČIARA POD HLASOVYMI NASTAVENIAMI -->
+            <View
+                android:id="@+id/view10"
+                android:layout_width="match_parent"
+                android:layout_height="@dimen/_1sdp"
+                android:layout_below="@+id/voice_layout"
+                android:layout_marginStart="@dimen/Margin"
+                android:layout_marginEnd="@dimen/Margin"
+                android:background="@color/colorGray"
+                android:layerType="software" />
+
 
         </RelativeLayout>
 

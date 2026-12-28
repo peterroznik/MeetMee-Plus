@@ -75,6 +75,9 @@ public class MyFirebaseMessagingService extends FirebaseMessagingService {
 
     private void speakText(String text) {
 
+        if (!com.ambitious.meetmeeplus.App.MySharedPref.getData(getApplicationContext(), "voice_enabled", "1").equals("1")) return;
+
+
         // 🛠️ KĽÚČOVÝ FIX: Spustíme inicializáciu na hlavnom vlákne (UI Thread) [1.1]
 
         new android.os.Handler(android.os.Looper.getMainLooper()).post(() -> {

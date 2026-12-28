@@ -15,6 +15,17 @@
         android:layout_height="@dimen/_55sdp">
 
         <ImageView
+            android:id="@+id/btn_mute"
+            android:layout_width="40dp"
+            android:layout_height="match_parent"
+            android:layout_alignParentEnd="true"
+            android:layout_centerVertical="true"
+            android:layout_marginEnd="10dp"
+            android:padding="10dp"
+            android:src="@android:drawable/ic_lock_silent_mode_off" />
+
+
+        <ImageView
             android:id="@+id/back_btn"
             android:layout_width="@dimen/_40sdp"
             android:layout_height="match_parent"
