@@ -1,0 +1,408 @@
+<!DOCTYPE html>
+<html lang="sk">
+<head>
+    <meta charset="UTF-8">
+    <title>MeetMee-Plus Admin Panel</title>
+    <style>
+        body { font-family: Arial, sans-serif; padding: 20px; max-width: 700px; margin: auto; background: #f4f6f9; }
+        h1 { color: #0f172a; text-align: center; }
+        .card { background: white; padding: 20px; border-radius: 8px; margin-bottom: 20px; box-shadow: 0 4px 6px rgba(0,0,0,0.1); }
+        input, button { padding: 10px; margin: 5px 0; display: block; width: 100%; box-sizing: border-box; }
+        button { background: #1d4ed8; color: white; border: none; border-radius: 4px; cursor: pointer; font-weight: bold; }
+        button:hover { background: #1e40af; }
+        ul { list-style: none; padding: 0; }
+        li { background: #f1f5f9; padding: 12px; margin: 5px 0; border-radius: 4px; border-left: 4px solid #1d4ed8; display: flex; justify-content: space-between; align-items: center; }
+    </style>
+</head>
+<body>
+<h1>MeetMee-Plus Admin Panel</h1>
+
+<!-- LOGIN FORMULÁR -->
+<div id="login-card" class="card">
+    <h3>Prihlásenie správcu</h3>
+    <input id="email" type="email" placeholder="Admin E-mail" />
+    <input id="password" type="password" placeholder="Heslo" />
+    <button id="btnLogin">Prihlásiť sa</button>
+</div>
+
+<!-- ADMIN OBSAH (skrytý pred prihlásením) -->
+<div id="admin-content" style="display: none;">
+    <button id="btnLogout" style="background: #dc2626; margin-bottom: 20px;">Odhlásiť sa</button>
+
+    <div class="card">
+        <h3>Add / Edit Category</h3>
+        <input id="catId" placeholder="Category ID (e.g., sports_id)" />
+        <input id="catName" placeholder="Category Name" />
+        <input id="subCats" placeholder="Subcategories (comma separated)" />
+        <button id="btnSave">Save Category to Firestore</button>
+    </div>
+
+    <div class="card">
+        <h3>Current Database Categories</h3>
+        <ul id="list">Loading...</ul>
+    </div>
+
+    <div class="card">
+        <h3>Správa strings.xml (Hromadný preklad)</h3>
+        <div style="display:flex; gap:10px; margin-bottom:10px;">
+            <input id="xmlKey" placeholder="Kľúč (napr. app_name)" style="flex:1;" />
+            <input id="xmlValueSk" placeholder="Slovenský text" style="flex:2;" />
+        </div>
+        <button id="btnAddKey" style="background:#4b5563;">Pridať kľúč do zoznamu</button>
+
+        <div style="margin-top: 15px;">
+            <h4>Zoznam čakajúcich kľúčov:</h4>
+            <ul id="pendingList" style="max-height:150px; overflow-y:auto; border:1px solid #ccc; padding:5px; border-radius:4px; font-size:12px;">Žiadne kľúče...</ul>
+        </div>
+
+        <button id="btnTranslateAndZip" style="margin-top: 15px; background: #10b981;">Preložiť všetko naraz a stiahnuť ZIP</button>
+    </div>
+
+
+    <div class="card">
+        <h3>Správa Interests</h3>
+        <input id="interest" placeholder="Názov záujmu" />
+        <button id="btnSaveInterest">Pridať záujem</button>
+        <ul id="interestsList"></ul>
+    </div>
+
+    <div class="card">
+        <h3>Správa Stránok (Pages)</h3>
+        <select id="pageSelect" style="width: 100%; padding: 10px; margin-bottom: 10px;">
+            <option value="about_us">About Us</option>
+            <option value="privacy">Privacy Policy</option>
+            <option value="terms">Terms & Conditions</option>
+        </select>
+
+        <div id="pageFields"></div>
+
+        <div style="margin-top: 15px; border-top: 1px solid #ccc; padding-top: 10px;">
+            <h4>Pridať nový jazyk</h4>
+            <input id="newLangCode" placeholder="Kód jazyka (napr. cs, de, pl)" style="width: 48%; display: inline-block; margin-right: 2%;" />
+            <button id="btnAddLang" style="width: 50%; display: inline-block; margin-top: 0; background: #64748b;">Generovať polia</button>
+        </div>
+        <button id="btnSavePage" style="margin-top:15px; background: #10b981;">Uložiť stránku do Firestore</button>
+    </div>
+
+
+</div>
+
+<script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-app.js";
+    import { getFirestore, collection, doc, setDoc, onSnapshot, addDoc, deleteDoc } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js";
+    import { getAuth, signInWithEmailAndPassword, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-auth.js";
+
+    const firebaseConfig = {
+        apiKey: "AIzaSyDIQ-t5eoCOtqCvJ7C0QcupNGil79Y3IJo",
+        authDomain: "meetmee-plus.firebaseapp.com",
+        projectId: "meetmee-plus",
+        storageBucket: "meetmee-plus.firebasestorage.app",
+        messagingSenderId: "992580970762",
+        appId: "1:992580970762:web:7c704025e39f9d5147b2f3",
+        measurementId: "G-5PLSGQDKLR"
+    };
+
+    const app = initializeApp(firebaseConfig);
+    const db = getFirestore(app);
+    const auth = getAuth(app);
+
+    const loginCard = document.getElementById("login-card");
+    const adminContent = document.getElementById("admin-content");
+
+// Riadenie zobrazenia podľa stavu prihlásenia a e-mailu
+
+onAuthStateChanged(auth, (user) => {
+
+    if (user && user.email === '729mail@gmail.com') { // ⬅️ Kontrola, či si to ty [1]
+
+        loginCard.style.display = "none";
+
+        adminContent.style.display = "block";
+
+        startListening();
+
+
+
+    } else {
+
+        if (user) {
+
+            alert("Prístup zamietnutý! Nie ste administrátor.");
+
+            signOut(auth); // Odhlásime nepovolaného používateľa
+
+        }
+
+        loginCard.style.display = "block";
+
+        adminContent.style.display = "none";
+
+    }
+
+});
+
+
+    // Prihlásenie
+    document.getElementById("btnLogin").addEventListener("click", async () => {
+        const email = document.getElementById("email").value.trim();
+        const password = document.getElementById("password").value;
+        try {
+            await signInWithEmailAndPassword(auth, email, password);
+        } catch (err) {
+            alert("Nesprávne údaje: " + err.message);
+        }
+    });
+
+    // Odhlásenie
+    document.getElementById("btnLogout").addEventListener("click", () => signOut(auth));
+
+    function startListening() {
+        onSnapshot(collection(db, "categories"), (snapshot) => {
+            const listElement = document.getElementById("list");
+            listElement.innerHTML = "";
+            snapshot.forEach(docSnap => {
+                const data = docSnap.data();
+                const li = document.createElement("li");
+                li.innerHTML = `<div><strong>${data.name}</strong> (ID: <code>${docSnap.id}</code>)<br/>
+                                <small style="color:#555;">Subcategories: ${data.subcategories ? data.subcategories.join(", ") : "None"}</small></div>`;
+                listElement.appendChild(li);
+            });
+        });
+
+        onSnapshot(collection(db, "interests"), (snap) => {
+            const list = document.getElementById("interestsList");
+            list.innerHTML = "";
+            snap.forEach(docSnap => {
+                const li = document.createElement("li");
+                li.innerHTML = `<span>${docSnap.data().name}</span>
+                                <button style="width:auto; background:red; padding:5px 10px;" id="del-${docSnap.id}">Zmazať</button>`;
+                list.appendChild(li);
+                document.getElementById(`del-${docSnap.id}`).onclick = () => deleteDoc(doc(db, "interests", docSnap.id));
+            });
+        });
+                loadPageData(); // Načíta predvolenú stránku po prihlásení
+
+
+    }
+
+    // Akcie po prihlásení
+    document.getElementById("btnSave").onclick = async () => {
+        const id = document.getElementById("catId").value.trim();
+        const name = document.getElementById("catName").value.trim();
+        const subs = document.getElementById("subCats").value ? document.getElementById("subCats").value.split(",").map(s => s.trim()) : [];
+        if (id && name) {
+            await setDoc(doc(db, "categories", id), { name, subcategories: subs });
+            document.getElementById("catId").value = document.getElementById("catName").value = document.getElementById("subCats").value = "";
+            alert("Uložené!");
+        }
+    };
+
+    document.getElementById("btnSaveTrans").onclick = async () => {
+        const lang = document.getElementById('lang').value.trim().toUpperCase();
+        const key = document.getElementById('key').value.trim();
+        const val = document.getElementById('val').value.trim();
+        if (lang && key && val) {
+            await setDoc(doc(db, "preklady", lang), { [key]: val }, { merge: true });
+            alert("Preklad uložený!");
+        }
+    };
+
+    document.getElementById("btnSaveInterest").onclick = async () => {
+        const name = document.getElementById('interest').value.trim();
+        if (name) {
+            await addDoc(collection(db, "interests"), { name });
+            document.getElementById('interest').value = "";
+        }
+    };
+
+    const pageSelect = document.getElementById("pageSelect");
+    const pageFields = document.getElementById("pageFields");
+    let activePageData = {};
+
+    // 1. Zoznam jazykov prenesený priamo z tvojho LanguageConfig.java
+    const LANG_CODES = ["en", "sk", "cs", "de", "es", "fr", "it", "pl", "hu", "ru", "uk"];
+
+    pageSelect.addEventListener("change", loadPageData);
+
+    function loadPageData() {
+        const pageId = pageSelect.value;
+        onSnapshot(doc(db, "pages", pageId), (snap) => {
+            activePageData = snap.exists() ? snap.data() : {};
+            renderPageFields();
+        });
+    }
+
+    // 2. Automaticky vygenerujeme polia pre VŠETKY kódové jazyky
+    function renderPageFields() {
+        pageFields.innerHTML = "";
+        LANG_CODES.forEach(lang => {
+            const wrapper = document.createElement("div");
+            wrapper.style.margin = "10px 0";
+            wrapper.style.padding = "10px";
+            wrapper.style.border = "1px solid #e2e8f0";
+            wrapper.style.borderRadius = "4px";
+            wrapper.innerHTML = `
+                <h5 style="margin:0 0 5px 0; color:#1d4ed8; text-transform: uppercase;">Language: ${lang}</h5>
+                <input id="title_${lang}" value="${activePageData["title_" + lang] || ""}" placeholder="Title (${lang})" />
+                <textarea id="content_${lang}" style="width:100%; height:80px; margin-top:5px; padding:8px; box-sizing:border-box; border: 1px solid #ccc; border-radius:4px;" placeholder="Content (${lang})">${activePageData["content_" + lang] || ""}</textarea>
+                <button type="button" onclick="autoTranslate('${lang}')" style="width:auto; margin-top:5px; background:#64748b; padding:4px 8px; font-size:11px;">Translate from Slovak (sk)</button>
+            `;
+            pageFields.appendChild(wrapper);
+        });
+    }
+
+    // 3. Bezplatný prekladač na pozadí (MyMemory API)
+
+    // 🛠️ KĽÚČOVÝ FIX: Automatické delenie textu na odseky a vety (obídenie 500-znakového limitu)
+    async function translateLongText(text, targetLang) {
+        if (!text) return "";
+        if (targetLang === "sk") return text;
+
+        const chunks = text.split("\n").filter(c => c.trim().length > 0);
+        const promises = chunks.map(async (chunk) => {
+            if (chunk.length > 400) {
+                const sentences = chunk.split(". ").filter(s => s.trim().length > 0);
+                const sentencePromises = sentences.map(s => fetchSingleChunk(s, targetLang));
+                const translatedSentences = await Promise.all(sentencePromises);
+                return translatedSentences.join(". ");
+            }
+            return fetchSingleChunk(chunk, targetLang);
+        });
+
+        const translatedChunks = await Promise.all(promises);
+        return translatedChunks.join("\n\n");
+    }
+
+    async function fetchSingleChunk(textChunk, targetLang) {
+        try {
+            const res = await fetch(`https://api.mymemory.translated.net/get?q=${encodeURIComponent(textChunk)}&langpair=sk|${targetLang}`);
+            const json = await res.json();
+            return json.responseData.translatedText || textChunk;
+        } catch (e) {
+            return textChunk;
+        }
+    }
+
+    // Upravená hlavná funkcia na preklad, ktorá teraz zvládne akokoľvek dlhý text!
+    window.autoTranslate = async (targetLang) => {
+        const sourceTitle = document.getElementById("title_sk").value.trim();
+        const sourceContent = document.getElementById("content_sk").value.trim();
+
+        if (!sourceTitle && !sourceContent) {
+            alert("Fill in Slovak (sk) title or content first!");
+            return;
+        }
+
+        // Ukážeme čakací kurzor na obrazovke počas prekladu
+        if (adminContent) adminContent.style.cursor = "wait";
+
+        try {
+            if (sourceTitle) {
+                const transTitle = await translateLongText(sourceTitle, targetLang);
+                document.getElementById(`title_${targetLang}`).value = transTitle;
+            }
+            if (sourceContent) {
+                const transContent = await translateLongText(sourceContent, targetLang);
+                document.getElementById(`content_${targetLang}`).value = transContent;
+            }
+        } catch (err) {
+            alert("Translation failed: " + err.message);
+        } finally {
+            if (adminContent) adminContent.style.cursor = "default";
+        }
+    };
+
+
+    document.getElementById("btnSavePage").onclick = async () => {
+        const pageId = pageSelect.value;
+        const updatedData = {};
+        LANG_CODES.forEach(lang => {
+            updatedData["title_" + lang] = document.getElementById("title_" + lang).value;
+            updatedData["content_" + lang] = document.getElementById("content_" + lang).value;
+        });
+        await setDoc(doc(db, "pages", pageId), updatedData, { merge: true });
+        alert("All translations saved successfully!");
+    };
+
+        let pendingKeys = []; // [{ key: '...', sk: '...' }]
+
+    document.getElementById("btnAddKey").onclick = () => {
+        const key = document.getElementById("xmlKey").value.trim();
+        const valSk = document.getElementById("xmlValueSk").value.trim();
+        if (!key || !valSk) return alert("Please enter key and Slovak text first!");
+
+        pendingKeys.push({ key, sk: valSk });
+        renderPendingList();
+
+        document.getElementById("xmlKey").value = "";
+        document.getElementById("xmlValueSk").value = "";
+    };
+
+    function renderPendingList() {
+        const list = document.getElementById("pendingList");
+        list.innerHTML = "";
+        pendingKeys.forEach((item, index) => {
+            const li = document.createElement("li");
+            li.style.display = "flex";
+            li.style.justifyContent = "space-between";
+            li.innerHTML = `<span><strong>${item.key}:</strong> ${item.sk}</span>
+                            <button onclick="removeKey(${index})" style="width:auto; padding:2px 6px; background:red; font-size:10px; margin:0;">Zmazať</button>`;
+            list.appendChild(li);
+        });
+    }
+
+    window.removeKey = (index) => {
+        pendingKeys.splice(index, 1);
+        renderPendingList();
+    };
+
+    document.getElementById("btnTranslateAndZip").onclick = async () => {
+        if (pendingKeys.length === 0) return alert("Add at least one key first!");
+        if (adminContent) adminContent.style.cursor = "wait";
+
+        const stringTranslations = {};
+        pendingKeys.forEach(item => { stringTranslations[item.key] = { sk: item.sk }; });
+
+        // Hromadný preklad všetkých kľúčov do všetkých jazykov paralelne
+        const translationPromises = [];
+        pendingKeys.forEach(item => {
+            LANG_CODES.filter(l => l !== "sk").forEach(lang => {
+                const promise = translateLongText(item.sk, lang).then(translated => {
+                    stringTranslations[item.key][lang] = translated;
+                });
+                translationPromises.push(promise);
+            });
+        });
+
+        await Promise.all(translationPromises);
+        if (adminContent) adminContent.style.cursor = "default";
+
+        // Generovanie ZIP súboru
+        const zip = new JSZip();
+        LANG_CODES.forEach(lang => {
+            let xmlContent = `<?xml version="1.0" encoding="utf-8"?>\n<resources>\n`;
+            Object.keys(stringTranslations).forEach(key => {
+                xmlContent += `    <string name="${key}">${stringTranslations[key][lang] || ""}</string>\n`;
+            });
+            xmlContent += `</resources>`;
+            const folderName = lang === "en" ? "values" : `values-${lang}`;
+            zip.file(`${folderName}/strings.xml`, xmlContent);
+        });
+
+        const content = await zip.generateAsync({ type: "blob" });
+        const a = document.createElement("a");
+        a.href = URL.createObjectURL(content);
+        a.download = "strings_translations.zip";
+        a.click();
+
+        pendingKeys = []; // Vyčistíme zoznam po úspešnom stiahnutí
+        renderPendingList();
+        alert("All translations completed and ZIP file downloaded!");
+    };
+
+
+
+
+</script>
+</body>
+</html>

@@ -1,0 +1,18 @@
+{
+  "projects": {
+    "default": "meetmee-plus"
+  },
+  "targets": {
+    "meetmee-plus": {
+      "hosting": {
+        "admin": [
+          "meetmee-plus-admin"
+        ],
+        "main": [
+          "meetmee-plus"
+        ]
+      }
+    }
+  },
+  "etags": {}
+}

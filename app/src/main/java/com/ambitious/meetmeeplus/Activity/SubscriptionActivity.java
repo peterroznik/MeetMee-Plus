@@ -38,7 +38,9 @@ public class SubscriptionActivity extends AppCompatActivity {
             // Tvoj Stripe platobný odkaz (Payment Link)
             // Pre testovací režim Stripe zvyčajne vygeneruje odkaz v tvare: https://buy.stripe.com/test_...
             // Pre ostrú prevádzku je to: https://buy.stripe.com/...
-            String stripePaymentUrl = "https://buy.stripe.com/test_9B6bJ35S29pn21E0dfbfO00"; // ⬅️ Sem vlož celý odkaz zo Stripe dashboardu
+
+            // STRIPE LIVE
+            String stripePaymentUrl = "https://buy.stripe.com/8x2bJ0csK2VYgma7Fw7wA02"; // ⬅️ Sem vlož celý odkaz zo Stripe dashboardu
 
             try {
                 // Bezpečne otvoríme odkaz v predvolenom prehliadači v telefóne

@@ -1,0 +1,2228 @@
+values-sk (Slovenčina)
+
+values-cs (Čeština)
+
+values-de (Nemčina)
+
+values-es (Španielčina)
+
+values-fr (Francúzština)
+
+values-it (Taliančina)
+
+values-pl (Poľština)
+
+values-hu (Maďarčina)
+
+values-ru (Ruština)
+
+
+Ako urobiť testovací zápis pre Match?
+
+Keď budeš chcieť otestovať Matches, stačí do Firestore do novej kolekcie matches manuálne pridať dokument, ktorý bude obsahovať polia:
+
+    user_id (String - tvoje ID)
+
+    name (String - meno matched používateľa)
+
+    user_image (String - URL obrázka)
+
+    timestamp (Number/Timestamp)
+    
+    
+    
+    Presný postup, ako to spustiť:
+
+Krok 1: Aktivácia plánu Blaze a inštalácia
+
+    Vo Firebase konzole klikni vľavo dole na Upgrade a prepni projekt na plán Blaze.
+
+    Prejdi do sekcie Extensions (Rozšírenia) v ľavom menu.
+
+    Vyhľadaj rozšírenie Translate Text a klikni na Install (Inštalovať).
+
+Krok 2: Konfigurácia rozšírenia (Počas inštalácie)
+
+Počas sprievodcu inštaláciou nastav tieto tri dôležité polia:
+
+    Collection path (Cesta ku kolekcii): Zadaj názov kolekcie, ktorú budeš ovládať z admin webu (napr. translations).
+
+    Input field name (Názov vstupného poľa): Zadaj názov poľa, do ktorého budeš písať anglický text (napr. text).
+
+    Target languages (Cieľové jazyky): Zadaj zoznam kódov jazykov oddelených čiarkou: sk,cs,de,es,fr,it,pl,hu,ru.
+
+    Translations output field (Názov výstupného poľa): Zadaj názov mapy, kde sa uložia preklady (napr. translated).
+
+Krok 3: Test v admin webe
+
+Teraz stačí, aby tvoj PHP admin web panel zapísal do kolekcie translations nový dokument s textom:
+{
+
+  "text": "Start Chat"
+
+}
+
+V zlomku sekundy Firebase rozšírenie samo pridá pole translated, v ktorom nájdeš preklady pre všetkých 9 jazykov!
+{
+
+  "text": "Start Chat",
+
+  "translated": {
+
+    "sk": "Spustiť čet",
+
+    "cs": "Spustit chat",
+
+    "de": "Chat starten"
+
+  }
+
+}
+
+Tvoj admin panel potom tieto stĺpce len načíta z Firestore a zobrazí ti ich v tabuľke, kde ich môžeš manuálne upravovať.
+
+Ak by si chcel zostať striktne na no-cost pláne Spark, museli by sme preklady volať priamo cez PHP kód na tvojom webe, čo je tiež možnosť. Ktorú cestu si vyberieš? 
+
+
+
+📋 Ako nastaviť rozšírenie „Trigger Email“ pre okamžité odosielanie správ:
+
+    Vo Firebase konzole choď do sekcie Build ➔ Extensions [1].
+
+    Vyhľadaj rozšírenie Trigger Email (od tímu Firebase) a klikni na Install [1.1.5, 1.2.1].
+
+    Povoľ potrebné API (ak ťa konzola požiada).
+
+    V kroku Configure extension vyplň tieto parametre [1.1.5, 1.2.1]:
+
+    Email documents collection: Zadaj tvoju kolekciu: contact_us [1.1.5, 1.2.1].
+
+    Default FROM address: Napíš tvoj e-mail: 729mail@gmail.com [1.1.2].
+
+    Default TO address: Napíš opäť tvoj e-mail: 729mail@gmail.com (aby správy od používateľov chodili tebe) [1.1.2].
+
+    SMTP Connection URI: Toto je najdôležitejšie pole. Zadáva sa v ňom tvoj odosielací e-mailový server. Ak chceš použiť tvoj Gmail, formát vyzerá takto [1.2.5]:
+    smtps://729mail@gmail.com:tvoje_heslo_aplikacie@smtp.gmail.com:465
+    (Dôležité: „tvoje_heslo_aplikacie“ nie je tvoje bežné heslo do Gmailu. Vygeneruješ si ho za 20 sekúnd v nastaveniach svojho Google účtu v sekcii Zabezpečenie ➔ Dvojstupňové overenie ➔ Heslá aplikácií). [1.2.5]
+
+🥳 Ako to bude fungovať?
+
+Akonáhle používateľ v aplikácii klikne na „Contact Us“ a odošle správu, tvoj kód zapíše dokument do kolekcie contact_us [1].
+
+Rozšírenie na pozadí okamžite zachytí tento nový dokument a v tej istej sekunde ti na tvoj Gmail dorazí skutočný e-mail s textom a menom odosielateľa [1.1.1, 1.1.5]! Žiadne PHP, žiadne servery, čistá Firebase mágia [1.1.1]!
+
+
+smtps://729mail@gmail.com:klkyqesluzacvhy@smtp.gmail.com:465
+
+
+
+To, že na mape stále vidíte presné ulice a umiestnenie používateľov, znamená dve veci:
+
+    Vaša aplikácia stále načítava presné súradnice z Firestore (namiesto tých posunutých, ktoré generuje Cloud funkcia).
+
+    Na mape zatiaľ nevykresľujete kruh ani váš vlastný štvorcový profilový marker (karta s fotkou).
+
+Poďme sa pozrieť, ako to presne implementovať v Android aplikácii.
+
+Krok A: Načítajte iba upravené súradnice (public_location)
+
+Uistite sa, že keď sťahujete profily ostatných používateľov z Firestore, čítate pole public_location (ktoré vytvorila naša Cloud funkcia) a nikdy nie presnú polohu.
+
+Krok B: Vykreslenie kruhu a karty na mape (Kotlin / Java)
+
+V mieste, kde zobrazujete používateľov na Google mape, musíte pre každého používateľa spraviť dve veci – nakresliť kruh a do jeho stredu umiestniť vašu profilovú vizitku.
+
+1. Vykreslenie polopriehľadného kruhu (500 m)
+
+Súradnice publicLatLng sú tie, ktoré ste načítali z poľa public_location.
+// Vykreslenie jemného modrého kruhu s polomerom 500 metrov
+
+val circleOptions = CircleOptions()
+
+    .center(publicLatLng)
+
+    .radius(500.0) // v metroch
+
+    .strokeWidth(2f)
+
+    .strokeColor(Color.parseColor("#3F51B5")) // Tmavomodrý okraj
+
+    .fillColor(Color.parseColor("#263F51B5")) // Veľmi svetlá výplň (priehľadnosť 15%)
+
+
+mMap.addCircle(circleOptions)
+
+2. Elegantná štvorcová karta v strede (Custom Marker)
+
+Predvolený červený špendlík vyzerá zastaralo. Ak chcete zobraziť elegantnú kartu s fotkou a popisom, musíte najprv vytvoriť bežný Android XML layout (napr. custom_marker_layout.xml) s vaším štvorcovým dizajnom.
+
+Tento layout potom v kóde premeníte na ikonu pre Google Maps:
+// 1. Nafúkneme váš XML layout s fotkou a popisom
+
+val markerView = layoutInflater.inflate(R.layout.custom_marker_layout, null)
+
+
+// Tu môžete dynamicky nastaviť fotku používateľa alebo text:
+
+// markerView.findViewById<TextView>(R.id.name).text = "Peter"
+
+
+// 2. Prevedieme XML zobrazenie na Bitmapu
+
+markerView.measure(View.MeasureSpec.UNSPECIFIED, View.MeasureSpec.UNSPECIFIED)
+
+markerView.layout(0, 0, markerView.measuredWidth, markerView.measuredHeight)
+
+val bitmap = Bitmap.createBitmap(markerView.measuredWidth, markerView.measuredHeight, Bitmap.Config.ARGB_8888)
+
+val canvas = Canvas(bitmap)
+
+markerView.draw(canvas)
+
+
+// 3. Pridáme marker presne do stredu nášho kruhu
+
+mMap.addMarker(
+
+    MarkerOptions()
+
+        .position(publicLatLng)
+
+        .icon(BitmapDescriptorFactory.fromBitmap(bitmap))
+
+        .anchor(0.5f, 0.5f) // Vycentruje kartu presne na stred kruhu
+
+)
+
+Prečo to teraz bude bezpečné?
+
+Používateľ na mape uvidí vašu krásnu štvorcovú kartu a okolo nej jemný kruh. Keďže súradnice publicLatLng sú posunuté Cloud funkciou, karta s kruhom sa zobrazí na náhodnej ulici v okolí, zatiaľ čo skutočný domov používateľa zostane dokonale skrytý.
+
+Máte už vo vašom projekte vytvorený XML layout, ktorý by ste chceli použiť ako túto kartu?
+
+
+2. Krok: Správne načítanie fotky cez Glide (ak načítavate avatary)
+
+Ak používate Glide na sťahovanie profilových fotiek do vizitky, marker musíte pridať na mapu až vtedy, keď sa fotka úspešne stiahne – teda vo vnútri callbacku onResourceReady:
+Glide.with(this)
+
+    .asBitmap()
+
+    .load(userPhotoUrl)
+
+    .into(new CustomTarget<Bitmap>() {
+
+        @Override
+
+        public void onResourceReady(@NonNull Bitmap resource, @Nullable Transition<? super Bitmap> transition) {
+
+            // 1. Nastavíme stiahnutú fotku do ImageView vo vizitke
+
+            profileImageView.setImageBitmap(resource);
+
+
+            // 2. Až teraz vytvoríme celkovú bitmapu vizitky a pridáme marker
+
+            Bitmap markerBitmap = createBitmapFromView(markerView);
+
+            addCustomMarker(markerBitmap, latLng); // Zavolá sa bezpečne s hotovou bitmapou
+
+        }
+
+
+        @Override
+
+        public void onLoadCleared(@Nullable Drawable placeholder) {}
+
+    });
+    
+    
+    
+    // SÚBOR: HomeActivity.java (v metóde startLocationUpdates)
+
+LocationRequest locationRequest = new LocationRequest.Builder(
+
+        Priority.PRIORITY_BALANCED_POWER_ACCURACY, 300000) // 5 minút
+
+        .setMinUpdateIntervalMillis(60000) // 1 minúta
+
+        .build();
+
+Chcete, aby som vám teraz pripravil upravený kód pre metódu getSquareMarkerBitmap bez Geocoder-u, aby sme definitívne odstránili to sekajúce "Locating..."?
+
+
+Vo vašom kóde v HomeActivity.java už v onPause() správne vypínate GPS [1.1.1]. Chýba vám však opätovné zapnutie polohy, keď sa používateľ do aplikácie vráti (pretože mapa sa druhýkrát nenačítava a GPS zostane vypnuté) [1.1.1].
+
+Ako to môžete skvelo využiť vo vašej aplikácii?
+
+    Zobrazenie na mape: Tieto dáta môžete posielať spolu so súradnicami a zobraziť ich priamo na vizitke používateľa na mape (napr. pod menom: „Peter (25) – v pohybe: 5 km/h“).
+
+    Dynamické šetrenie batérie: Môžete v kóde určiť, že ak človek stojí (rýchlosť je 0 km/h), nebudete databázu vôbec zaťažovať. Ak sa pohybuje pešo (rýchlosť do 6 km/h), necháte interval 10 sekúnd, no ak napríklad cestuje autom (rýchlosť nad 30 km/h), môžete interval automaticky zrýchliť, aby bol prechod na mape plynulejší.
+    
+    
+    
+    Prečo sa zápis uložil bez akcie:
+V metóde showInterestMatchDialog máte zápis zápasu (Match) do kolekcie chats umiestnený hneď na začiatku metódy. To znamená, že zápis sa vykonal v stotine sekundy, kedy sa okno zobrazilo, nie až po kliknutí na tlačidlo [1]!
+
+    Riešenie: Presunieme zápis do Firestore priamo do vnútra tlačidla „Chat Now“ [1].
+    
+    
+    
+    Skvelé, poďme na to krok za krokom! Tu sú konkrétne návody pre tvoju Android aplikáciu:
+
+1. Zapnutie R8/ProGuard (Zmenšenie a optimalizácia aplikácie)
+
+V tvojom súbore app/build.gradle (alebo build.gradle.kts) sa uisti, že máš v sekcii buildTypes pre release zapnuté zmenšovanie kódu a odstraňovanie nepoužívaných zdrojov:
+buildTypes {
+
+    release {
+
+        isMinifyEnabled = true      // Zapne R8 optimalizáciu kódu
+
+        isShrinkResources = true   // Odstráni nepoužívané obrázky a XML
+
+        proguardFiles(
+
+            getDefaultProguardFile("proguard-android-optimize.txt"),
+
+            "proguard-rules.pro"
+
+        )
+
+    }
+
+}
+
+2. Správne uzatvorenie Firestore Listenera
+
+Ulož si odkaz na listener do premennej typu ListenerRegistration a v metóde lifecycle (napr. onStop alebo onDestroy) ho zatvor:
+private var chatListener: ListenerRegistration? = null
+
+
+fun startListening() {
+
+    chatListener = db.collection("chats")
+
+        .addSnapshotListener { snapshot, error -> /* tvoja logika */ }
+
+}
+
+
+override fun onStop() {
+
+    super.onStop()
+
+    chatListener?.remove() // Odstránenie listenera šetrí batériu a dáta!
+
+}
+
+3. Vynútené načítanie iba z lokálnej cache (Firestore)
+
+Ak vieš, že nepotrebuješ 100 % čerstvé dáta priamo zo servera, prinúť Firestore použiť lokálnu cache:
+val docRef = db.collection("users").document(userId)
+
+
+docRef.get(Source.CACHE).addOnCompleteListener { task ->
+
+    if (task.isSuccessful) {
+
+        val document = task.result
+
+        // Dáta sa úspešne načítali z cache
+
+    } else {
+
+        // Ak dáta v cache zatiaľ nie sú, dopytuj sa na server
+
+        docRef.get(Source.SERVER)...
+
+    }
+
+}
+
+4. FCM & WorkManager pre šetrenie batérie na pozadí
+
+Prebúdzanie aplikácie z backgroundu bez vybitia batérie funguje takto:
+
+    FCM tiché správy (Data Messages): Odošli zo servera push notifikáciu, ktorá neobsahuje vizuálny text (notification tag), ale iba dáta (data tag).
+
+    Prebudenie: Android systém správu zachytí, na chvíľu prebudí tvoj FirebaseMessagingService a v metóde onMessageReceived spracuje dáta.
+
+    Delegovanie na WorkManager: Ak spracovanie vyžaduje dlhšiu prácu (napr. stiahnutie nových správ do cache), deleguj ju na WorkManager. Ten je navrhnutý tak, aby rešpektoval Android Doze mode a spúšťal úlohy energeticky efektívne.
+
+Ktorú z týchto častí by si chcel spoločne napísať a nasadiť ako prvú?
+
+
+V tvojej Activity (napr. ChatActivity.java) prepojíš tieto metódy tak, aby sa listener správne zatváral pri odchode z obrazovky:
+public class ChatActivity extends AppCompatActivity {
+
+    private FirestoreHelper firestoreHelper;
+
+    private ListenerRegistration chatListener;
+
+
+    @Override
+
+    protected void onCreate(Bundle savedInstanceState) {
+
+        super.onCreate(savedInstanceState);
+
+        firestoreHelper = new FirestoreHelper();
+
+    }
+
+
+    @Override
+
+    protected void onStart() {
+
+        super.onStart();
+
+        // Spustenie real-time načítavania správ
+
+        chatListener = firestoreHelper.listenToChats("nejake_chat_id", (value, error) -> {
+
+            if (error != null) return;
+
+            // Aktualizuj UI správami z 'value'
+
+        });
+
+    }
+
+
+    @Override
+
+    protected void onStop() {
+
+        super.onStop();
+
+        // KĽÚČOVÉ pre šetrenie batérie: Odhlásenie listenera pri minimalizácii/zatvorení
+
+        if (chatListener != null) {
+
+            chatListener.remove();
+
+            chatListener = null;
+
+        }
+
+    }
+
+}
+
+
+-----------------------------------------------
+
+To je skvelý nápad! Zamedzíme tým hromadnému spúšťaniu akcií a zjednotíme logiku aplikácie s tým, ako to už máš vyriešené na mape.
+
+Tu je návod a kód, ako tieto zmeny rýchlo zapracovať:
+
+1. Úprava spodnej časti okna (XML layout pre popupy)
+
+V XML súboroch pre Interests Match a Distance Match nahraď pôvodné tlačidlá "View Profile" a "Start Chat" textovými popismi (TextView) a uprav text pre "OK" tlačidlo:
+<!-- Popis pre profil namiesto tlačidla -->
+
+<TextView
+
+    android:layout_width="wrap_content"
+
+    android:layout_height="wrap_content"
+
+    android:text="For viewing profile click to icon"
+
+    android:textColor="#757575"
+
+    android:textSize="14sp"
+
+    android:gravity="center"
+
+    android:padding="8dp"/>
+
+
+<!-- Popis pre chat namiesto tlačidla -->
+
+<TextView
+
+    android:layout_width="wrap_content"
+
+    android:layout_height="wrap_content"
+
+    android:text="To start chat click to icon"
+
+    android:textColor="#757575"
+
+    android:textSize="14sp"
+
+    android:gravity="center"
+
+    android:padding="8dp"/>
+
+
+<!-- Tlačidlo OK s novým popisom -->
+
+<Button
+
+    android:id="@+id/btnOk"
+
+    android:layout_width="match_parent"
+
+    android:layout_height="wrap_content"
+
+    android:text="OK - save to History and Exit"
+
+    android:layout_marginTop="12dp"/>
+
+2. Kliknutie na ikonu používateľa (Java kód v Adapteri)
+
+V tvojom adaptéri (ktorý vykresľuje zoznam používateľov v týchto popupoch) nastav kliknutie na ikonu (obrázok) používateľa. Pri kliknutí sa zobrazí rovnaké kontextové menu ako na mape:
+// V metóde onBindViewHolder tvojho adaptéra:
+
+holder.userImage.setOnClickListener(v -> {
+
+    // Vytvoríme PopupMenu naviazané priamo na kliknutú ikonu
+
+    PopupMenu popup = new PopupMenu(context, holder.userImage);
+
+    popup.getMenu().add("View Profile");
+
+    popup.getMenu().add("Start Chat");
+
+
+    popup.setOnMenuItemClickListener(item -> {
+
+        String title = item.getTitle().toString();
+
+        if (title.equals("View Profile")) {
+
+            // Spusti zobrazenie profilu pre jedného konkrétneho používateľa
+
+            openProfileForUser(user.getUserId());
+
+        } else if (title.equals("Start Chat")) {
+
+            // Spusti chat s jedným konkrétnym používateľom
+
+            startChatForUser(user.getUserId());
+
+        }
+
+        return true;
+
+    });
+
+    
+
+    popup.show();
+
+});
+
+Poznámka: Metódy openProfileForUser a startChatForUser nahraď svojimi reálnymi funkciami (napr. cez Intent), ktoré spúšťajú dané obrazovky.
+
+
+
+Google API KEY :  AIzaSyBXn-8-W_qgstS3jpfrzgXh0yspsU7cIfk
+
+stary kluc v apke :  
+
+        <!-- Google Maps API kľúč -->
+        <meta-data
+            android:name="com.google.android.geo.API_KEY"
+            android:value="@string/google_maps_key" />
+            
+            
+najnovsi pre mapy :  
+
+ Get Started on Google Maps Platform
+
+You're all set to develop! Here's the API key you would need for your implementation. API key can be referenced in the Credentials section. 
+
+AIzaSyCkzzZmUrEvc8P0374T-1PywwxJQkXvEqE        
+
+
+
+Klobúk dole, tvoje postrehy sú absolútne profesionálne! Poďme bleskovo vyriešiť tieto posledné detaily, aby bol dizajn aj funkčnosť na 1000 % dokonalé:
+
+1. Prečo sa OK neuložilo do „Recent Matches“?
+
+V saveMatchToHistory tvoj kód doteraz zapisoval všetko do kolekcie "chats". No tvoja metóda getRecentMatches vo FirestoreHelper vyhľadáva zoznam v kolekcii "matches"!
+
+    Oprava: Uprav metódu saveMatchToHistory v HomeActivity.java tak, aby pre interest zapisovala do "matches":
+
+private void saveMatchToHistory(UsersResult user, String matchType) {
+
+    Map<String, Object> data = new HashMap<>();
+
+    data.put("user_id", user_id);
+
+    data.put("partner_id", user.getUserId());
+
+    data.put("timestamp", System.currentTimeMillis());
+
+
+    if (matchType.equals("interest")) {
+
+        // Zápis do "matches" pre Recent Matches!
+
+        FirebaseFirestore.getInstance().collection("matches").add(data);
+
+    } else {
+
+        // Zápis do "chats" pre Recent Chats
+
+        Map<String, Object> chatData = new HashMap<>();
+
+        chatData.put("sender_id", user_id);
+
+        chatData.put("receiver_id", user.getUserId());
+
+        chatData.put("chat_message", "Match Detected!");
+
+        chatData.put("type", "text");
+
+        chatData.put("timestamp", System.currentTimeMillis());
+
+        FirebaseFirestore.getInstance().collection("chats").add(chatData);
+
+    }
+
+}
+
+2. Pád pri kliknutí na „Start Chat“
+
+Keď klikneš na čet, aplikácia úspešne otvorí ChatActivity. Ak ti však spadne do pozadia, znamená to, že ChatActivity spadne vo svojej vlastnej metóde onCreate (napr. kvôli chýbajúcej poistke na null pri načítaní prichádzajúceho Intentu). Skontroluj v Logcate červenú chybovú hlášku hneď po kliknutí na čet a hneď budeme vedieť presnú príčinu!
+
+3. Zmena veľkosti okna (Aby nezakrývalo lišty)
+
+Priamo v HomeActivity.java v metódach dialógov (vždy pred riadok dialog.show();) nastav menšiu šírku a výšku [1, 2]:
+// Nastaví šírku na 85% a výšku na 70% displeja [1, 2]
+
+dialog.getWindow().setLayout(
+
+    (int) (getResources().getDisplayMetrics().widthPixels * 0.85),
+
+    (int) (getResources().getDisplayMetrics().heightPixels * 0.70)
+
+);
+
+4. Úprava XML Vzhľadu (activity_match_profile.xml):
+
+Otvor activity_match_profile.xml a urob tieto tri rýchle úpravy:
+
+    Menej prekryté fotky: Nastav v oboch CircleImageView rozpätie z 40dp na android:layout_marginLeft="15dp" a android:layout_marginRight="15dp" (fotky sa posunú od seba).
+
+    Modré pozadie: Na hlavnom RelativeLayoute prepíš android:background="#1E1E1E" na tvoju modrú farbu, napr. @color/colorBlue [2].
+
+    Čierno-žlté OK tlačidlo: Uprav tlačidlo @id/skip_tv [2]:
+    <Button
+
+        android:id="@+id/skip_tv"
+
+        android:backgroundTint="#000000" <!-- Čierne pozadie -->
+
+        android:textColor="#FFD700" <!-- Žltý text -->
+
+        ... />
+
+    Expand
+
+
+------------------------------------------------------
+
+Skvelé rozhodnutie! Variant s Cloud Functions ti zaručí maximálnu bezpečnosť pre používateľov a zároveň ti umožní zachovať presnosť pre tvoje interné výpočty.
+
+Poznámka k programovaciemu jazyku: Zatiaľ čo Android aplikáciu píšeš v Jave, Firebase Cloud Functions bežia na serveri a píšu sa v Node.js (JavaScript/TypeScript) alebo Pythone. Nižšie nájdeš klientsky kód v Jave a serverový kód v JavaScripte/TypeScripte.
+
+Krok 1: Klientska časť (Android – Java)
+
+Tento kód umiestni do svojej triedy pre prácu s GPS (napr. LocationTracker.java alebo priamo do tvojej Activity/Service po získaní GPS súradníc):
+import com.google.firebase.auth.FirebaseAuth;
+
+import com.google.firebase.firestore.FieldValue;
+
+import com.google.firebase.firestore.FirebaseFirestore;
+
+import java.util.HashMap;
+
+import java.util.Map;
+
+
+// ... vo vnútri tvojej metódy pre update polohy:
+
+FirebaseFirestore db = FirebaseFirestore.getInstance();
+
+String userId = FirebaseAuth.getInstance().getCurrentUser().getUid();
+
+
+Map<String, Object> preciseLoc = new HashMap<>();
+
+preciseLoc.put("lat", currentLatitude);
+
+preciseLoc.put("lng", currentLongitude);
+
+preciseLoc.put("timestamp", FieldValue.serverTimestamp());
+
+
+// Zápis výhradne do súkromnej podkolekcie, kam nikto iný nemá prístup
+
+db.collection("users").document(userId)
+
+  .collection("private").document("location")
+
+  .set(preciseLoc);
+
+Krok 2: Backendová časť (Cloud Functions – Node.js)
+
+    Vo svojom počítači otvor terminál v priečinku projektu a inicializuj Cloud Functions pomocou Firebase CLI príkazu: firebase init functions
+
+    Vyber si jazyk TypeScript (alebo JavaScript).
+
+    V novovytvorenom priečinku functions otvor súbor src/index.ts (alebo index.js) a vlož tam tento kód:
+
+import { onDocumentWritten } from "firebase-functions/v2/firestore";
+
+import * as admin from "firebase-admin";
+
+
+admin.initializeApp();
+
+
+export const onLocationUpdate = onDocumentWritten("users/{userId}/private/location", async (event) => {
+
+  const snapshot = event.data?.after;
+
+  if (!snapshot || !snapshot.exists()) return;
+
+
+  const data = snapshot.data();
+
+  const userId = event.params.userId;
+
+
+  const lat = data.lat;
+
+  const lng = data.lng;
+
+
+  // Rozmazanie polohy (generovanie náhodného posunu o cca 500 metrov)
+
+  const blurredLat = lat + (Math.random() - 0.5) * 0.009;
+
+  const blurredLng = lng + (Math.random() - 0.5) * 0.012;
+
+
+  // Zápis rozmazanej polohy do verejného profilu používateľa
+
+  await admin.firestore().collection("users").doc(userId).update({
+
+    latitude: blurredLat,
+
+    longitude: blurredLng,
+
+    last_seen: admin.firestore.FieldValue.serverTimestamp()
+
+  });
+
+});
+
+    Kód nasadíš do Firebase pomocou príkazu v termináli: firebase deploy --only functions
+
+Ako to bude fungovať v praxi?
+
+Tvoja aplikácia v Jave zapíše presné GPS dáta. V tom istom momente Cloud Function na pozadí zachytí tento zápis, prepočíta súradnice na rozmazané a bezpečne ich zapíše do /users/{userId} [2]. Ostatní používatelia si načítajú len tieto rozmazané súradnice, takže ich bezpečne uvidia na mape, no tvoje skutočné dáta zostanú v bezpečí!
+
+
+
+---------------------------------------
+
+1. Založenie účtu a prepojenie s tvojou bankou
+
+Založenie účtu na Stripe je úplne bezplatné. Neplatíš žiadne mesačné paušály ani skryté poplatky. Stripe si strháva iba malý poplatok z každej reálne uskutočnenej platby (zväčša 1.4 % až 2.9 % + fixný poplatok okolo 0.25 € za transakciu).
+
+    Zaregistruj sa na stránke Stripe.
+
+    V nastaveniach Stripe Dashboardu prejdi do sekcie Settings -> Bank accounts and scheduling.
+
+    Zadaj IBAN svojho osobného alebo podnikateľského bankového účtu.
+
+    Hotovo! Vyzbierané príspevky ti Stripe bude automaticky posielať na tvoj bankový účet (payouts môžu chodiť denne, týždenne alebo mesačne podľa toho, ako si to nastavíš).
+
+2. Vytvorenie darovacieho odkazu (Payment Link)
+
+Keďže v našom Java kóde otvárame platbu cez bezpečný systémový prehliadač, nemusíš v Jave programovať žiadne zložité API kľúče ani spracovanie kariet. Všetko naklikáš v Stripe:
+
+    V Stripe Dashboarde vyhľadaj sekciu Payment Links a klikni na Create payment link [1.1.1].
+
+    Pridaj nový produkt, pomenuj ho napríklad "Support MeetMee-Plus" [1.1.1].
+
+    Nastav cenu. Môžeš zvoliť fixnú sumu (napríklad 5 €) alebo zapnúť skvelú funkciu "Let customers choose what to pay", vďaka ktorej môžu používatelia sami zadať ľubovoľnú sumu, ktorou ťa chcú podporiť [1.1.1].
+
+    Klikni na Create Link a skopíruj si vygenerovanú URL adresu (bude vyzerať približne takto: https://buy.stripe.com/abc123xyz) [1.1.1].
+
+3. Vloženie odkazu do Javy
+
+Tento vygenerovaný odkaz stačí vložiť do premennej v našej metóde v SettingActivity.java [1.1.2]:
+String donationUrl = "https://buy.stripe.com/abc123xyz"; // ⬅️ SEM VLOŽ SVOJ STRIPE ODKAZ
+
+To je všetko! Stripe sa postará o kompletné zabezpečenie, overenie 3D Secure pri kartách, spracovanie Google/Apple Pay a po úspešnej platbe ti pošle peniaze priamo na tvoj bankový účet [1.1.2, 1.1.3]!
+
+
+
+stripe link na payments MeetMee-Plus :  https://buy.stripe.com/28E6oG9gy1RU4Ds7Fw7wA00
+
+--------------------------------------- 
+
+Ako nastaviť presný pohyb (3 metre a rýchlosť nad 6 km/h) v Jave?
+
+Musíš si vypýtať presnú polohu (ACCESS_FINE_LOCATION) a v Jave nastaviť LocationRequest tak, aby ti systém posielal dáta len pri pohybe o 3 metre. Následne v kóde odfiltruješ rýchlosť nad 6 km/h:
+// 1. Nastavenie požiadavky na polohu s presnosťou na metre
+
+LocationRequest locationRequest = LocationRequest.create()
+
+        .setInterval(5000) // Kontrola každých 5 sekúnd
+
+        .setFastestInterval(2000)
+
+        .setSmallestDisplacement(3) // AKTUALIZÁCIA IBA PRI POHYBE O 3 METRE!
+
+        .setPriority(LocationRequest.PRIORITY_HIGH_ACCURACY); // Presná GPS poloha
+
+
+// 2. Filtrovanie rýchlosti v LocationCallback
+
+LocationCallback locationCallback = new LocationCallback() {
+
+    @Override
+
+    public void onLocationResult(LocationResult locationResult) {
+
+        if (locationResult == null) return;
+
+        
+
+        for (Location location : locationResult.getLocations()) {
+
+            // Prevod rýchlosti z m/s na km/h (1 m/s = 3.6 km/h)
+
+            float speedKmH = location.getSpeed() * 3.6f; 
+
+            
+
+            // Podmienka: Ulož a vykresli polohu len vtedy, ak sa pohybuje rýchlejšie ako 6 km/h
+
+            if (speedKmH >= 6.0f) {
+
+                double newLat = location.getLatitude();
+
+                double newLng = location.getLongitude();
+
+                
+
+                // Tu aktualizuješ polohu vo Firestore...
+
+                saveLocationToFirestore(newLat, newLng);
+
+            }
+
+        }
+
+    }
+
+};
+
+Zhrnutie pre schválenie v Google Play:
+
+    Žiadne umelé rozmazávanie: Použi presnú GPS polohu (ACCESS_FINE_LOCATION).
+
+    Kľúčová funkcia: Pri nahrávaní aplikácie do Google Play popíš interaktívnu mapu ako hlavnú vlastnosť aplikácie, ktorá vyžaduje presnosť.
+
+    Šetrenie batérie: Google ocení, že vďaka .setSmallestDisplacement(3) nezaťažuješ batériu neustálym prepočítavaním, ak používateľ stojí na mieste.
+
+Týmto nastavením získaš dokonalú plynulosť na metre a aplikácia bez problémov prejde schválením!
+
+
+
+Ako si to rýchlo overiť v Android Studiu?
+
+    Pripoj ten starý Huawei cez USB kábel k počítaču.
+
+    Otvor si Logcat v Android Studiu a prepni zariadenie na Huawei.
+
+    Do vyhľadávacieho poľa zadaj slovo Firestore alebo SSL či Handshake [1.2.3].
+
+    Ak uvidíš chyby typu SSLHandshakeException alebo FirebaseFirestoreException: Unavailable, je to jasný dôkaz, že starý mobil sa nedokáže bezpečne spojiť s databázou a odposluch na ňom reálne nebeží [1.2.3, 1.2.4]!
+    
+    
+----------------------------------------------
+
+mali by sm este spravit toto , do textu hore "You are Nearby ... " neviem co je tam presne , ale vies o co ide, text na vrchu okna , pridame "Distance : 1m" , kedze vieme ze maximalna vzdialenost je 200m , staci to zobrazovat v metroch ,  cize sa vypocita vzdialenost a vypise, potm je tam este dost miesta, tam by chcelo urobit ddaky stvorec / alebo skor obdlznik aby sme tam mali predprivavu na hromadny match  , ked by tam zobrazilo napriklad 20 userov , aby sa tie ikonky trochu zmensili alebo sa v nih cdal listovat , tu by sme mohli dat do popisu namiesto mesta Distance : Xm kde X je vzdialenost , cize by userovia videli vzdialenost medzi nim aj v hromadno, match , skontrlovat ci to je naokdene na hromadny match , je ? chcel i sme to nachystat , z kazdeho kliku na obrazok usera tak ako to mame aj na mape : View Profile a Start chat   ; druha vec, okno "Intersts Match" , tam by to mohlo byt vseto tak isto ako v predchadzajucom pripade ,  az na to ze  by sme v tom okne zobrazili ich spolocne zaujmy a pri hromadnom match , tiez len vzdialenost a ostatne ako v predchadzajucom pripade ny bola vidno pod username + vek a pod tym Distance: Xm / Xkm , nad 1000m by sa to prepocitalo / zobrazilo v km  a do History ten save, yb chcelo zobrazit vedla usera ak by boli zobrazeny zhira nadol , tak vedla nich napravo by bol datum , a to na zatial je vsetko :)
+
+
+Máš skvelé nápady, ktoré aplikáciu posunú na profi úroveň! Poďme si prejsť riešenie pre každú tvoju požiadavku:
+
+1. Zobrazenie vzdialenosti v okne blízkosti (showProximityMatchDialog)
+
+Keďže maximálny rádius pre blízkosť je 200 metrov, zobrazenie priamo v metroch je ideálne. V metóde showProximityMatchDialog vypočítaj vzdialenosť a vlož ju do textu:
+float[] results = new float[1];
+
+Location.distanceBetween(latitude, longitude, Double.parseDouble(user.getLat()), Double.parseDouble(user.getLng()), results);
+
+float distanceInMeters = results[0];
+
+
+tv_congratulation.setText("USER NEARBY!");
+
+details_tv2.setText(String.format(Locale.getDefault(), "Distance: %.0f m", distanceInMeters));
+
+2. Spoločné záujmy v okne zhody (showInterestMatchDialog)
+
+V okne zhody záujmov namiesto generického textu vypíšeme presne tie záujmy, ktoré máte spoločné:
+List<String> common = new ArrayList<>();
+
+if (myInterests != null && user.getInterests() != null) {
+
+    for (String interest : myInterests) {
+
+        if (user.getInterests().contains(interest)) {
+
+            common.add(interest);
+
+        }
+
+    }
+
+}
+
+String commonInterestsText = "Common interests: " + android.text.TextUtils.join(", ", common);
+
+
+tv_congratulation.setText("100% MATCH!");
+
+details_tv2.setText(commonInterestsText);
+
+3. Príprava na hromadný match a vzdialenosti v zozname (NearbyAdapter)
+
+Hromadný match už máš naprogramovaný! Používaš RecyclerView v showBulkNearbyDialog s horizontálnym posunom, čo je presne ten „obdĺžnik na listovanie“.
+
+Aby sa tam namiesto mesta zobrazovala vzdialenosť, v tvojom NearbyAdapter.java (v metóde onBindViewHolder) urob toto:
+
+    Vypočítaj vzdialenosť medzi tebou (latitude, longitude) a daným používateľom.
+
+    Ak je vzdialenosť pod 1000 m, zobraz ju v metroch: Distance: X m.
+
+    Ak je nad 1000 m, prepočítaj ju na kilometre: Distance: X.X km.
+
+    Pri kliknutí na položku v adaptéri použi tvoj PopupMenu s možnosťami View Profile a Start Chat, presne tak, ako to robíš na mape.
+
+4. Zobrazenie dátumu v histórii na pravej strane
+
+Ak chceš, aby sa v histórii zápasov zobrazoval dátum napravo od používateľa:
+
+    Otvor si XML súbor položky tvojho zoznamu histórie (napr. item_history.xml alebo podobne).
+
+    Pridaj doň TextView pre dátum a priraď mu zarovnanie napravo:
+
+        Ak používaš RelativeLayout, pridaj: android:layout_alignParentRight="true" a android:layout_centerVertical="true".
+
+        Ak používaš ConstraintLayout, pridaj: app:layout_constraintEnd_toEndOf="parent".
+
+    V adaptéri pre históriu potom do tohto poľa iba naformátuješ čas zo stiahnutého timestampu.
+
+Tieto úpravy dajú celej zhodovacej logike čistý a prehľadný zmysel! Ktorú časť z tohto zoznamu chceš prepojiť do kódu ako prvú?
+
+13:47  dao predtym zlke upravy 
+
+
+3. Pridanie vzdialenosti do „Nearby User / Distance Match“ popupu
+
+Ak chceš dynamicky zobraziť vzdialenosť pri detekcii prepojenia [1], v showDistanceMatchPopup(String matchId) v HomeActivity vypočítaj vzdialenosť rovnakým spôsobom pomocou Location.distanceBetween medzi tvojou polohou (latitude, longitude) a polohou partnera načítanou z databázy [1].
+
+Následne v popupe nastav text:
+if (distanceInMeters < 1000) {
+
+    btnOkSave.setText("Nearby user detected: " + String.format(Locale.US, "%.0f m", distanceInMeters));
+
+} else {
+
+    btnOkSave.setText("Nearby user detected: " + String.format(Locale.US, "%.1f km", distanceInMeters / 1000f));
+
+}
+    
+    
+---------------------------------------------
+
+Uprav volania v getUsersCallForLocation a fetchPartnerAndShowMatchDialog:
+
+    V getUsersCallForLocation (lokálne zobrazenie) zmeň volania na [1]:
+
+        showProximityMatchDialog(target, false);
+
+        showInterestMatchDialog(target, false);
+
+    V fetchPartnerAndShowMatchDialog (databázový poslucháč) zmeň volania na [1]:
+
+        showProximityMatchDialog(partner, true);
+
+        showInterestMatchDialog(partner, true);    
+        
+--------------------------------------
+        
+        V getUsersCallForLocation (lokálne zobrazenie) zmeň volania na [1]:
+
+    showProximityMatchDialog(target, false);
+
+    showInterestMatchDialog(target, false);
+
+V fetchPartnerAndShowMatchDialog (databázový poslucháč) zmeň volania na [1]:
+
+    showProximityMatchDialog(partner, true);
+
+    showInterestMatchDialog(partner, true);
+    
+    
+    
+    
+    
+    
+    
+---------------------------------------------------------24.12.2026 8:20
+
+Presne tak! Vymazávanie matchov z databázy bola chyba, pretože potom v histórii nezostalo nič. Keďže už máš napísanú poistku limitHistorySize(...), ktorá pri prekročení 20 najstarší match vymaže, mazanie v "Save to History" tlačidle môžeme úplne zrušiť [1].
+
+1. Odstránenie mazania v showDistanceMatchPopup
+
+V HomeActivity.java v metóde showDistanceMatchPopup uprav kliknutie na tlačidlo tak, aby match iba zatvorilo alebo len uložilo, ale nevymazávalo ho z matches:
+btnOkSave.setOnClickListener(v -> {
+
+    // Iba zatvoríme dialóg, keďže match už v kolekcii "matches" bezpečne existuje [1]
+
+    if (activeDialog != null) {
+
+        activeDialog.dismiss();
+
+    }
+
+});
+
+2. Zoradenie chronologicky (Najnovšie na začiatku / vľavo)
+
+Aby sa najnovšie zápisy zobrazovali vždy navrchu (alebo úplne vľavo) a najstaršie sa schovali doprava/dole, zoradíme zoznam priamo v kóde (na strane klienta) pred odoslaním do callbacku [1]. Vyhneme sa tak nutnosti vytvárať zložité Firestore indexy!
+
+Pridaj toto zoradenie na koniec metódy getRecentMatches (v FirestoreHelper.java tesne pred callback.onSuccess(matchedPartners)):
+// Zoradenie: najnovšie (najväčší timestamp) budú na začiatku zoznamu [1]
+
+Collections.sort(matchedPartners, (u1, u2) -> Long.compare(u2.getTimestamp(), u1.getTimestamp()));
+
+
+callback.onSuccess(matchedPartners);
+
+Rovnaké zoradenie pridaj aj na koniec getRecentConversations pred callback.onSuccess(chatPartners):
+Collections.sort(chatPartners, (u1, u2) -> Long.compare(u2.getTimestamp(), u1.getTimestamp()));
+
+
+callback.onSuccess(chatPartners);
+
+
+
+----------------------------------------------
+locales.config
+
+<?xml version="1.0" encoding="utf-8"?>
+<locale-config xmlns:android="http://schemas.android.com/apk/res/android">
+    <locale android:name="en"/> <!-- Angličtina -->
+    <locale android:name="sk"/> <!-- Slovenčina -->
+    <locale android:name="cs"/> <!-- Čeština -->
+    <locale android:name="de"/> <!-- Nemčina -->
+    <locale android:name="es"/> <!-- Španielčina -->
+    <locale android:name="fr"/> <!-- Francúzština -->
+    <locale android:name="it"/> <!-- Taliancina -->
+    <locale android:name="pl"/> <!-- Polstina -->
+    <locale android:name="hu"/> <!-- Madarcina -->
+    <locale android:name="ru"/> <!-- Rustina -->
+</locale-config> 
+
+VS Build > Excecution > Deployment > Compiler 
+v trjto verzii tusim k Gradle Compiler
+
+confirmActivity.java
+
+   case 1: // Slovenčina
+                    appLocale = androidx.core.os.LocaleListCompat.forLanguageTags("sk");
+                    break;
+                case 2: // Čeština
+                    appLocale = androidx.core.os.LocaleListCompat.forLanguageTags("cs");
+                    break;
+                case 3: // Nemčina
+                    appLocale = androidx.core.os.LocaleListCompat.forLanguageTags("de");
+                    break;
+                case 4: // Španielčina
+                    appLocale = androidx.core.os.LocaleListCompat.forLanguageTags("es");
+                    break;
+                case 5: // Francúzština
+                    appLocale = androidx.core.os.LocaleListCompat.forLanguageTags("fr");
+                    break;
+                default:
+                    appLocale = androidx.core.os.LocaleListCompat.forLanguageTags("en");
+                    break; 
+
+
+activity_status.xml
+-----------------------------------------------------------
+
+<?xml version="1.0" encoding="utf-8"?>
+<RelativeLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:background="#1d4ed8"
+    android:fitsSystemWindows="true">
+
+    <RelativeLayout
+        android:id="@+id/rlheader"
+        android:layout_width="match_parent"
+        android:layout_height="@dimen/_45sdp"
+        android:elevation="2dp"
+        android:visibility="visible"
+        tools:ignore="UselessParent">
+
+        <ImageView
+            android:id="@+id/back_btn"
+            android:layout_width="@dimen/_45sdp"
+            android:layout_height="match_parent"
+            android:layout_alignParentStart="true"
+            android:layout_centerVertical="true"
+            android:padding="@dimen/_12sdp"
+            android:src="@drawable/ic_back" />
+
+        <TextView
+            android:id="@+id/title_nam"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_centerInParent="true"
+            android:layout_marginLeft="50dp"
+            android:fontFamily="@font/montserrat_bold"
+            android:gravity="center"
+            android:text="@string/settings"
+            android:textColor="#ffffff"
+            android:textSize="@dimen/Main_Heading_txt_size"
+            android:textStyle="bold"
+            tools:ignore="RtlHardcoded" />
+
+        <View
+            android:layout_width="match_parent"
+            android:layout_height="0.5dp"
+            android:layout_alignParentBottom="true"
+            android:background="@color/colorGray" />
+
+    </RelativeLayout>
+
+    <androidx.core.widget.NestedScrollView
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:layout_below="@+id/rlheader"
+        android:layout_marginBottom="@dimen/_70sdp"
+        android:fillViewport="true"
+        android:scrollbars="none"
+        android:background="#f4f6f9">
+
+        <RelativeLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:gravity="center">
+
+            <!-- NOTIFIKÁCIE -->
+            <RelativeLayout
+                android:id="@+id/notification_layout"
+                android:layout_width="match_parent"
+                android:layout_height="@dimen/_35sdp"
+                android:layout_marginStart="@dimen/Margin"
+                android:layout_marginTop="@dimen/_25sdp"
+                android:layout_marginEnd="@dimen/Margin">
+
+                <TextView
+                    android:id="@+id/notification_tv"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_centerVertical="true"
+                    android:fontFamily="@font/montserrat_regular"
+                    android:gravity="center"
+                    android:text="@string/notifications"
+                    android:textColor="@color/black"
+                    android:textSize="@dimen/_11sdp"
+                    tools:ignore="RelativeOverlap" />
+
+                <ToggleButton
+                    android:id="@+id/toggleButton"
+                    android:layout_width="40dp"
+                    android:layout_height="40dp"
+                    android:layout_alignParentEnd="true"
+                    android:layout_centerVertical="true"
+                    android:layout_gravity="center"
+                    android:background="@drawable/toggle_selector"
+                    android:checked="true"
+                    android:text=" "
+                    android:textOff=""
+                    android:textOn="" />
+
+            </RelativeLayout>
+
+            <View
+                android:id="@+id/view1"
+                android:layout_width="match_parent"
+                android:layout_height="@dimen/_1sdp"
+                android:layout_below="@+id/notification_layout"
+                android:layout_marginStart="@dimen/Margin"
+                android:layout_marginEnd="@dimen/Margin"
+                android:background="@color/colorGray"
+                android:layerType="software" />
+
+            <!-- ZMENA HESLA -->
+            <RelativeLayout
+                android:id="@+id/change_pass_layout"
+                android:layout_width="match_parent"
+                android:layout_height="@dimen/_35sdp"
+                android:layout_below="@id/notification_layout"
+                android:layout_marginStart="@dimen/Margin"
+                android:layout_marginTop="@dimen/_10sdp"
+                android:layout_marginEnd="@dimen/Margin">
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_centerVertical="true"
+                    android:fontFamily="@font/montserrat_regular"
+                    android:gravity="center"
+                    android:text="@string/change_password"
+                    android:textColor="@color/black"
+                    android:textSize="@dimen/_11sdp"
+                    tools:ignore="RelativeOverlap" />
+
+                <ImageView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_alignParentEnd="true"
+                    android:layout_centerVertical="true"
+                    android:layout_gravity="center"
+                    android:layout_marginBottom="0dp"
+                    android:src="@drawable/ic_baseline_arrow_forward_ios_24"
+                    tools:ignore="ContentDescription,RtlHardcoded" />
+            </RelativeLayout>
+
+            <View
+                android:id="@+id/view0"
+                android:layout_width="match_parent"
+                android:layout_height="@dimen/_1sdp"
+                android:layout_below="@+id/change_pass_layout"
+                android:layout_marginStart="@dimen/Margin"
+                android:layout_marginEnd="@dimen/Margin"
+                android:background="@color/colorGray"
+                android:layerType="software" />
+
+            <!-- O NÁS -->
+            <RelativeLayout
+                android:id="@+id/about_layout"
+                android:layout_width="match_parent"
+                android:layout_height="@dimen/_35sdp"
+                android:layout_below="@id/change_pass_layout"
+                android:layout_marginStart="@dimen/Margin"
+                android:layout_marginTop="@dimen/_10sdp"
+                android:layout_marginEnd="@dimen/Margin">
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_centerVertical="true"
+                    android:fontFamily="@font/montserrat_regular"
+                    android:gravity="center"
+                    android:text="@string/about_us"
+                    android:textColor="@color/black"
+                    android:textSize="@dimen/_11sdp"
+                    tools:ignore="RelativeOverlap" />
+
+                <ImageView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_alignParentEnd="true"
+                    android:layout_centerVertical="true"
+                    android:layout_gravity="center"
+                    android:layout_marginBottom="0dp"
+                    android:src="@drawable/ic_baseline_arrow_forward_ios_24"
+                    tools:ignore="ContentDescription,RtlHardcoded" />
+            </RelativeLayout>
+
+            <View
+                android:id="@+id/view2"
+                android:layout_width="match_parent"
+                android:layout_height="@dimen/_1sdp"
+                android:layout_below="@+id/about_layout"
+                android:layout_marginStart="@dimen/Margin"
+                android:layout_marginEnd="@dimen/Margin"
+                android:background="@color/colorGray"
+                android:layerType="software" />
+
+            <!-- PODMIENKY -->
+            <RelativeLayout
+                android:id="@+id/term_layout"
+                android:layout_width="match_parent"
+                android:layout_height="@dimen/_35sdp"
+                android:layout_below="@id/about_layout"
+                android:layout_marginStart="@dimen/Margin"
+                android:layout_marginTop="@dimen/_10sdp"
+                android:layout_marginEnd="@dimen/Margin">
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_centerVertical="true"
+                    android:fontFamily="@font/montserrat_regular"
+                    android:gravity="center"
+                    android:text="@string/terms_conditions"
+                    android:textColor="@color/black"
+                    android:textSize="@dimen/_11sdp"
+                    tools:ignore="RelativeOverlap" />
+
+                <ImageView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_alignParentEnd="true"
+                    android:layout_centerVertical="true"
+                    android:layout_gravity="center"
+                    android:layout_marginBottom="0dp"
+                    android:src="@drawable/ic_baseline_arrow_forward_ios_24"
+                    tools:ignore="ContentDescription,RtlHardcoded" />
+            </RelativeLayout>
+
+            <View
+                android:id="@+id/view3"
+                android:layout_width="match_parent"
+                android:layout_height="@dimen/_1sdp"
+                android:layout_below="@+id/term_layout"
+                android:layout_marginStart="@dimen/Margin"
+                android:layout_marginEnd="@dimen/Margin"
+                android:background="@color/colorGray"
+                android:layerType="software" />
+
+            <!-- PRIVACY POLICY -->
+            <RelativeLayout
+                android:id="@+id/policy_layout"
+                android:layout_width="match_parent"
+                android:layout_height="@dimen/_35sdp"
+                android:layout_below="@id/term_layout"
+                android:layout_marginStart="@dimen/Margin"
+                android:layout_marginTop="@dimen/_10sdp"
+                android:layout_marginEnd="@dimen/Margin">
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_centerVertical="true"
+                    android:fontFamily="@font/montserrat_regular"
+                    android:gravity="center"
+                    android:text="@string/privacy_policy"
+                    android:textColor="@color/black"
+                    android:textSize="@dimen/_11sdp"
+                    tools:ignore="RelativeOverlap" />
+
+                <ImageView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_alignParentEnd="true"
+                    android:layout_centerVertical="true"
+                    android:layout_gravity="center"
+                    android:layout_marginBottom="0dp"
+                    android:src="@drawable/ic_baseline_arrow_forward_ios_24"
+                    tools:ignore="ContentDescription,RtlHardcoded" />
+            </RelativeLayout>
+
+            <View
+                android:id="@+id/view4"
+                android:layout_width="match_parent"
+                android:layout_height="@dimen/_1sdp"
+                android:layout_below="@+id/policy_layout"
+                android:layout_marginStart="@dimen/Margin"
+                android:layout_marginEnd="@dimen/Margin"
+                android:background="@color/colorGray"
+                android:layerType="software" />
+
+            <!-- KONTAKT -->
+            <RelativeLayout
+                android:id="@+id/contact_layout"
+                android:layout_width="match_parent"
+                android:layout_height="@dimen/_35sdp"
+                android:layout_below="@id/policy_layout"
+                android:layout_marginStart="@dimen/Margin"
+                android:layout_marginTop="@dimen/_10sdp"
+                android:layout_marginEnd="@dimen/Margin">
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_centerVertical="true"
+                    android:fontFamily="@font/montserrat_regular"
+                    android:gravity="center"
+                    android:text="@string/contact_us"
+                    android:textColor="@color/black"
+                    android:textSize="@dimen/_11sdp"
+                    tools:ignore="RelativeOverlap" />
+
+                <ImageView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_alignParentEnd="true"
+                    android:layout_centerVertical="true"
+                    android:layout_gravity="center"
+                    android:layout_marginBottom="0dp"
+                    android:src="@drawable/ic_baseline_arrow_forward_ios_24"
+                    tools:ignore="ContentDescription,RtlHardcoded" />
+            </RelativeLayout>
+
+            <!-- VÝBER JAZYKA (Umiestnený pod Kontaktom) -->
+            <RelativeLayout
+                android:id="@+id/lyt_language"
+                android:layout_width="match_parent"
+                android:layout_height="@dimen/_35sdp"
+                android:layout_below="@id/contact_layout"
+                android:layout_marginStart="@dimen/Margin"
+                android:layout_marginTop="@dimen/_10sdp"
+                android:layout_marginEnd="@dimen/Margin">
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_centerVertical="true"
+                    android:fontFamily="@font/montserrat_regular"
+                    android:gravity="center"
+                    android:text="@string/select_language"
+                    android:textColor="@color/black"
+                    android:textSize="@dimen/_11sdp"
+                    tools:ignore="RelativeOverlap" />
+
+                <ImageView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_alignParentEnd="true"
+                    android:layout_centerVertical="true"
+                    android:layout_gravity="center"
+                    android:layout_marginBottom="0dp"
+                    android:src="@drawable/ic_baseline_arrow_forward_ios_24"
+                    tools:ignore="ContentDescription,RtlHardcoded" />
+            </RelativeLayout>
+
+            <!-- DELIACA ČIARA (Umiestnená pod Jazykom) -->
+            <View
+                android:id="@+id/view5"
+                android:layout_width="match_parent"
+                android:layout_height="@dimen/_1sdp"
+                android:layout_below="@+id/lyt_language"
+                android:layout_marginStart="@dimen/Margin"
+                android:layout_marginEnd="@dimen/Margin"
+                android:background="@color/colorGray"
+                android:layerType="software" />
+
+            <!-- ODHLÁSENIE (Umiestnené pod Jazykom/View5) [1] -->
+            <RelativeLayout
+                android:id="@+id/logout_layout"
+                android:layout_width="match_parent"
+                android:layout_height="@dimen/_35sdp"
+                android:layout_below="@id/view5"
+                android:layout_marginStart="@dimen/Margin"
+                android:layout_marginTop="@dimen/_10sdp"
+                android:layout_marginEnd="@dimen/Margin">
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_centerVertical="true"
+                    android:fontFamily="@font/montserrat_regular"
+                    android:gravity="center"
+                    android:text="@string/logout"
+                    android:textColor="@color/black"
+                    android:textSize="@dimen/_11sdp"
+                    tools:ignore="RelativeOverlap" />
+
+                <ImageView
+                    android:id="@+id/logOut_btn"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_alignParentEnd="true"
+                    android:layout_centerVertical="true"
+                    android:layout_gravity="center"
+                    android:layout_marginBottom="0dp"
+                    android:src="@drawable/ic_logout"
+                    tools:ignore="ContentDescription,RtlHardcoded" />
+            </RelativeLayout>
+
+            <!-- PREPÍNAČ MAPY (Kruh/Štvorec) -->
+            <RelativeLayout
+                android:id="@+id/switch_layout"
+                android:layout_width="match_parent"
+                android:layout_height="@dimen/_35sdp"
+                android:layout_below="@id/logout_layout"
+                android:layout_marginStart="@dimen/Margin"
+                android:layout_marginTop="@dimen/_10sdp"
+                android:layout_marginEnd="@dimen/Margin">
+
+<!--
+                <TextView
+                    android:id="@+id/switch_view"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_centerVertical="true"
+                    android:fontFamily="@font/montserrat_regular"
+                    android:gravity="center"
+                    android:text="@string/set_view_to_circular_edge"
+                    android:textColor="@color/black"
+                    android:textSize="@dimen/_11sdp"
+                    android:visibility="gone"
+                    tools:ignore="RelativeOverlap" />
+
+                <ToggleButton
+                    android:id="@+id/switchtoggleButton"
+                    android:layout_width="40dp"
+                    android:layout_height="40dp"
+                    android:layout_alignParentEnd="true"
+                    android:layout_centerVertical="true"
+                    android:layout_gravity="center"
+                    android:background="@drawable/toggle_selector"
+                    android:checked="true"
+                    android:text=" "
+                    android:textOff=""
+                    android:visibility="gone"
+                    android:textOn="" />    -->
+
+            </RelativeLayout>
+
+            <View
+                android:id="@+id/view6"
+                android:layout_width="match_parent"
+                android:layout_height="@dimen/_1sdp"
+                android:layout_below="@+id/switch_layout"
+                android:layout_marginStart="@dimen/Margin"
+                android:layout_marginEnd="@dimen/Margin"
+                android:background="@color/colorGray"
+                android:layerType="software" />
+
+            <!-- VYMAZAŤ ÚČET -->
+            <RelativeLayout
+                android:id="@+id/delete_layout"
+                android:layout_width="match_parent"
+                android:layout_height="@dimen/_35sdp"
+                android:layout_below="@id/view6"
+                android:layout_marginStart="@dimen/Margin"
+                android:layout_marginTop="@dimen/_10sdp"
+                android:layout_marginEnd="@dimen/Margin">
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_centerVertical="true"
+                    android:fontFamily="@font/montserrat_regular"
+                    android:gravity="center"
+                    android:text="@string/delete_account"
+                    android:textColor="@color/black"
+                    android:textSize="@dimen/_11sdp"
+                    tools:ignore="RelativeOverlap" />
+
+                <ImageView
+                    android:id="@+id/delete_img"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_alignParentEnd="true"
+                    android:layout_centerVertical="true"
+                    android:layout_gravity="center"
+                    android:layout_marginBottom="0dp"
+                    android:src="@drawable/ic_delete"
+                    tools:ignore="ContentDescription,RtlHardcoded" />
+            </RelativeLayout>
+
+
+        </RelativeLayout>
+    </androidx.core.widget.NestedScrollView>
+
+    <!-- LOADER -->
+    <RelativeLayout
+        android:id="@+id/rl_Loader"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:background="#80000000"
+        android:clickable="true"
+        android:elevation="@dimen/_20sdp"
+        android:visibility="gone">
+
+        <ImageView
+            android:layout_width="@dimen/_75sdp"
+            android:layout_height="@dimen/_75sdp"
+            android:layout_centerInParent="true"
+            android:layout_gravity="center"
+            android:src="@drawable/logo_1" />
+
+        <com.github.ybq.android.spinkit.SpinKitView xmlns:app="http://schemas.android.com/apk/res-auto"
+            android:id="@+id/spin_kit"
+            style="@style/SpinKitView.Large.PulseRing"
+            android:layout_width="@dimen/_120sdp"
+            android:layout_height="@dimen/_120sdp"
+            android:layout_centerInParent="true"
+            android:elevation="@dimen/_10sdp"
+            app:SpinKit_Color="@color/colorWhite" />
+
+    </RelativeLayout>
+
+</RelativeLayout>
+
+
+--------------------
+activity_setting.xml
+
+<?xml version="1.0" encoding="utf-8"?>
+<RelativeLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:background="#1d4ed8"
+    android:fitsSystemWindows="true">
+
+    <RelativeLayout
+        android:id="@+id/rlheader"
+        android:layout_width="match_parent"
+        android:layout_height="@dimen/_45sdp"
+        android:elevation="2dp"
+        android:visibility="visible"
+        tools:ignore="UselessParent">
+
+        <ImageView
+            android:id="@+id/back_btn"
+            android:layout_width="@dimen/_45sdp"
+            android:layout_height="match_parent"
+            android:layout_alignParentStart="true"
+            android:layout_centerVertical="true"
+            android:padding="@dimen/_12sdp"
+            android:src="@drawable/ic_back" />
+
+        <TextView
+            android:id="@+id/title_nam"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_centerInParent="true"
+            android:layout_marginLeft="50dp"
+            android:fontFamily="@font/montserrat_bold"
+            android:gravity="center"
+            android:text="@string/settings"
+            android:textColor="#ffffff"
+            android:textSize="@dimen/Main_Heading_txt_size"
+            android:textStyle="bold"
+            tools:ignore="RtlHardcoded" />
+
+        <View
+            android:layout_width="match_parent"
+            android:layout_height="0.5dp"
+            android:layout_alignParentBottom="true"
+            android:background="@color/colorGray" />
+
+    </RelativeLayout>
+
+    <androidx.core.widget.NestedScrollView
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:layout_below="@+id/rlheader"
+        android:layout_marginBottom="@dimen/_70sdp"
+        android:fillViewport="true"
+        android:scrollbars="none"
+        android:background="#f4f6f9">
+
+        <RelativeLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:gravity="center">
+
+            <!-- NOTIFIKÁCIE -->
+            <RelativeLayout
+                android:id="@+id/notification_layout"
+                android:layout_width="match_parent"
+                android:layout_height="@dimen/_35sdp"
+                android:layout_marginStart="@dimen/Margin"
+                android:layout_marginTop="@dimen/_25sdp"
+                android:layout_marginEnd="@dimen/Margin">
+
+                <TextView
+                    android:id="@+id/notification_tv"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_centerVertical="true"
+                    android:fontFamily="@font/montserrat_regular"
+                    android:gravity="center"
+                    android:text="@string/notifications"
+                    android:textColor="@color/black"
+                    android:textSize="@dimen/_11sdp"
+                    tools:ignore="RelativeOverlap" />
+
+                <ToggleButton
+                    android:id="@+id/toggleButton"
+                    android:layout_width="40dp"
+                    android:layout_height="40dp"
+                    android:layout_alignParentEnd="true"
+                    android:layout_centerVertical="true"
+                    android:layout_gravity="center"
+                    android:background="@drawable/toggle_selector"
+                    android:checked="true"
+                    android:text=" "
+                    android:textOff=""
+                    android:textOn="" />
+
+            </RelativeLayout>
+
+            <View
+                android:id="@+id/view1"
+                android:layout_width="match_parent"
+                android:layout_height="@dimen/_1sdp"
+                android:layout_below="@+id/notification_layout"
+                android:layout_marginStart="@dimen/Margin"
+                android:layout_marginEnd="@dimen/Margin"
+                android:background="@color/colorGray"
+                android:layerType="software" />
+
+            <!-- ZMENA HESLA -->
+            <RelativeLayout
+                android:id="@+id/change_pass_layout"
+                android:layout_width="match_parent"
+                android:layout_height="@dimen/_35sdp"
+                android:layout_below="@id/notification_layout"
+                android:layout_marginStart="@dimen/Margin"
+                android:layout_marginTop="@dimen/_10sdp"
+                android:layout_marginEnd="@dimen/Margin">
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_centerVertical="true"
+                    android:fontFamily="@font/montserrat_regular"
+                    android:gravity="center"
+                    android:text="@string/change_password"
+                    android:textColor="@color/black"
+                    android:textSize="@dimen/_11sdp"
+                    tools:ignore="RelativeOverlap" />
+
+                <ImageView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_alignParentEnd="true"
+                    android:layout_centerVertical="true"
+                    android:layout_gravity="center"
+                    android:layout_marginBottom="0dp"
+                    android:src="@drawable/ic_baseline_arrow_forward_ios_24"
+                    tools:ignore="ContentDescription,RtlHardcoded" />
+            </RelativeLayout>
+
+            <View
+                android:id="@+id/view0"
+                android:layout_width="match_parent"
+                android:layout_height="@dimen/_1sdp"
+                android:layout_below="@+id/change_pass_layout"
+                android:layout_marginStart="@dimen/Margin"
+                android:layout_marginEnd="@dimen/Margin"
+                android:background="@color/colorGray"
+                android:layerType="software" />
+
+            <!-- O NÁS -->
+            <RelativeLayout
+                android:id="@+id/about_layout"
+                android:layout_width="match_parent"
+                android:layout_height="@dimen/_35sdp"
+                android:layout_below="@id/change_pass_layout"
+                android:layout_marginStart="@dimen/Margin"
+                android:layout_marginTop="@dimen/_10sdp"
+                android:layout_marginEnd="@dimen/Margin">
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_centerVertical="true"
+                    android:fontFamily="@font/montserrat_regular"
+                    android:gravity="center"
+                    android:text="@string/about_us"
+                    android:textColor="@color/black"
+                    android:textSize="@dimen/_11sdp"
+                    tools:ignore="RelativeOverlap" />
+
+                <ImageView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_alignParentEnd="true"
+                    android:layout_centerVertical="true"
+                    android:layout_gravity="center"
+                    android:layout_marginBottom="0dp"
+                    android:src="@drawable/ic_baseline_arrow_forward_ios_24"
+                    tools:ignore="ContentDescription,RtlHardcoded" />
+            </RelativeLayout>
+
+            <View
+                android:id="@+id/view2"
+                android:layout_width="match_parent"
+                android:layout_height="@dimen/_1sdp"
+                android:layout_below="@+id/about_layout"
+                android:layout_marginStart="@dimen/Margin"
+                android:layout_marginEnd="@dimen/Margin"
+                android:background="@color/colorGray"
+                android:layerType="software" />
+
+            <!-- PODMIENKY -->
+            <RelativeLayout
+                android:id="@+id/term_layout"
+                android:layout_width="match_parent"
+                android:layout_height="@dimen/_35sdp"
+                android:layout_below="@id/about_layout"
+                android:layout_marginStart="@dimen/Margin"
+                android:layout_marginTop="@dimen/_10sdp"
+                android:layout_marginEnd="@dimen/Margin">
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_centerVertical="true"
+                    android:fontFamily="@font/montserrat_regular"
+                    android:gravity="center"
+                    android:text="@string/terms_conditions"
+                    android:textColor="@color/black"
+                    android:textSize="@dimen/_11sdp"
+                    tools:ignore="RelativeOverlap" />
+
+                <ImageView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_alignParentEnd="true"
+                    android:layout_centerVertical="true"
+                    android:layout_gravity="center"
+                    android:layout_marginBottom="0dp"
+                    android:src="@drawable/ic_baseline_arrow_forward_ios_24"
+                    tools:ignore="ContentDescription,RtlHardcoded" />
+            </RelativeLayout>
+
+            <View
+                android:id="@+id/view3"
+                android:layout_width="match_parent"
+                android:layout_height="@dimen/_1sdp"
+                android:layout_below="@+id/term_layout"
+                android:layout_marginStart="@dimen/Margin"
+                android:layout_marginEnd="@dimen/Margin"
+                android:background="@color/colorGray"
+                android:layerType="software" />
+
+            <!-- PRIVACY POLICY -->
+            <RelativeLayout
+                android:id="@+id/policy_layout"
+                android:layout_width="match_parent"
+                android:layout_height="@dimen/_35sdp"
+                android:layout_below="@id/term_layout"
+                android:layout_marginStart="@dimen/Margin"
+                android:layout_marginTop="@dimen/_10sdp"
+                android:layout_marginEnd="@dimen/Margin">
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_centerVertical="true"
+                    android:fontFamily="@font/montserrat_regular"
+                    android:gravity="center"
+                    android:text="@string/privacy_policy"
+                    android:textColor="@color/black"
+                    android:textSize="@dimen/_11sdp"
+                    tools:ignore="RelativeOverlap" />
+
+                <ImageView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_alignParentEnd="true"
+                    android:layout_centerVertical="true"
+                    android:layout_gravity="center"
+                    android:layout_marginBottom="0dp"
+                    android:src="@drawable/ic_baseline_arrow_forward_ios_24"
+                    tools:ignore="ContentDescription,RtlHardcoded" />
+            </RelativeLayout>
+
+            <View
+                android:id="@+id/view4"
+                android:layout_width="match_parent"
+                android:layout_height="@dimen/_1sdp"
+                android:layout_below="@+id/policy_layout"
+                android:layout_marginStart="@dimen/Margin"
+                android:layout_marginEnd="@dimen/Margin"
+                android:background="@color/colorGray"
+                android:layerType="software" />
+
+            <!-- KONTAKT -->
+            <RelativeLayout
+                android:id="@+id/contact_layout"
+                android:layout_width="match_parent"
+                android:layout_height="@dimen/_35sdp"
+                android:layout_below="@id/policy_layout"
+                android:layout_marginStart="@dimen/Margin"
+                android:layout_marginTop="@dimen/_10sdp"
+                android:layout_marginEnd="@dimen/Margin">
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_centerVertical="true"
+                    android:fontFamily="@font/montserrat_regular"
+                    android:gravity="center"
+                    android:text="@string/contact_us"
+                    android:textColor="@color/black"
+                    android:textSize="@dimen/_11sdp"
+                    tools:ignore="RelativeOverlap" />
+
+                <ImageView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_alignParentEnd="true"
+                    android:layout_centerVertical="true"
+                    android:layout_gravity="center"
+                    android:layout_marginBottom="0dp"
+                    android:src="@drawable/ic_baseline_arrow_forward_ios_24"
+                    tools:ignore="ContentDescription,RtlHardcoded" />
+            </RelativeLayout>
+
+            <!-- VÝBER JAZYKA (Umiestnený pod Kontaktom) -->
+            <RelativeLayout
+                android:id="@+id/lyt_language"
+                android:layout_width="match_parent"
+                android:layout_height="@dimen/_35sdp"
+                android:layout_below="@id/contact_layout"
+                android:layout_marginStart="@dimen/Margin"
+                android:layout_marginTop="@dimen/_10sdp"
+                android:layout_marginEnd="@dimen/Margin">
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_centerVertical="true"
+                    android:fontFamily="@font/montserrat_regular"
+                    android:gravity="center"
+                    android:text="@string/select_language"
+                    android:textColor="@color/black"
+                    android:textSize="@dimen/_11sdp"
+                    tools:ignore="RelativeOverlap" />
+
+                <ImageView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_alignParentEnd="true"
+                    android:layout_centerVertical="true"
+                    android:layout_gravity="center"
+                    android:layout_marginBottom="0dp"
+                    android:src="@drawable/ic_baseline_arrow_forward_ios_24"
+                    tools:ignore="ContentDescription,RtlHardcoded" />
+            </RelativeLayout>
+
+            <!-- DELIACA ČIARA (Umiestnená pod Jazykom) -->
+            <View
+                android:id="@+id/view5"
+                android:layout_width="match_parent"
+                android:layout_height="@dimen/_1sdp"
+                android:layout_below="@+id/lyt_language"
+                android:layout_marginStart="@dimen/Margin"
+                android:layout_marginEnd="@dimen/Margin"
+                android:background="@color/colorGray"
+                android:layerType="software" />
+
+            <!-- ODHLÁSENIE (Umiestnené pod Jazykom/View5) [1] -->
+            <RelativeLayout
+                android:id="@+id/logout_layout"
+                android:layout_width="match_parent"
+                android:layout_height="@dimen/_35sdp"
+                android:layout_below="@id/view5"
+                android:layout_marginStart="@dimen/Margin"
+                android:layout_marginTop="@dimen/_10sdp"
+                android:layout_marginEnd="@dimen/Margin">
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_centerVertical="true"
+                    android:fontFamily="@font/montserrat_regular"
+                    android:gravity="center"
+                    android:text="@string/logout"
+                    android:textColor="@color/black"
+                    android:textSize="@dimen/_11sdp"
+                    tools:ignore="RelativeOverlap" />
+
+                <ImageView
+                    android:id="@+id/logOut_btn"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_alignParentEnd="true"
+                    android:layout_centerVertical="true"
+                    android:layout_gravity="center"
+                    android:layout_marginBottom="0dp"
+                    android:src="@drawable/ic_logout"
+                    tools:ignore="ContentDescription,RtlHardcoded" />
+            </RelativeLayout>
+
+            <View
+                android:id="@+id/view6"
+                android:layout_width="match_parent"
+                android:layout_height="@dimen/_1sdp"
+                android:layout_below="@+id/switch_layout"
+                android:layout_marginStart="@dimen/Margin"
+                android:layout_marginEnd="@dimen/Margin"
+                android:background="@color/colorGray"
+                android:layerType="software" />
+
+            <!-- VYMAZAŤ ÚČET -->
+            <RelativeLayout
+                android:id="@+id/delete_layout"
+                android:layout_width="match_parent"
+                android:layout_height="@dimen/_35sdp"
+                android:layout_below="@id/view6"
+                android:layout_marginStart="@dimen/Margin"
+                android:layout_marginTop="@dimen/_10sdp"
+                android:layout_marginEnd="@dimen/Margin">
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_centerVertical="true"
+                    android:fontFamily="@font/montserrat_regular"
+                    android:gravity="center"
+                    android:text="@string/delete_account"
+                    android:textColor="@color/black"
+                    android:textSize="@dimen/_11sdp"
+                    tools:ignore="RelativeOverlap" />
+
+                <ImageView
+                    android:id="@+id/delete_img"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_alignParentEnd="true"
+                    android:layout_centerVertical="true"
+                    android:layout_gravity="center"
+                    android:layout_marginBottom="0dp"
+                    android:src="@drawable/ic_delete"
+                    tools:ignore="ContentDescription,RtlHardcoded" />
+            </RelativeLayout>
+
+
+        </RelativeLayout>
+    </androidx.core.widget.NestedScrollView>
+
+    <!-- LOADER -->
+    <RelativeLayout
+        android:id="@+id/rl_Loader"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:background="#80000000"
+        android:clickable="true"
+        android:elevation="@dimen/_20sdp"
+        android:visibility="gone">
+
+        <ImageView
+            android:layout_width="@dimen/_75sdp"
+            android:layout_height="@dimen/_75sdp"
+            android:layout_centerInParent="true"
+            android:layout_gravity="center"
+            android:src="@drawable/logo_1" />
+
+        <com.github.ybq.android.spinkit.SpinKitView xmlns:app="http://schemas.android.com/apk/res-auto"
+            android:id="@+id/spin_kit"
+            style="@style/SpinKitView.Large.PulseRing"
+            android:layout_width="@dimen/_120sdp"
+            android:layout_height="@dimen/_120sdp"
+            android:layout_centerInParent="true"
+            android:elevation="@dimen/_10sdp"
+            app:SpinKit_Color="@color/colorWhite" />
+
+    </RelativeLayout>
+
+</RelativeLayout>
+
+
+activity_status.xml
+----------------------------------------
+
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:layout_gravity="center"
+    android:background="@color/white"
+    android:gravity="center"
+    android:orientation="vertical">
+
+    <androidx.core.widget.NestedScrollView
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_below="@+id/rlheader"
+        android:layout_marginBottom="@dimen/_70sdp"
+        android:scrollbars="none">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:gravity="center"
+            android:orientation="vertical">
+
+            <androidx.appcompat.widget.AppCompatImageView
+                android:layout_width="@dimen/_100sdp"
+                android:layout_height="@dimen/_100sdp"
+                app:srcCompat="@drawable/logo" />
+
+            <androidx.appcompat.widget.AppCompatTextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="@dimen/_20sdp"
+                android:layout_marginTop="@dimen/_30sdp"
+                android:layout_marginEnd="@dimen/_20sdp"
+                android:fontFamily="@font/montserrat_bold"
+                android:gravity="center"
+                android:text="@string/great"
+                android:textColor="@color/black"
+                android:textSize="@dimen/_19sdp"
+                android:textStyle="normal" />
+
+            <androidx.appcompat.widget.AppCompatTextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_gravity="center"
+                android:layout_marginStart="@dimen/_20sdp"
+                android:layout_marginTop="@dimen/_8sdp"
+                android:layout_marginEnd="@dimen/_20sdp"
+                android:fontFamily="@font/montserrat_bold"
+                android:text="@string/now_let_s_set_your_status"
+                android:textColor="@color/black"
+                android:textSize="@dimen/Heading_txt_size"
+                android:textStyle="normal" />
+
+            <androidx.appcompat.widget.AppCompatTextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="@dimen/_30sdp"
+                android:layout_marginTop="@dimen/_30sdp"
+                android:layout_marginEnd="@dimen/_30sdp"
+                android:fontFamily="@font/montserrat_regular"
+                android:gravity="center"
+                android:text="@string/you_can_choose_status_message_from_categories_following_more_statuses_by_your_plan_or_no_any_message_let_s_go"
+                android:textColor="@color/black"
+                android:textSize="@dimen/Paragraph_txt_size"
+                android:textStyle="normal" />
+
+            <androidx.appcompat.widget.AppCompatButton
+                android:id="@+id/start_btn"
+                android:layout_width="match_parent"
+                android:layout_height="@dimen/_40sdp"
+                android:layout_marginStart="@dimen/Margin"
+                android:layout_marginTop="@dimen/_30sdp"
+                android:layout_marginEnd="@dimen/Margin"
+                android:background="@drawable/button_one"
+                android:fontFamily="@font/montserrat_bold"
+                android:text="@string/start"
+                android:textAllCaps="false"
+                android:textColor="@color/white"
+                android:textSize="@dimen/Button_text_size" />
+        </LinearLayout>
+    </androidx.core.widget.NestedScrollView>
+</LinearLayout>
+
+
+----------------------------------------------------------------------
+25.12.2026
+
+struktura db na preklady v categories : 
+
+Príklad dokumentu v kolekcii categories:
+{
+
+  "dating_id": "dating_01",
+
+  "name": {
+
+    "en": "Dating",
+
+    "sk": "Zoznamka",
+
+    "cs": "Seznamka"
+
+  },
+
+  "subcategories": [
+
+    {
+
+      "id": "sub_01",
+
+      "name": {
+
+        "en": "Casual",
+
+        "sk": "Nezáväzne"
+
+      }
+
+    },
+
+    {
+
+      "id": "sub_02",
+
+      "name": {
+
+        "en": "Long-term",
+
+        "sk": "Vážny vzťah"
+
+      }
+
+    }
+
+  ]
+
+}
+
+
+Privacy Policy
+Your privacy is our top priority. MeetMee-Plus is committed to protecting your personal data, including your real-time GPS location and chosen interests. Your location is processed solely to connect you with nearby users and is never shared with unauthorized third parties. All user data, private chats, and profile pictures are securely transmitted using the HTTPS/TLS protocol and stored on secure Google Cloud (Firebase) infrastructure using industry-standard AES-256 encryption. You have full control over your data and can permanently delete your account and all associated personal information at any time directly through the app settings.
+
+Terms & Conditions
+These Terms and Conditions govern your use of the MeetMee-Plus application. By accessing and using this app, you agree to be bound by these terms. You must be at least 18 years old to register. Users are solely responsible for their interactions, location sharing, and the content they transmit. Any abusive or unlawful behavior will result in an immediate account ban.
+
+About MeetMee-Plus
+Welcome to MeetMee-Plus, the ultimate real-time, location-based social platform! Our application is designed to plynule connect users who share similar interests when they are in close proximity. We believe in creating genuine, real-time connections that lead to great conversations and safe, memorable meetups.
+
+
+pri prechode do pozadia 
+MeetMee-Plus keep stopping 
+
+App info
+
+Close App 
+
+turn_on_off_for_voice_messages
+Voľba pre hlasový výstup ON/OFF
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+

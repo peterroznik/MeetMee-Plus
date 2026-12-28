@@ -17,6 +17,7 @@ android {
         versionCode = 1
         versionName = "1.0"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+        buildConfigField("String", "STRIPE_PUBLISHABLE_KEY", project.property("STRIPE_PUBLISHABLE_KEY").toString())
         //resConfigs("en")
     }
 
@@ -41,6 +42,7 @@ android {
 
     buildFeatures {
         compose true
+        android.buildFeatures.buildConfig = true
     }
 
     buildTypes {

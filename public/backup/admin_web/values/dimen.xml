@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <dimen name="Paragraph_txt_size">12sp</dimen>
+    <dimen name="Heading_txt_size">15sp</dimen>
+    <dimen name="Main_Heading_txt_size">17sp</dimen>
+    <dimen name="Margin">20dp</dimen>
+    <dimen name="Button_text_size">15sp</dimen>
+</resources>
