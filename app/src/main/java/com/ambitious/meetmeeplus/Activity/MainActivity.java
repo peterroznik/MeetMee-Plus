@@ -15,6 +15,7 @@ import androidx.appcompat.app.AlertDialog;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.appcompat.widget.PopupMenu;
 
+import com.ambitious.meetmeeplus.App.TtsHelper;
 import com.ambitious.meetmeeplus.R;
 import com.google.android.gms.location.FusedLocationProviderClient;
 import com.google.android.gms.location.LocationCallback;
@@ -42,6 +43,7 @@ import java.util.HashMap;
 import java.util.Map;
 
 
+
 public class MainActivity extends AppCompatActivity implements OnMapReadyCallback {
     private FusedLocationProviderClient fusedLocationClient;
     private LocationCallback locationCallback;
@@ -58,10 +60,10 @@ public class MainActivity extends AppCompatActivity implements OnMapReadyCallbac
      private Location lastSavedLocation = null;
 
 
-
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+
         setContentView(R.layout.activity_map);
         db = FirebaseFirestore.getInstance();
         fusedLocationClient = LocationServices.getFusedLocationProviderClient(this);
@@ -214,16 +216,37 @@ public class MainActivity extends AppCompatActivity implements OnMapReadyCallbac
                         String status = dc.getDocument().getString("status");
 
                         if (dc.getType() == DocumentChange.Type.ADDED || dc.getType() == DocumentChange.Type.MODIFIED) {
+
                             if ("distance_matched".equals(status)) {
                                 showDistanceMatchPopup(matchId);
+
+                            } else if ("interests_matched".equals(status)) {
+
+                                // 🎙️ Prehrá: "You share common interests!" / "Máte spoločné záujmy!"
+
+                                TtsHelper.getInstance(MainActivity.this).speakEvent(MainActivity.this, "match_interests");
+
+                                // Tu môžeš zobraziť rovnaký alebo iný popup pre záujmy
+
                             } else if ("chat_active".equals(status)) {
                                 if (activeDialog != null) activeDialog.dismiss();
                                 startChatActivity(matchId);
-                            }
-                        } else if (dc.getType() == DocumentChange.Type.REMOVED) {
-                            // Ak bol zápis zmazaný z Firestore (stlačil Decline/Exit), zatvorí popup obom!
-                            if (activeDialog != null) { activeDialog.dismiss(); activeDialog = null; }
-                        }
+                            } // ... predošlý kód v listenToMatches ...
+
+                            } else if ("chat_active".equals(status)) {
+                            // 🎙️ Prehrá: "Incoming chat request!" / "Prichádzajúca požiadavka na čet!"
+                            TtsHelper.getInstance(MainActivity.this).speakEvent(MainActivity.this, "incoming_chat");
+
+                            if (activeDialog != null) activeDialog.dismiss();
+                            startChatActivity(matchId);
+
+                        }  else if (dc.getType() == DocumentChange.Type.REMOVED) {
+                        // Ak bol zápis zmazaný z Firestore (stlačil Decline/Exit), zatvorí popup obom!
+                        if (activeDialog != null) { activeDialog.dismiss(); activeDialog = null; }
+                             }
+// ...
+
+
                     }
                 });
     }
@@ -281,6 +304,9 @@ public class MainActivity extends AppCompatActivity implements OnMapReadyCallbac
         });
 
         activeDialog.show();
+
+        TtsHelper.getInstance(this).speakEvent(this, "match_distance");
+
     }
 
     private void startChatActivity(String matchId) {

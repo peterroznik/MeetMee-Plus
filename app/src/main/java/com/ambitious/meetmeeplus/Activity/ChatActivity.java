@@ -20,6 +20,7 @@ import android.widget.Toast;
 import com.ambitious.meetmeeplus.Adapter.ChatLVAdapter;
 import com.ambitious.meetmeeplus.App.CustomSnakbar;
 import com.ambitious.meetmeeplus.App.FirestoreHelper;
+import com.ambitious.meetmeeplus.App.TtsHelper; // 🎙️ Import nášho nového pomocníka
 import com.ambitious.meetmeeplus.R;
 import com.ambitious.meetmeeplus.Result.ChatResult;
 import com.bumptech.glide.Glide;
@@ -41,20 +42,15 @@ public class ChatActivity extends AppCompatActivity implements View.OnClickListe
     private String name, sender_id, receiver_id;
     private AppCompatTextView txt_name, txt_age;
     private CircleImageView profile_image;
-    private ListView chatRecyclerView; // Hoci sa volá RecyclerView, je to ListView
+    private ListView chatRecyclerView;
     private AppCompatEditText edt_message;
     private RelativeLayout lay_user;
     private AppCompatImageView img_send;
     private com.google.firebase.firestore.ListenerRegistration chatListener;
 
     private FirestoreHelper firestoreHelper;
-
-    private int previousMessageCount = -1; // Sleduje počet správ v čate
-
-    private android.speech.tts.TextToSpeech tts;
-
+    private int previousMessageCount = -1;
     private ImageView btn_mute;
-
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -64,24 +60,12 @@ public class ChatActivity extends AppCompatActivity implements View.OnClickListe
         findId();
 
         edt_message.setHint("or press finger for 3s to show voice input");
-
-
         sender_id = getData(ChatActivity.this, "user_id", "");
-
-        //receiver_id = getIntent().getExtras().getString("receiver_id");
-        // Skúsime najprv partner_id [1]
-
         receiver_id = getIntent().getStringExtra("partner_id");
 
-        // Ak je null, použijeme záložný receiver_id [1]
-
         if (receiver_id == null) {
-
             receiver_id = getIntent().getStringExtra("receiver_id");
-
         }
-
-
 
         name = getIntent().getExtras().getString("name");
         txt_name.setText(name);
@@ -101,7 +85,7 @@ public class ChatActivity extends AppCompatActivity implements View.OnClickListe
                     chatRecyclerView.setAdapter(adapter);
                     chatRecyclerView.setSelection(adapter.getCount() - 1);
 
-                    // 🛠️ HLASOVÉ PREČÍTANIE NOVEJ PRICHÁDZAJÚCEJ SPRÁVY [1.1.2]
+                    // 🛠️ HLASOVÉ PREČÍTANIE NOVEJ PRICHÁDZAJÚCEJ SPRÁVY
                     int currentCount = result.size();
                     if (previousMessageCount != -1 && currentCount > previousMessageCount) {
                         com.ambitious.meetmeeplus.Result.ChatResult lastMessage = result.get(currentCount - 1);
@@ -111,7 +95,7 @@ public class ChatActivity extends AppCompatActivity implements View.OnClickListe
                             speakText(lastMessage.getChatMessage());
                         }
                     }
-                    previousMessageCount = currentCount; // Aktualizujeme počet správ
+                    previousMessageCount = currentCount;
                 }
 
                 @Override
@@ -122,21 +106,13 @@ public class ChatActivity extends AppCompatActivity implements View.OnClickListe
         }
     }
 
-
     @Override
     protected void onDestroy() {
         stopUpdates();
-
-        // 🛠️ OPRAVA: Bezpečné vypnutie hlasového motora pri zatvorení četu [1]
-        if (tts != null) {
-            tts.stop();
-            tts.shutdown();
-        }
-
         super.onDestroy();
         saveData(this, "isChatOn", "0");
+        // Lokálny tts.shutdown() je vymazaný, o uvoľnenie pamäte sa stará globálny TtsHelper [2]
     }
-
 
     @Override
     protected void onPause() {
@@ -159,7 +135,6 @@ public class ChatActivity extends AppCompatActivity implements View.OnClickListe
     }
 
     private void findId() {
-
         btn_mute = findViewById(R.id.btn_mute);
         if (btn_mute != null) btn_mute.setOnClickListener(this);
         updateMuteUi();
@@ -175,16 +150,11 @@ public class ChatActivity extends AppCompatActivity implements View.OnClickListe
 
         back_btn.setOnClickListener(this);
         img_send.setOnClickListener(this);
-        // Dlhým stlačením na pole písania správy spustíš diktovanie hlasom!
 
         edt_message.setOnLongClickListener(v -> {
-
             startVoiceInput();
-
             return true;
-
         });
-
     }
 
     @Override
@@ -194,12 +164,11 @@ public class ChatActivity extends AppCompatActivity implements View.OnClickListe
         } else if (view == img_send) {
             insertChat();
         } else if (view == btn_mute) {
-        boolean enabled = getData(this, "voice_enabled", "1").equals("1");
-        saveData(this, "voice_enabled", enabled ? "0" : "1"); // prepnutie stavu [2]
-        updateMuteUi();
+            boolean enabled = getData(this, "voice_enabled", "1").equals("1");
+            saveData(this, "voice_enabled", enabled ? "0" : "1");
+            updateMuteUi();
+        }
     }
-
-}
 
     private void getUsersCall(final View v) {
         com.ambitious.meetmeeplus.App.FirestoreHelper.getUserProfile(receiver_id, new com.ambitious.meetmeeplus.App.FirestoreHelper.FirestoreCallback<JSONObject>() {
@@ -256,36 +225,14 @@ public class ChatActivity extends AppCompatActivity implements View.OnClickListe
         });
     }
 
+    // 🎙️ OPRAVENÁ METÓDA: Volá náš globálny TtsHelper na hlavnom vlákne
     private void speakText(String text) {
-
-        if (!getData(this, "voice_enabled", "1").equals("1")) return; // Ak je stíšené, ticho mlč! [2]
-
-        // 🛠️ KĽÚČOVÝ FIX: Spustíme inicializáciu na hlavnom vlákne (UI Thread) [1.1]
+        if (!getData(this, "voice_enabled", "1").equals("1")) return;
 
         new android.os.Handler(android.os.Looper.getMainLooper()).post(() -> {
-
-            if (tts != null) {
-
-                tts.speak(text, android.speech.tts.TextToSpeech.QUEUE_FLUSH, null, "MeetMeeTTS");
-
-            } else {
-
-                tts = new android.speech.tts.TextToSpeech(getApplicationContext(), status -> {
-
-                    if (status == android.speech.tts.TextToSpeech.SUCCESS) {
-
-                        tts.setLanguage(Locale.US);
-
-                        tts.speak(text, android.speech.tts.TextToSpeech.QUEUE_FLUSH, null, "MeetMeeTTS");
-
-                    }
-
-                });
-
-            }
-
+            // Použije globálny TtsHelper, ktorý automaticky prečíta správu v správnom jazyku!
+            TtsHelper.getInstance(getApplicationContext()).speakRawText(getApplicationContext(), text);
         });
-
     }
 
     private void startVoiceInput() {
@@ -296,7 +243,7 @@ public class ChatActivity extends AppCompatActivity implements View.OnClickListe
         intent.putExtra(android.speech.RecognizerIntent.EXTRA_PROMPT, "Speak your message now...");
 
         try {
-            startActivityForResult(intent, 150); // Request kód 150 pre rozpoznanie reči
+            startActivityForResult(intent, 150);
         } catch (android.content.ActivityNotFoundException e) {
             Toast.makeText(this, "Speech recognition is not supported on this device.", Toast.LENGTH_SHORT).show();
         }
@@ -306,16 +253,14 @@ public class ChatActivity extends AppCompatActivity implements View.OnClickListe
     protected void onActivityResult(int requestCode, int resultCode, @Nullable Intent data) {
         super.onActivityResult(requestCode, resultCode, data);
         if (requestCode == 150 && resultCode == RESULT_OK && data != null) {
-            // Získame zoznam možných prekladov reči
             java.util.ArrayList<String> result = data.getStringArrayListExtra(android.speech.RecognizerIntent.EXTRA_RESULTS);
             if (result != null && !result.isEmpty()) {
-                String spokenText = result.get(0); // Prvý výsledok v zozname je najpresnejší
-
-                // 🛠️ Zapíšeme prečítaný text priamo do poľa pre správu!
+                String spokenText = result.get(0);
                 edt_message.setText(spokenText);
             }
         }
     }
+
     private void updateMuteUi() {
         boolean enabled = getData(this, "voice_enabled", "1").equals("1");
         if (btn_mute != null) {
@@ -323,6 +268,4 @@ public class ChatActivity extends AppCompatActivity implements View.OnClickListe
             btn_mute.setImageResource(enabled ? android.R.drawable.ic_lock_silent_mode_off : android.R.drawable.ic_lock_silent_mode);
         }
     }
-
-
 }

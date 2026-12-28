@@ -69,6 +69,27 @@
         <div id="xmlStatus" style="margin-top: 10px; font-size: 13px; font-weight: bold; color: #1e40af;"></div>
     </div>
 
+    <!-- 🎙️ NOVÁ KARTA PRE GEMINI HLASOVÉHO ASISTENTA -->
+    <div class="card">
+        <h3>Uvítací Hlasový Asistent (Gemini TTS)</h3>
+        <p style="font-size:13px; color:#4b5563;">Vyber jazyk a vypočuj si preložené uvítanie vygenerované umelou inteligenciou:</p>
+        <select id="ttsLangSelect" style="width: 100%; padding: 10px; margin-bottom: 10px;">
+            <option value="sk">Slovenčina (sk)</option>
+            <option value="en">English (en)</option>
+            <option value="cs">Čeština (cs)</option>
+            <option value="de">Deutsch (de)</option>
+            <option value="es">Español (es)</option>
+            <option value="fr">Français (fr)</option>
+            <option value="it">Italiano (it)</option>
+            <option value="pl">Polski (pl)</option>
+            <option value="hu">Magyar (hu)</option>
+            <option value="ru">Русский (ru)</option>
+            <option value="uk">Українська (uk)</option>
+        </select>
+        <button id="btnPlayWelcome" style="background: #8b5cf6;">Prehrať uvítanie v zvolenom jazyku</button>
+        <div id="ttsStatus" style="margin-top: 10px; font-size: 13px; font-weight: bold; color: #6d28d9;"></div>
+    </div>
+
     <div class="card">
         <h3>Správa Interests</h3>
         <input id="interest" placeholder="Názov záujmu" />
@@ -90,9 +111,15 @@
 </div>
 
 <script type="module">
-    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-app.js";
-    import { getFirestore, collection, doc, setDoc, onSnapshot, addDoc, deleteDoc } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js";
-    import { getAuth, signInWithEmailAndPassword, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-auth.js";
+    // Aktualizácia knižníc na najnovšiu stabilnú verziu s podporou AI
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-app.js";
+    import { getFirestore, collection, doc, setDoc, onSnapshot, addDoc, deleteDoc } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-firestore.js";
+    import { getAuth, signInWithEmailAndPassword, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-auth.js";
+    import { getAI, getGenerativeModel, GoogleAIBackend } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-ai.js";
+    // 1. Pridaj tento import hore k ostatným importom
+
+    import { initializeAppCheck, ReCaptchaEnterpriseProvider } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-app-check.js";
+
 
     const firebaseConfig = {
         apiKey: "AIzaSyDIQ-t5eoCOtqCvJ7C0QcupNGil79Y3IJo",
@@ -105,8 +132,22 @@
     };
 
     const app = initializeApp(firebaseConfig);
+
+    self.FIREBASE_APPCHECK_DEBUG_TOKEN = true; // Zapne debug režim pre localhost
+
+    const appCheck = initializeAppCheck(app, {
+
+    // ReCAPTCHA Enterprise pre produkciu (môžeš použiť fiktívny kľúč počas vývoja na localhoste)
+
+    provider: new ReCaptchaEnterpriseProvider('6Ld_XYZ_fake_site_key_XYZ'),
+
+    isTokenAutoRefreshEnabled: true
+
+});
+
     const db = getFirestore(app);
     const auth = getAuth(app);
+    const ai = getAI(app, { backend: new GoogleAIBackend() });
 
     const loginCard = document.getElementById("login-card");
     const adminContent = document.getElementById("admin-content");
@@ -133,19 +174,46 @@
     let pendingKeys = [];
     const LANG_CODES = ["en", "sk", "cs", "de", "es", "fr", "it", "pl", "hu", "ru", "uk"];
 
-    // Funkcia na ošetrenie XML znakov (napr. ampersand & -> &amp;)
-    function escapeXml(unsafe) {
+    // Databáza preložených uvítacích správ
+    const WELCOME_MESSAGES = {
+        sk: "Ahoj! Vítam ťa v aplikácii MeetMee-Plus.",
+        en: "Hello! Welcome to the MeetMee-Plus app.",
+        cs: "Ahoj! Vítám tě v aplikaci MeetMee-Plus.",
+        de: "Hallo! Willkommen in der MeetMee-Plus App.",
+        es: "¡Hola! Bienvenido a la aplicación MeetMee-Plus.",
+        fr: "Salut! Bienvenue dans l'application MeetMee-Plus.",
+        it: "Ciao! Benvenuto nell'app MeetMee-Plus.",
+        pl: "Cześć! Witamy w aplikacji MeetMee-Plus.",
+        hu: "Szia! Üdvözöllek a MeetMee-Plus alkalmazásban.",
+        ru: "Привет! Добро пожаловать в приложение MeetMee-Plus.",
+        uk: "Привіт! Ласкаво просимо в додаток MeetMee-Plus."
+    };
+
+        // 🛠️ Nová, vysoko odolná funkcia pre Android strings.xml
+    function escapeAndroidXml(unsafe) {
         if (!unsafe) return "";
-        return unsafe.replace(/[<>&'"]/g, (c) => {
-            switch (c) {
-                case '<': return '&lt;';
-                case '>': return '&gt;';
-                case '&': return '&amp;';
-                case '\'': return '&apos;';
-                case '"': return '&quot;';
-            }
-        });
-    }
+
+        // 1. Štandardný XML escape pre ampersand, menší a väčší ako
+        let escaped = unsafe
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;");
+
+    // 2. Vyčistíme prípadné predošlé ošetrenia, aby sme sa vyhli chybám ako \&apos;
+    escaped = escaped
+        .replace(/\\'/g, "'")       // zmaže existujúce \'
+        .replace(/\\"/g, '"')       // zmaže existujúce \"
+        .replace(/&apos;/g, "'")    // zmení prípadné &apos; späť na obyčajný apostrof
+        .replace(/&quot;/g, '"');   // zmení prípadné &quot; späť na obyčajné úvodzovky
+
+    // 3. Aplikujeme čisté Android spätné lomítka (AAPT2 vyžaduje \' a \")
+    escaped = escaped
+        .replace(/'/g, "\\'")
+        .replace(/"/g, '\\"');
+
+    return escaped;
+}
+
 
     function startListening() {
         onSnapshot(collection(db, "categories"), (snapshot) => {
@@ -356,7 +424,7 @@
                     }
                     resolve();
                 };
-                reader.readAsText(projectFiles[lang], "UTF-8"); // Prečítať správne s UTF-8
+                reader.readAsText(projectFiles[lang], "UTF-8");
             });
         });
 
@@ -385,15 +453,15 @@
             targetLangs.forEach(lang => {
                 let xmlContent = `<?xml version="1.0" encoding="utf-8"?>\n<resources>\n`;
 
-                // Zapíšeme pôvodné kľúče z tohto konkrétneho jazyka
-                Object.keys(loadedStrings[lang] || {}).forEach(key => {
-                    xmlContent += `    <string name="${key}">${escapeXml(loadedStrings[lang][key])}</string>\n`;
-                });
+            // Zmeň toto:
+            Object.keys(loadedStrings[lang] || {}).forEach(key => {
+                xmlContent += `    <string name="${key}">${escapeAndroidXml(loadedStrings[lang][key])}</string>\n`;
+            });
 
-                // Pridáme na koniec nové preložené kľúče
-                Object.keys(newTranslations).forEach(key => {
-                    xmlContent += `    <string name="${key}">${escapeXml(newTranslations[key][lang] || "")}</string>\n`;
-                });
+            Object.keys(newTranslations).forEach(key => {
+                xmlContent += `    <string name="${key}">${escapeAndroidXml(newTranslations[key][lang] || "")}</string>\n`;
+            });
+
 
                 xmlContent += `</resources>`;
                 const folderName = lang === "en" ? "values" : `values-${lang}`;
@@ -412,6 +480,50 @@
         } catch (error) {
             alert("Preklad zlyhal: " + error.message);
             status.innerText = "Chyba.";
+        } finally {
+            if (adminContent) adminContent.style.cursor = "default";
+        }
+    };
+
+    // --- GEMINI HLASOVÝ ASISTENT LOGIKA ---
+
+    document.getElementById("btnPlayWelcome").onclick = async () => {
+        const lang = document.getElementById("ttsLangSelect").value;
+        const text = WELCOME_MESSAGES[lang] || WELCOME_MESSAGES["sk"];
+        const status = document.getElementById("ttsStatus");
+
+        status.innerText = "AI prekladá a pripravuje reč cez Gemini...";
+        if (adminContent) adminContent.style.cursor = "wait";
+
+        try {
+            const model = getGenerativeModel(ai, {
+                model: "gemini-3.8-flash-tts",
+                generationConfig: {
+                    responseModalities: ["AUDIO"],
+                    speechConfig: {
+                        voiceConfig: {
+                            prebuiltVoiceConfig: {
+                                voiceName: "Kore" // Predvolený, vysoko prirodzený hlas
+                            }
+                        }
+                    }
+                }
+            });
+
+            const response = await model.generateContent(text);
+            const part = response.candidates[0].content.parts[0];
+
+            if (part.inlineData && part.inlineData.mimeType.startsWith("audio/")) {
+                const audioUrl = `data:${part.inlineData.mimeType};base64,${part.inlineData.data}`;
+                const audio = new Audio(audioUrl);
+                audio.play();
+                status.innerText = `Práve počúvaš (${lang.toUpperCase()}): "${text}"`;
+            } else {
+                throw new Error("Model nevrátil audio dáta.");
+            }
+        } catch (err) {
+            alert("Chyba hlasového generovania: " + err.message);
+            status.innerText = "Nepodarilo sa prehrať hlas.";
         } finally {
             if (adminContent) adminContent.style.cursor = "default";
         }
