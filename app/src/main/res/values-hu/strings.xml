@@ -1,3 +1,4 @@
+<?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">MeetMee-plus</string>
     <string name="select_your_language">Válassz nyelvet</string>
@@ -39,8 +40,8 @@
     <string name="type_somthing">Írj valamit...</string>
     <string name="settings">Beállítások</string>
     <string name="about_us">Rólunk</string>
-    <string name="terms_conditions"><![CDATA[Promóciós feltételek]]></string>
-    <string name="terms_conditions1"><![CDATA[Általános Szerződési Feltételek]]></string>
+    <string name="terms_conditions">Promóciós feltételek</string>
+    <string name="terms_conditions1">Általános Szerződési Feltételek</string>
     <string name="privacy_policy">Adatvédelmi irányelvek</string>
     <string name="contact_us">Kapcsolat</string>
     <string name="logout">Kijelentkezés</string>
@@ -100,10 +101,10 @@
     <string name="str_mobile_error">Hibás mobilszám</string>
     <string name="enter_email_valid">Adj meg egy érvényes e-mail címet</string>
     <string name="title">Cím</string>
-    <string name="donation_support_text">Diese App ist völlig kostenlos (no-cost). Wenn du die Entwicklung unterstützen möchtest, kannst du unten spenden. Vielen Dank! <!-- Týmto maďarským prekladom: Ez az alkalmazás teljesen ingyenes (no-cost). Ha szeretnéd támogatni a fejlesztést, kérjük, adományozz alább. Köszönjük! --></string>
+    <string name="donation_support_text">Diese App ist völlig kostenlos (no-cost). Wenn du die Entwicklung unterstützen möchtest, kannst du unten spenden. Vielen Dank! </string>
     <string name="donate_with_google_pay">Adományozás Google Pay segítségével</string>
     <string name="by_pressing_ok">Az OK gomb megnyomásával és a MeetMee-Plus alkalmazás használatával megerősítem, hogy betöltöttem a 18. életévemet, és a MeetMee-Plus alkalmazást kizárólag törvényes célokra használom, elfogadva és betartva az összes szabályt és irányelvet. Személyazonosító okmánnyal rendelkező, teljes jogi felelősséggel bíró személy vagyok, és teljes mértékben felelek a hazámban hatályos törvények bármely olyan megsértéséért, amelyet a MeetMee-Plus szabályainak és irányelveinek megszegése, valótlan adatok megadása, vagy a szoftver módosítására, feltörésére, illetve a meghatározott szabályok, funkciók vagy fizetési rendszerek megkerülésére irányuló kísérlet okoz. \n\n Elolvasom a MeetMee-Plus irányelveit és használati szabályait, és azokat teljes mértékben betartom. \n\n A MeetMee-Plus alkalmazás használatából eredő jogellenes tevékenységem miatt a Qcrypt-Digital-Technologies Ltd. ellen indított bármely peres eljárás vagy jogi lépés esetén kijelentem, hogy én vagyok az egyedüli felelős személy, teljes jogi felelőséget vállalok ezen tettekért, és kijelentem, hogy az alkalmazás szolgáltatója semmilyen jogi felelősséget nem vállal a tetteimért. A jogellenes vagy a szabályokat és irányelveket sértő tevékenységem által a Qcrypt-Digital-Technologies Ltd.-nek vagy harmadik félnek okozott bármilyen pénzügyi vagy jogi kár esetén kijelentem, hogy ezeket a károkat teljes mértékben megtérítem.</string>
     <string name="we_and_selected">Mi és a kiválasztott harmadik felek sütiket (cookie) vagy hasonló technológiákat használunk technikai célokra, valamint az Ön hozzájárulásával „alapvető interakciók és funkciók”, „felhasználói élmény fokozása”, „mérés”, valamint „célzás és hirdetés” céljából. A hozzájárulás megtagadása esetén a kapcsolódó funkciók elérhetetlenné válhatnak.\n\nA hirdetésekkel kapcsolatban mi és a kiválasztott harmadik felek pontos geolokalizációs adatokat és eszközleolvasás útján történő azonosítást használhatunk az eszközön lévő információk tárolására és/vagy elérésére, valamint a személyes adatok, például az Ön használati adatainak feldolgozására a következő hirdetési célokból: személyre szabott hirdetések és tartalom, hirdetés- és tartalommérés, közönségmérés és termékfejlesztés.</string>
     <string name="txt_privacy_disclaimer">By registering or logging in, you agree to our Terms of Use and Privacy Policy.</string>
-
+    <string name="turn_on_off_for_voice_messages">Hangkimenet be-/kikapcsolásának kiválasztása</string>
 </resources>

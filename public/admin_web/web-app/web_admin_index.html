@@ -29,32 +29,27 @@
 
 
     <div class="card">
+        <h3>Správa strings.xml (Zlúčenie s pôvodným súborom)</h3>
 
-        <h3>Správa strings.xml (Hromadný preklad)</h3>
+        <label style="display:block; margin-bottom:5px; font-weight:bold; font-size:13px;">1. Nahraj svoj aktuálny strings.xml (zo zložky values):</label>
+        <input type="file" id="baseXmlFile" accept=".xml" style="margin-bottom:15px;" />
 
+        <label style="display:block; margin-bottom:5px; font-weight:bold; font-size:13px;">2. Pridaj nové kľúče na preklad:</label>
         <div style="display:flex; gap:10px; margin-bottom:10px;">
-
-            <input id="xmlKey" placeholder="Kľúč (napr. app_name)" style="flex:1;" />
-
+            <input id="xmlKey" placeholder="Kľúč (napr. settings_title)" style="flex:1;" />
             <input id="xmlValueSk" placeholder="Slovenský text" style="flex:2;" />
-
         </div>
-
         <button id="btnAddKey" style="background:#4b5563;">Pridať kľúč do zoznamu</button>
 
-
         <div style="margin-top: 15px;">
-
-            <h4>Zoznam čakajúcich kľúčov:</h4>
-
+            <h4>Zoznam nových čakajúcich kľúčov:</h4>
             <ul id="pendingList" style="max-height:150px; overflow-y:auto; border:1px solid #ccc; padding:5px; border-radius:4px; font-size:12px;">Žiadne kľúče...</ul>
-
         </div>
 
-
-        <button id="btnTranslateAndZip" style="margin-top: 15px; background: #10b981;">Preložiť všetko naraz a stiahnuť ZIP</button>
-
+        <button id="btnTranslateAndZipMerge" style="margin-top: 15px; background: #10b981;">Preložiť nové kľúče a stiahnuť KOMPLETNÝ zlúčený ZIP</button>
+        <div id="xmlStatus" style="margin-top: 10px; font-size: 13px; font-weight: bold; color: #1e40af;"></div>
     </div>
+
 
 
 
@@ -390,6 +385,3 @@ document.getElementById("btnTranslateAndZip").onclick = async () => {
 };
 
 </script> </body> </html>
-Gemini said
-
-No response

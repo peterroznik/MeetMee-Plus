@@ -1,3 +1,4 @@
+<?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">MeetMee-plus</string>
     <string name="select_your_language">Selecciona tu idioma</string>
@@ -39,8 +40,8 @@
     <string name="type_somthing">Escribe algo...</string>
     <string name="settings">Ajustes</string>
     <string name="about_us">Sobre nosotros</string>
-    <string name="terms_conditions"><![CDATA[Términos y condiciones de las promociones]]></string>
-    <string name="terms_conditions1"><![CDATA[Términos y condiciones]]></string>
+    <string name="terms_conditions">Términos y condiciones de las promociones</string>
+    <string name="terms_conditions1">Términos y condiciones</string>
     <string name="privacy_policy">Política de privacidad</string>
     <string name="contact_us">Contáctanos</string>
     <string name="logout">Cerrar sesión</string>
@@ -103,7 +104,7 @@
     <string name="donation_support_text">Esta aplicación es totalmente sin costes (no-cost), pero si deseas apoyar el desarrollo, por favor dona abajo. ¡Gracias!</string>
     <string name="donate_with_google_pay">Donar con Google Pay</string>
     <string name="by_pressing_ok">Al presionar OK y utilizar la aplicación MeetMee-Plus, confirmo que tengo 18 años o más y que utilizaré la aplicación MeetMee-Plus únicamente con fines legales y aceptando y cumpliendo todas las reglas y políticas. Soy titular de un documento de identidad nacional, soy una persona con capacidad legal y totalmente responsable de cualquier infracción de las leyes de mi país causada por violar las reglas y políticas de MeetMee-Plus, no proporcionar datos reales o intentar modificar, hackear o crackear este software para eludir las reglas especificadas, funcionalidades o sistemas de pago. \n\n Leeré las Políticas y reglas de uso de MeetMee-Plus y las cumpliré plenamente. \n\n En caso de cualquier demanda o acción judicial contra Qcrypt-Digital-Technologies Ltd. causada por mi actividad ilegal utilizando la aplicación MeetMee-Plus, declaro que soy el único responsable y asumo toda la responsabilidad legal por estos actos, y declaro que el proveedor de esta aplicación no asume ninguna responsabilidad legal por mis acciones. En caso de cualquier daño financiero o legal causado a Qcrypt-Digital-Technologies Ltd. o a terceros por mi actividad ilegal o por actividades que violen las reglas y políticas, declaro que compensaré estos daños en su totalidad.</string>
-    <string name="we_and_selected">Nosotros y terceros seleccionados utilizamos cookies o tecnologías similares con fines técnicos y, con su consentimiento, para \'interacciones básicas y funcionalidades\', \'mejora de la experiencia\', \'medición\' y \'personalización y publicidad\'. Negar el consentimiento puede hacer que las funciones relacionadas no estén disponibles.\n\nCon respecto a la publicidad, nosotros y terceros seleccionados podemos utilizar datos de geolocalización precisos e identificación mediante el escaneo de dispositivos para almacenar y/o acceder a información en un dispositivo y procesar datos personales como sus datos de uso para los siguientes fines publicitarios: anuncios y contenido personalizados, medición de anuncios y contenido, información sobre la audiencia y desarrollo de productos.</string>
+    <string name="we_and_selected">Nosotros y terceros seleccionados utilizamos cookies o tecnologías similares con fines técnicos y, con su consentimiento, para \&apos;interacciones básicas y funcionalidades\&apos;, \&apos;mejora de la experiencia\&apos;, \&apos;medición\&apos; y \&apos;personalización y publicidad\&apos;. Negar el consentimiento puede hacer que las funciones relacionadas no estén disponibles.\n\nCon respecto a la publicidad, nosotros y terceros seleccionados podemos utilizar datos de geolocalización precisos e identificación mediante el escaneo de dispositivos para almacenar y/o acceder a información en un dispositivo y procesar datos personales como sus datos de uso para los siguientes fines publicitarios: anuncios y contenido personalizados, medición de anuncios y contenido, información sobre la audiencia y desarrollo de productos.</string>
     <string name="txt_privacy_disclaimer">By registering or logging in, you agree to our Terms of Use and Privacy Policy.</string>
-
+    <string name="turn_on_off_for_voice_messages">Opción de activación/desactivación de la salida de voz</string>
 </resources>

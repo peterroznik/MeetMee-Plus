@@ -1,3 +1,4 @@
+<?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">MeetMee-plus</string>
     <string name="select_your_language">Виберіть мову</string>
@@ -9,8 +10,8 @@
     <string name="gender">Стать</string>
     <string name="male">Чоловік</string>
     <string name="female">Жінка</string>
-    <string name="user_name">Ім\'я користувача</string>
-    <string name="enter_your_name">Введіть ваше ім\'я</string>
+    <string name="user_name">Ім\&apos;я користувача</string>
+    <string name="enter_your_name">Введіть ваше ім\&apos;я</string>
     <string name="about">Про мене</string>
     <string name="about_yourself">Роzkaжіть про себе...</string>
     <string name="age">Вік</string>
@@ -25,7 +26,7 @@
     <string name="instagram">Instagram</string>
     <string name="enter_instagram_url">Введіть посилання на Instagram</string>
     <string name="skype">Skype</string>
-    <string name="enter_skype_url">Введіть ім\'я користувача або посилання Skype</string>
+    <string name="enter_skype_url">Введіть ім\&apos;я користувача або посилання Skype</string>
     <string name="telegram">Telegram</string>
     <string name="next">Далі</string>
     <string name="enter_telegram_url">Введіть посилання на Telegram</string>
@@ -39,8 +40,8 @@
     <string name="type_somthing">Напишіть що-небудь...</string>
     <string name="settings">Налаштування</string>
     <string name="about_us">Про нас</string>
-    <string name="terms_conditions"><![CDATA[Умови рекламних акцій]]></string>
-    <string name="terms_conditions1"><![CDATA[Правила та умови]]></string>
+    <string name="terms_conditions">Умови рекламних акцій</string>
+    <string name="terms_conditions1">Правила та умови</string>
     <string name="privacy_policy">Політика конфіденційності</string>
     <string name="contact_us">Контакти</string>
     <string name="logout">Вийти</string>
@@ -72,7 +73,7 @@
     <string name="wrong_password">Невірний пароль</string>
     <string name="file_not_found">Файл не знайдено</string>
     <string name="select_gender">Виберіть стать</string>
-    <string name="enter_username">Введіть ім\'я користувача</string>
+    <string name="enter_username">Введіть ім\&apos;я користувача</string>
     <string name="str_password">Пароль</string>
     <string name="enter_old_password">Введіть старий пароль</string>
     <string name="enter_ttl">Введіть заголовок</string>
@@ -80,11 +81,11 @@
     <string name="email_address">Адреса ел. пошти</string>
     <string name="forgot_password">Забули пароль?</string>
     <string name="don_t_have_account_signup">Немає акаунта? – Зареєструватися.</string>
-    <string name="full_name">Повне ім\'я</string>
-    <string name="enter_full_name">Введіть повне ім\'я</string>
+    <string name="full_name">Повне ім\&apos;я</string>
+    <string name="enter_full_name">Введіть повне ім\&apos;я</string>
     <string name="minimum_length_must_be_4_characters">Мінімальна довжина — 4 символи</string>
-    <string name="username_error">Це ім\'я користувача вже зайняте</string>
-    <string name="username_success">Вітаємо! Ім\'я користувача вільне</string>
+    <string name="username_error">Це ім\&apos;я користувача вже зайняте</string>
+    <string name="username_success">Вітаємо! Ім\&apos;я користувача вільне</string>
     <string name="groups">Групи</string>
     <string name="sub_group">Підгрупа</string>
     <string name="add_distance">Додати відстань</string>
@@ -102,7 +103,8 @@
     <string name="title">Заголовок</string>
     <string name="donation_support_text">Цей додаток є абсолютно безкоштовним (no-cost), але якщо ви хочете підтримати розробку, будь ласка, зробіть пожертву нижче. Дякуємо!</string>
     <string name="donate_with_google_pay">Пожертвувати через Google Pay</string>
-    <string name="by_pressing_ok">Натискаючи OK та використовуючи додаток MeetMee-Plus, я підтверджую, що мені виповнилося 18 років або більше, і що я використовуватиму додаток MeetMee-Plus виключно в законних цілях, а також приймаючи та дотримуючись усіх правил та політик. Я є власником національного посвідчення особи, є дієздатною особою та несу повну відповідальність за будь-які порушення законів у моїй країні, викликані порушенням правил та політик MeetMee-Plus, ненаданням достовірних даних або спробою змінити, зламати чи зламати це програмне забезпечення для обходу будь-яких встановлених правил, функцій або платіжних систем. \n\n Я зобов\'язуюсь ознайомитися з Політиками та правилами використання MeetMee-Plus і повністю їх дотримуватися. \n\n У разі будь-яких судових позовів або юридичних розглядів проти Qcrypt-Digital-Technologies Ltd., викликаних моєю незаконною діяльністю під час використання додатка MeetMee-Plus, я заявляю, що є єдиною відповідальною особою, беру на себе повну юридичну відповідальність за ці дії та заявляю, що постачальник цього додатка не несе жодної юридичної відповідальності за мої дії. У разі будь-яких фінансових або юридичних збитків, завданих Qcrypt-Digital-Technologies Ltd. або третій стороні моєю незаконною діяльністю або діяльністю, що порушує правила та політики, я заявляю, що компенсую ці збитки в повному обсязі.</string>
-    <string name="we_and_selected">Ми та вибрані треті сторони використовуємо файли cookie або подібні технології в технічних цілях і, за вашою згодою, для «базової взаємодії та функціональності», «покращення досвіду користувача», «вимірювання», а також «таргетингу та реклами». Відмова від згоди може зробити пов\'язані функції недоступними.\n\nЩо стосуется реклами, ми та вибрані треті сторони можемо використовувати точні геодані та ідентифікацію шляхом сканування пристрою для зберігання та/або доступу до інформації на пристрої та обробки персональних даних, таких як ваші дані про використання, для наступних рекламних цілей: персоналізована реклама та контент, вимірювання реклами та контенту, аналіз аудиторії та розробка продуктів.</string>
+    <string name="by_pressing_ok">Натискаючи OK та використовуючи додаток MeetMee-Plus, я підтверджую, що мені виповнилося 18 років або більше, і що я використовуватиму додаток MeetMee-Plus виключно в законних цілях, а також приймаючи та дотримуючись усіх правил та політик. Я є власником національного посвідчення особи, є дієздатною особою та несу повну відповідальність за будь-які порушення законів у моїй країні, викликані порушенням правил та політик MeetMee-Plus, ненаданням достовірних даних або спробою змінити, зламати чи зламати це програмне забезпечення для обходу будь-яких встановлених правил, функцій або платіжних систем. \n\n Я зобов\&apos;язуюсь ознайомитися з Політиками та правилами використання MeetMee-Plus і повністю їх дотримуватися. \n\n У разі будь-яких судових позовів або юридичних розглядів проти Qcrypt-Digital-Technologies Ltd., викликаних моєю незаконною діяльністю під час використання додатка MeetMee-Plus, я заявляю, що є єдиною відповідальною особою, беру на себе повну юридичну відповідальність за ці дії та заявляю, що постачальник цього додатка не несе жодної юридичної відповідальності за мої дії. У разі будь-яких фінансових або юридичних збитків, завданих Qcrypt-Digital-Technologies Ltd. або третій стороні моєю незаконною діяльністю або діяльністю, що порушує правила та політики, я заявляю, що компенсую ці збитки в повному обсязі.</string>
+    <string name="we_and_selected">Ми та вибрані треті сторони використовуємо файли cookie або подібні технології в технічних цілях і, за вашою згодою, для «базової взаємодії та функціональності», «покращення досвіду користувача», «вимірювання», а також «таргетингу та реклами». Відмова від згоди може зробити пов\&apos;язані функції недоступними.\n\nЩо стосуется реклами, ми та вибрані треті сторони можемо використовувати точні геодані та ідентифікацію шляхом сканування пристрою для зберігання та/або доступу до інформації на пристрої та обробки персональних даних, таких як ваші дані про використання, для наступних рекламних цілей: персоналізована реклама та контент, вимірювання реклами та контенту, аналіз аудиторії та розробка продуктів.</string>
     <string name="txt_privacy_disclaimer">By registering or logging in, you agree to our Terms of Use and Privacy Policy.</string>
+    <string name="turn_on_off_for_voice_messages">Вибір голосового виведення УВІМК./ВИМК.</string>
 </resources>

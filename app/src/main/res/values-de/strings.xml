@@ -1,3 +1,4 @@
+<?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">MeetMee-plus</string>
     <string name="select_your_language">Sprache wählen</string>
@@ -39,8 +40,8 @@
     <string name="type_somthing">Schreibe etwas...</string>
     <string name="settings">Einstellungen</string>
     <string name="about_us">Über uns</string>
-    <string name="terms_conditions"><![CDATA[Teilnahmebedingungen für Aktionen]]></string>
-    <string name="terms_conditions1"><![CDATA[Allgemeine Geschäftsbedingungen]]></string>
+    <string name="terms_conditions">Teilnahmebedingungen für Aktionen</string>
+    <string name="terms_conditions1">Allgemeine Geschäftsbedingungen</string>
     <string name="privacy_policy">Datenschutzerklärung</string>
     <string name="contact_us">Kontaktiere uns</string>
     <string name="logout">Abmelden</string>
@@ -105,5 +106,5 @@
     <string name="by_pressing_ok">Durch Drücken von OK und die Nutzung der Anwendung MeetMee-Plus bestätige ich, dass ich mindestens 18 Jahre alt bin und die MeetMee-Plus-Anwendung nur zu gesetzlichen Zwecken und unter Annahme und Einhaltung aller Regeln und Richtlinien nutzen werde. Ich bin Inhaber eines Personalausweises, eine geschäftsfähige Person und trage die volle Verantwortung für jegliche Gesetzesverstöße in meinem Land, die durch den Verstoß gegen die Regeln und Richtlinien von MeetMee-Plus, die Nichtbereitstellung wahrheitsgemäßer Daten oder den Versuch entstehen, diese Software zu modifizieren, zu hacken oder zu knacken, um festgelegte Regeln, Funktionalitäten oder Zahlungssysteme zu umgehen. \n\n Ich werde die MeetMee-Plus-Richtlinien und Nutzungsregeln lesen und diese vollumfänglich einhalten. \n\n Im Falle von Gerichtsverfahren oder rechtlichen Schritten gegen Qcrypt-Digital-Technologies Ltd., die durch meine illegalen Aktivitäten bei der Nutzung der MeetMee-Plus-Anwendung verursacht werden, erkläre ich, dass ich die einzig verantwortliche Person bin, die volle rechtliche Verantwortung für diese Handlungen übernehme und erkläre, dass der Anbieter dieser Anwendung keine rechtliche Verantwortung für meine Handlungen trägt. Im Falle von finanziellen oder rechtlichen Schäden, die Qcrypt-Digital-Technologies Ltd. oder Dritten durch meine illegalen Aktivitäten oder Aktivitäten, die gegen die Regeln und Richtlinien verstoßen, entstehen, erkläre ich, dass ich diese Schäden in vollem Umfang ersetzen werde.</string>
     <string name="we_and_selected">Wir und ausgewählte Dritte verwenden Cookies oder ähnliche Technologien für technische Zwecke und, mit Ihrer Zustimmung, für „grundlegende Interaktionen und Funktionalitäten“, „Erfahrungsverbesserung“, „Messung“ sowie „Ausrichtung und Werbung“. Die Ablehnung der Zustimmung kann dazu führen, dass entsprechende Funktionen nicht verfügbar sind.\n\nIn Bezug auf Werbung können wir und ausgewählte Dritte präzise Geolokalisierungsdaten und Identifikation durch Gerätescans verwenden, um Informationen auf einem Gerät zu speichern und/oder darauf zuzugreifen und personenbezogene Daten wie Ihre Nutzungsdaten für die folgenden Werbezwecke zu verarbeiten: personalisierte Anzeigen und Inhalte, Anzeigen- und Inhaltsmessung, Erkenntnisse über Zielgruppen und Produktentwicklung.</string>
     <string name="txt_privacy_disclaimer">By registering or logging in, you agree to our Terms of Use and Privacy Policy.</string>
-
+    <string name="turn_on_off_for_voice_messages">Option für Sprachausgabe EIN/AUS</string>
 </resources>

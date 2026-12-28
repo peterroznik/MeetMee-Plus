@@ -1,3 +1,4 @@
+<?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">MeetMee-plus</string>
     <string name="select_your_language">Wybierz język</string>
@@ -39,8 +40,8 @@
     <string name="type_somthing">Napisz coś...</string>
     <string name="settings">Ustawienia</string>
     <string name="about_us">O nas</string>
-    <string name="terms_conditions"><![CDATA[Regulamin promocji]]></string>
-    <string name="terms_conditions1"><![CDATA[Regulamin i warunki]]></string>
+    <string name="terms_conditions">Regulamin promocji</string>
+    <string name="terms_conditions1">Regulamin i warunki</string>
     <string name="privacy_policy">Polityka prywatności</string>
     <string name="contact_us">Kontakt</string>
     <string name="logout">Wyloguj się</string>
@@ -105,5 +106,5 @@
     <string name="by_pressing_ok">Naciskając OK i korzystając z aplikacji MeetMee-Plus, potwierdzam, że mam ukończone 18 lat lub więcej oraz że będę korzystać z aplikacji MeetMee-Plus wyłącznie w celach zgodnych z prawem, akceptując i przestrzegając wszystkich zasad i zasad polityki. Jestem posiadaczem dowodu tożsamości, jestem osobą posiadającą pełną zdolność do czynności prawnych i ponoszę pełną odpowiedzialność za wszelkie naruszenia prawa w moim kraju, spowodowane złamaniem zasad i polityk MeetMee-Plus, niepodaniem prawdziwych danych lub próbą modyfikacji, hakowania lub złamania tego oprogramowania w celu obejścia jakichkolwiek określonych zasad, funkcji lub systemów płatności. \n\n Przeczytam Polityki i zasady korzystania z MeetMee-Plus i będę ich w pełni przestrzegać. \n\n W przypadku jakichkolwiek procesów sądowych lub działań prawnych przeciwko Qcrypt-Digital-Technologies Ltd., wynikających z mojej nielegalnej działalności związanej z korzystaniem z aplikacji MeetMee-Plus, oświadczam, że jestem jedyną osobą odpowiedzialną i biorę na siebie pełną odpowiedzialność prawną za te czyny, a także oświadczam, że dostawca tej aplikacji nie ponosi żadnej odpowiedzialności prawnej za moje działania. W przypadku jakichkolwiek szkód finansowych lub prawnych wyrządzonych Qcrypt-Digital-Technologies Ltd. lub osobie trzeciej w wyniku mojej nielegalnej działalności lub działalności naruszającej zasady i polityki, oświadczam, że naprawię te szkody w pełnym zakresie.</string>
     <string name="we_and_selected">My i wybrane osoby trzecie używamy plików cookie lub podobnych technologii do celów technicznych oraz, za Twoją zgodą, do „podstawowych interakcji oraz funkcjonalności”, „ulepszenia doświadczenia”, „pomiaru” oraz „targetowania i reklamy”. Odmowa wyrażenia zgody może sprawić, że powiązane funkcje będą niedostępne.\n\nW odniesieniu do reklam, my i wybrane osoby trzecie możemy używać dokładnych danych geolokalizacyjnych oraz identyfikacji poprzez skanowanie urządzeń w celu przechowywania i/lub uzyskiwania dostępu do informacji na urządzeniu oraz przetwarzać dane osobowe, takie jak dane dotyczące użytkowania, w następujących celach reklamowych: spersonalizowane reklamy i treści, pomiar reklam i treści, opinie odbiorców i rozwój produktu.</string>
     <string name="txt_privacy_disclaimer">By registering or logging in, you agree to our Terms of Use and Privacy Policy.</string>
-
+    <string name="turn_on_off_for_voice_messages">Opcja włączania/wyłączania komunikatów głosowych ON/OFF</string>
 </resources>

@@ -1,3 +1,4 @@
+<?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">MeetMee-plus</string>
     <string name="select_your_language">Select your language</string>
@@ -39,8 +40,8 @@
     <string name="type_somthing">Type somthing...</string>
     <string name="settings">Settings</string>
     <string name="about_us">About</string>
-    <string name="terms_conditions"><![CDATA[Terms & Conditions of Promotions]]></string>
-    <string name="terms_conditions1"><![CDATA[Terms & Conditions]]></string>
+    <string name="terms_conditions">Terms &amp; Conditions of Promotions</string>
+    <string name="terms_conditions1">Terms &amp; Conditions</string>
     <string name="privacy_policy">Privacy Policy</string>
     <string name="contact_us">Contact Us</string>
     <string name="logout">Logout</string>
@@ -81,7 +82,7 @@
     <string name="enter_message">Enter Message</string>
     <string name="email_address">Email Address</string>
     <string name="forgot_password">Forgot Password?</string>
-    <string name="don_t_have_account_signup">Don\'t have account ? – Sign up.</string>
+    <string name="don_t_have_account_signup">Don\&apos;t have account ? – Sign up.</string>
     <string name="full_name">Full Name</string>
     <string name="enter_full_name">Enter Full Name</string>
     <string name="minimum_length_must_be_4_characters">Minimum length must be 4 characters</string>
@@ -105,4 +106,5 @@
     <string name="donation_support_text">This Application is totally no-cost, but if you want to support development, please donate below. Thank you!</string>
     <string name="donate_with_google_pay">Donate with Google Pay</string>
     <string name="txt_privacy_disclaimer">By registering or logging in, you agree to our Terms of Use and Privacy Policy.</string>
+    <string name="turn_on_off_for_voice_messages">Voice output ON/OFF option</string>
 </resources>

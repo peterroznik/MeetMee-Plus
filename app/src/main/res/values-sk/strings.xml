@@ -1,3 +1,4 @@
+<?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">MeetMee-plus</string>
     <string name="select_your_language">Vyberte si jazyk</string>
@@ -39,8 +40,8 @@
     <string name="type_somthing">Napíšte správu...</string>
     <string name="settings">Nastavenia</string>
     <string name="about_us">O nás</string>
-    <string name="terms_conditions"><![CDATA[Podmienky propagačných akcií]]></string>
-    <string name="terms_conditions1"><![CDATA[Všeobecné obchodné podmienky]]></string>
+    <string name="terms_conditions">Podmienky propagačných akcií</string>
+    <string name="terms_conditions1">Všeobecné obchodné podmienky</string>
     <string name="privacy_policy">Zásady ochrany osobných údajov</string>
     <string name="contact_us">Kontaktujte nás</string>
     <string name="logout">Odhlásiť sa</string>
@@ -105,4 +106,6 @@
     <string name="by_pressing_ok">Stlačením tlačidla OK a používaním aplikácie MeetMee-Plus potvrdzujem, že mám 18 alebo viac rokov a že budem aplikáciu MeetMee-Plus používať iba na zákonné účely a s prijatím a dodržiavaním všetkých pravidiel a zásad. Som držiteľom občianskeho preukazu, som osobou s plnou právnou spôsobilosťou a nesiem plnú zodpovednosť za akékoľvek porušenie zákonov v mojej krajine spôsobené porušením pravidiel a zásad MeetMee-Plus, neposkytnutím pravdivých údajov, alebo pokusom o úpravu, hacknutie či prelomenie tohto softvéru s cieľom obísť akékoľvek stanovené pravidlá, funkčnosť alebo platobné systémy. \n\n Prečítam si Zásady MeetMee-Plus a pravidlá používania a budem ich plne dodržiavať. \n\n V prípade akýchkoľvek súdnych sporov alebo právnych krokov voči spoločnosti Qcrypt-Digital-Technologies Ltd. spôsobených mojou nezákonnou činnosťou pri používaní aplikácie MeetMee-Plus vyhlasujem, že som jedinou zodpovednou osobou, beriem na seba plnú právnu zodpovednosť za tieto činy a vyhlasujem, že poskytovateľ tejto aplikácie nenesie žiadnu právnu zodpovednosť za moje konanie. V prípade akýchkoľvek finančných alebo právnych škôd spôsobených spoločnosti Qcrypt-Digital-Technologies Ltd. alebo tretej strane mojou nezákonnou činnosťou alebo činnosťou porušujúcou pravidlá a zásady vyhlasujem, že tieto škody nahradím v plnom rozsahu.</string>
     <string name="we_and_selected">My a vybrané tretie strany používame súbory cookies alebo podobné technológie na technické účely a s vaším súhlasom aj na „základné interakcie a funkcionality“, „zlepšenie používateľského zážitku“, „meranie“ a „cieľenie a reklamu“. Odmietnutie súhlasu môže spôsobiť, že súvisiace funkcie nebudú k dispozícii.\n\nČo sa týka reklamy, my a vybrané tretie strany môžeme používať presné geolokačné údaje a identifikáciu prostredníctvom skenovania zariadenia na ukladanie a/alebo prístup k informáciám v zariadení a spracovávať osobné údaje, ako sú vaše údaje o používaní, na nasledujúce reklamné účely: personalizované reklamy a obsah, meranie reklám a obsahu, prehľady publika a vývoj produktov.</string>
     <string name="txt_privacy_disclaimer">By registering or logging in, you agree to our Terms of Use and Privacy Policy.</string>
+    <string name="turn_on_off_for_voice_messages">Voľba pre hlasový výstup ON/OFF</string>
+    <string name="turn_on_off_for_voice_messages">Voľba pre hlasový výstup ON/OFF</string>
 </resources>

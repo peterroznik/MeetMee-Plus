@@ -9,7 +9,7 @@
         body { font-family: Arial, sans-serif; padding: 20px; max-width: 700px; margin: auto; background: #f4f6f9; }
         h1 { color: #0f172a; text-align: center; }
         .card { background: white; padding: 20px; border-radius: 8px; margin-bottom: 20px; box-shadow: 0 4px 6px rgba(0,0,0,0.1); }
-        input, button { padding: 10px; margin: 5px 0; display: block; width: 100%; box-sizing: border-box; }
+        input, button, select { padding: 10px; margin: 5px 0; display: block; width: 100%; box-sizing: border-box; }
         button { background: #1d4ed8; color: white; border: none; border-radius: 4px; cursor: pointer; font-weight: bold; }
         button:hover { background: #1e40af; }
         ul { list-style: none; padding: 0; }
@@ -48,19 +48,25 @@
     </div>
 
     <div class="card">
-        <h3>Správa strings.xml (Hromadný preklad)</h3>
+        <h3>Správa strings.xml (Zlúčenie viacerých súborov)</h3>
+
+        <label style="display:block; margin-bottom:5px; font-weight:bold; font-size:13px;">1. Vyber priečinok "res" (alebo priečinky values):</label>
+        <input type="file" id="xmlFolderInput" webkitdirectory directory multiple style="margin-bottom:15px;" />
+
+        <label style="display:block; margin-bottom:5px; font-weight:bold; font-size:13px;">2. Pridaj nové kľúče na preklad:</label>
         <div style="display:flex; gap:10px; margin-bottom:10px;">
-            <input id="xmlKey" placeholder="Kľúč (napr. app_name)" style="flex:1;" />
+            <input id="xmlKey" placeholder="Kľúč (napr. settings_title)" style="flex:1;" />
             <input id="xmlValueSk" placeholder="Slovenský text" style="flex:2;" />
         </div>
         <button id="btnAddKey" style="background:#4b5563;">Pridať kľúč do zoznamu</button>
 
         <div style="margin-top: 15px;">
-            <h4>Zoznam čakajúcich kľúčov:</h4>
+            <h4>Zoznam nových čakajúcich kľúčov:</h4>
             <ul id="pendingList" style="max-height:150px; overflow-y:auto; border:1px solid #ccc; padding:5px; border-radius:4px; font-size:12px;">Žiadne kľúče...</ul>
         </div>
 
-        <button id="btnTranslateAndZip" style="margin-top: 15px; background: #10b981;">Preložiť všetko naraz a stiahnuť ZIP</button>
+        <button id="btnTranslateAndZipMerge" style="margin-top: 15px; background: #10b981;">Preložiť nové kľúče a stiahnuť ZLÚČENÝ ZIP</button>
+        <div id="xmlStatus" style="margin-top: 10px; font-size: 13px; font-weight: bold; color: #1e40af;"></div>
     </div>
 
     <div class="card">
@@ -123,6 +129,24 @@
     };
     document.getElementById("btnLogout").onclick = () => signOut(auth);
 
+    let projectFiles = {};
+    let pendingKeys = [];
+    const LANG_CODES = ["en", "sk", "cs", "de", "es", "fr", "it", "pl", "hu", "ru", "uk"];
+
+    // Funkcia na ošetrenie XML znakov (napr. ampersand & -> &amp;)
+    function escapeXml(unsafe) {
+        if (!unsafe) return "";
+        return unsafe.replace(/[<>&'"]/g, (c) => {
+            switch (c) {
+                case '<': return '&lt;';
+                case '>': return '&gt;';
+                case '&': return '&amp;';
+                case '\'': return '&apos;';
+                case '"': return '&quot;';
+            }
+        });
+    }
+
     function startListening() {
         onSnapshot(collection(db, "categories"), (snapshot) => {
             const listElement = document.getElementById("list");
@@ -168,7 +192,6 @@
     const pageFields = document.getElementById("pageFields");
     let activePageData = {};
 
-    const LANG_CODES = ["en", "sk", "cs", "de", "es", "fr", "it", "pl", "hu", "ru", "uk"];
     pageSelect.addEventListener("change", loadPageData);
 
     function loadPageData() {
@@ -190,9 +213,10 @@
                 <h5 style="margin:0 0 5px 0; color:#1d4ed8; text-transform: uppercase;">Language: ${lang}</h5>
                 <input id="title_${lang}" value="${activePageData["title_" + lang] || ""}" placeholder="Title (${lang})" />
                 <textarea id="content_${lang}" style="width:100%; height:80px; margin-top:5px; padding:8px; box-sizing:border-box; border: 1px solid #ccc; border-radius:4px;" placeholder="Content (${lang})">${activePageData["content_" + lang] || ""}</textarea>
-                <button type="button" onclick="autoTranslate('${lang}')" style="width:auto; margin-top:5px; background:#64748b; padding:4px 8px; font-size:11px;">Translate from Slovak (sk)</button>
+                <button type="button" id="btnTrans-${lang}" style="width:auto; margin-top:5px; background:#64748b; padding:4px 8px; font-size:11px;">Translate from Slovak (sk)</button>
             `;
             pageFields.appendChild(wrapper);
+            document.getElementById(`btnTrans-${lang}`).onclick = () => autoTranslate(lang);
         });
     }
 
@@ -221,7 +245,7 @@
         } catch (e) { return textChunk; }
     }
 
-    window.autoTranslate = async (targetLang) => {
+    async function autoTranslate(targetLang) {
         const sourceTitle = document.getElementById("title_sk").value.trim();
         const sourceContent = document.getElementById("content_sk").value.trim();
         if (!sourceTitle && !sourceContent) return alert("Fill in Slovak (sk) first!");
@@ -231,7 +255,7 @@
             if (sourceContent) document.getElementById(`content_${targetLang}`).value = await translateLongText(sourceContent, targetLang);
         } catch (err) { alert("Translation failed: " + err.message); }
         finally { if (adminContent) adminContent.style.cursor = "default"; }
-    };
+    }
 
     document.getElementById("btnSavePage").onclick = async () => {
         const updatedData = {};
@@ -243,11 +267,39 @@
         alert("All translations saved!");
     };
 
-    let pendingKeys = [];
+    // --- SPRÁVA STRINGS.XML LOGIKA (WEBKITDIRECTORY) ---
+
+    document.getElementById("xmlFolderInput").onchange = (e) => {
+        const files = e.target.files;
+        projectFiles = {};
+        let count = 0;
+
+        for (let i = 0; i < files.length; i++) {
+            const file = files[i];
+            if (file.name === "strings.xml") {
+                const path = file.webkitRelativePath;
+                let lang = "en";
+
+                const match = path.match(/values-([a-z]{2})/);
+                if (match && match[1]) {
+                    lang = match[1];
+                } else if (!path.includes("values/")) {
+                    continue;
+                }
+
+                if (LANG_CODES.includes(lang)) {
+                    projectFiles[lang] = file;
+                    count++;
+                }
+            }
+        }
+        document.getElementById("xmlStatus").innerText = `Úspešne načítaných ${count} súborov strings.xml pre jazyky: ${Object.keys(projectFiles).join(", ").toUpperCase()}`;
+    };
+
     document.getElementById("btnAddKey").onclick = () => {
         const key = document.getElementById("xmlKey").value.trim();
         const valSk = document.getElementById("xmlValueSk").value.trim();
-        if (!key || !valSk) return alert("Enter key and Slovak text!");
+        if (!key || !valSk) return alert("Zadaj kľúč aj slovenský text!");
         pendingKeys.push({ key, sk: valSk });
         renderPendingList();
         document.getElementById("xmlKey").value = document.getElementById("xmlValueSk").value = "";
@@ -256,42 +308,113 @@
     function renderPendingList() {
         const list = document.getElementById("pendingList");
         list.innerHTML = "";
+        if (pendingKeys.length === 0) {
+            list.innerHTML = "Žiadne kľúče...";
+            return;
+        }
         pendingKeys.forEach((item, index) => {
             const li = document.createElement("li");
             li.style.display = "flex"; li.style.justifyContent = "space-between";
-            li.innerHTML = `<span><strong>${item.key}:</strong> ${item.sk}</span><button onclick="removeKey(${index})" style="width:auto; padding:2px 6px; background:red; font-size:10px; margin:0;">Zmazať</button>`;
+            li.innerHTML = `<span><strong>${item.key}:</strong> ${escapeXml(item.sk)}</span><button id="rem-${index}" style="width:auto; padding:2px 6px; background:red; font-size:10px; margin:0;">Zmazať</button>`;
             list.appendChild(li);
+            document.getElementById(`rem-${index}`).onclick = () => removeKey(index);
         });
     }
 
-    window.removeKey = (index) => { pendingKeys.splice(index, 1); renderPendingList(); };
+    function removeKey(index) {
+        pendingKeys.splice(index, 1);
+        renderPendingList();
+    }
 
-    document.getElementById("btnTranslateAndZip").onclick = async () => {
-        if (pendingKeys.length === 0) return alert("Add key first!");
+    document.getElementById("btnTranslateAndZipMerge").onclick = async () => {
+        const targetLangs = Object.keys(projectFiles);
+        if (targetLangs.length === 0) return alert("Najprv vyber priečinok s tvojimi strings.xml súbormi (Krok 1)!");
+        if (pendingKeys.length === 0) return alert("Pridaj aspoň jeden nový kľúč na preklad!");
+
+        const status = document.getElementById("xmlStatus");
+        status.innerText = "Spracovávam nahrané súbory...";
         if (adminContent) adminContent.style.cursor = "wait";
-        const stringTranslations = {};
-        pendingKeys.forEach(item => { stringTranslations[item.key] = { sk: item.sk }; });
+
+        const loadedStrings = {};
+
+        const readPromises = targetLangs.map(lang => {
+            return new Promise((resolve) => {
+                const reader = new FileReader();
+                reader.onload = (evt) => {
+                    try {
+                        const parser = new DOMParser();
+                        const xmlDoc = parser.parseFromString(evt.target.result, "text/xml");
+                        const stringElements = xmlDoc.getElementsByTagName("string");
+                        loadedStrings[lang] = {};
+                        for (let i = 0; i < stringElements.length; i++) {
+                            const key = stringElements[i].getAttribute("name");
+                            const val = stringElements[i].textContent;
+                            if (key) loadedStrings[lang][key] = val;
+                        }
+                    } catch (e) {
+                        console.error("Chyba čítania pre jazyk: " + lang, e);
+                    }
+                    resolve();
+                };
+                reader.readAsText(projectFiles[lang], "UTF-8"); // Prečítať správne s UTF-8
+            });
+        });
+
+        await Promise.all(readPromises);
+
+        status.innerText = "Prekladám nové kľúče pre nájdené jazyky...";
+
+        const newTranslations = {};
+        pendingKeys.forEach(item => { newTranslations[item.key] = { sk: item.sk }; });
+
         const translationPromises = [];
         pendingKeys.forEach(item => {
-            LANG_CODES.filter(l => l !== "sk").forEach(lang => {
-                const promise = translateLongText(item.sk, lang).then(translated => { stringTranslations[item.key][lang] = translated; });
+            targetLangs.filter(l => l !== "sk").forEach(lang => {
+                const promise = translateLongText(item.sk, lang).then(translated => {
+                    newTranslations[item.key][lang] = translated;
+                });
                 translationPromises.push(promise);
             });
         });
-        await Promise.all(translationPromises);
-        if (adminContent) adminContent.style.cursor = "default";
-        const zip = new JSZip();
-        LANG_CODES.forEach(lang => {
-            let xmlContent = `<?xml version="1.0" encoding="utf-8"?>\n<resources>\n`;
-            Object.keys(stringTranslations).forEach(key => { xmlContent += `    <string name="${key}">${stringTranslations[key][lang] || ""}</string>\n`; });
-            xmlContent += `</resources>`;
-            const folderName = lang === "en" ? "values" : `values-${lang}`;
-            zip.file(`${folderName}/strings.xml`, xmlContent);
-        });
-        const content = await zip.generateAsync({ type: "blob" });
-        const a = document.createElement("a");
-        a.href = URL.createObjectURL(content); a.download = "strings_translations.zip"; a.click();
-        pendingKeys = []; renderPendingList(); alert("ZIP downloaded!");
+
+        try {
+            await Promise.all(translationPromises);
+            status.innerText = "Spájam staré a nové preklady...";
+
+            const zip = new JSZip();
+            targetLangs.forEach(lang => {
+                let xmlContent = `<?xml version="1.0" encoding="utf-8"?>\n<resources>\n`;
+
+                // Zapíšeme pôvodné kľúče z tohto konkrétneho jazyka
+                Object.keys(loadedStrings[lang] || {}).forEach(key => {
+                    xmlContent += `    <string name="${key}">${escapeXml(loadedStrings[lang][key])}</string>\n`;
+                });
+
+                // Pridáme na koniec nové preložené kľúče
+                Object.keys(newTranslations).forEach(key => {
+                    xmlContent += `    <string name="${key}">${escapeXml(newTranslations[key][lang] || "")}</string>\n`;
+                });
+
+                xmlContent += `</resources>`;
+                const folderName = lang === "en" ? "values" : `values-${lang}`;
+                zip.file(`${folderName}/strings.xml`, xmlContent);
+            });
+
+            const content = await zip.generateAsync({ type: "blob" });
+            const a = document.createElement("a");
+            a.href = URL.createObjectURL(content);
+            a.download = "strings_komplet_merged.zip";
+            a.click();
+
+            pendingKeys = [];
+            renderPendingList();
+            status.innerText = "Hotovo! Vygenerovaný ZIP bol úspešne stiahnutý.";
+        } catch (error) {
+            alert("Preklad zlyhal: " + error.message);
+            status.innerText = "Chyba.";
+        } finally {
+            if (adminContent) adminContent.style.cursor = "default";
+        }
     };
 </script>
 </body>

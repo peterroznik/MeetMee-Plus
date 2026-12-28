@@ -1,3 +1,4 @@
+<?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">MeetMee-plus</string>
     <string name="select_your_language">Vyberte si jazyk</string>
@@ -39,8 +40,8 @@
     <string name="type_somthing">Napište zprávu...</string>
     <string name="settings">Nastavení</string>
     <string name="about_us">O nás</string>
-    <string name="terms_conditions"><![CDATA[Podmínky propagačních akcí]]></string>
-    <string name="terms_conditions1"><![CDATA[Všeobecné obchodné podmienky]]></string>
+    <string name="terms_conditions">Podmínky propagačních akcí</string>
+    <string name="terms_conditions1">Všeobecné obchodné podmienky</string>
     <string name="privacy_policy">Zásady ochrany osobních údajov</string>
     <string name="contact_us">Kontaktujte nás</string>
     <string name="logout">Odhlásit se</string>
@@ -105,5 +106,5 @@
     <string name="by_pressing_ok">Stisknutím tlačítka OK a používáním aplikace MeetMee-Plus potvrzuji, že je mi 18 nebo více let a že budu aplikaci MeetMee-Plus používat pouze k zákonným účelům a s přijetím a dodržováním všech pravidel a zásad. Jsem držitelem občanského průkazu, jsem osobou s plnou svéprávností a nesu plnou odpovědnost za jakékoli porušení zákonů ve své zemi způsobené porušením pravidel a zásad MeetMee-Plus, neposkytnutím pravdivých údajov nebo pokusem o úpravu, hacknutí či prolomení tohoto softwaru s cílem obejít jakákoli stanovená pravidla, funkčnost nebo platební systémy. \n\n Přečtu si Zásady MeetMee-Plus a pravidla používání a budu je plně dodržovat. \n\n V případě jakýchkoli soudních sporů nebo právních kroků vůči společnosti Qcrypt-Digital-Technologies Ltd. způsobených mou nezákonnou činností při používání aplikace MeetMee-Plus prohlašuji, že jsem jedinou odpovědnou osobou, beru na sebe plnou právní odpovědnost za tyto činy a prohlašuji, že poskytovatel této aplikace nenese žádnou právní odpovědnost za mé jednání. V případě jakýchkoli finančních nebo právních škod způsobených společnosti Qcrypt-Digital-Technologies Ltd. nebo třetí straně mou nezákonnou činností nebo činností porušující pravidla a zásady prohlašuji, že tyto škody nahradím v plnom rozsahu.</string>
     <string name="we_and_selected">My a vybrané třetí strany používáme soubory cookies nebo podobné technologie pro technické účely a s vaším souhlasem také pro „základní interakce a funkcionality“, „zlepšení uživatelského zážitku“, „měření“ a „cílení a reklamu“. Odmítnutí souhlasu může způsobit, že související funkce nebudou k dispozícii.\n\nPokud jde o reklamu, my a vybrané třetí strany můžeme používat přesné geolokačné údaje a identifikaci prostřednictvím skenování zařízení za účelem ukládání a/nebo přístupu k informacím v zařízení a zpracovávat osobné údaje, jako jsou vaše údaje o používání, pro následující reklamní účely: personalizované reklamy a obsah, měření reklam a obsahu, přehledy publika a vývoj produktů.</string>
     <string name="txt_privacy_disclaimer">By registering or logging in, you agree to our Terms of Use and Privacy Policy.</string>
-
+    <string name="turn_on_off_for_voice_messages">Volba pro hlasový výstup ON/OFF</string>
 </resources>

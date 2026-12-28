@@ -2201,6 +2201,72 @@ turn_on_off_for_voice_messages
 Voľba pre hlasový výstup ON/OFF
 
 
+db rules:  
+
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    
+    // Pomocná funkcia na overenie administrátora
+    function isAdmin() {
+      return request.auth != null && request.auth.token.email == '729mail@gmail.com';
+    }
+
+    // Používatelia
+    match /users/{userId} {
+      allow read: if true;
+      allow write: if request.auth != null && request.auth.uid == userId;
+      
+      match /private/location {
+        allow read, write: if request.auth != null && request.auth.uid == userId;
+      }
+    }
+    
+    match /chats/{chatId} {
+      allow read, write: if request.auth != null;
+    }
+    match /matches/{matchId} {
+      allow read, write: if request.auth != null;
+    }
+
+    // Kategórie, preklady a záujmy: Iba TY môžeš zapisovať [2]
+    match /categories/{categoryId} {
+      allow read: if request.auth != null;
+      allow write: if isAdmin(); // ⬅️ Zápis povolený iba tebe [2]
+    }
+    match /preklady/{lang} {
+      allow read: if true; 
+      allow write: if isAdmin(); // ⬅️ Zápis povolený iba tebe [2]
+    }
+    match /interests/{interestId} {
+      allow read: if request.auth != null;
+      allow write: if isAdmin(); // ⬅️ Zápis povolený iba tebe [2]
+    }
+
+    // 🛠️ NOVÉ PRAVIDLO PRE STRÁNKY (About us, Privacy, Terms)
+    match /pages/{pageId} {
+      allow read: if true; // Povolené pre všetkých verejne pred registráciou [2]
+      allow write: if isAdmin(); // Prepísať podmienky môže iba admin [2]
+    }
+
+  }
+
+}
+
+service firebase.storage {
+     match /b/{bucket}/o {
+     match /{allPaths=**} {
+     allow read, write: if request.auth != null;
+
+
+    }
+
+  }
+
+}
+
+
+
 
 
 
