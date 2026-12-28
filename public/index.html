@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MeetMee-Plus - Connect Safely Nearby</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-slate-50 text-slate-800 font-sans">
+<header class="bg-gradient-to-r from-blue-600 to-indigo-700 text-white py-20 px-6">
+    <div class="max-w-5xl mx-auto flex flex-col md:flex-row items-center justify-between gap-12">
+        <div class="max-w-2xl text-center md:text-left">
+            <h1 class="text-5xl font-extrabold tracking-tight mb-4">MeetMee-Plus</h1>
+            <p class="text-xl opacity-90 mb-8">Discover mutual connections, matched by interests and safe location tracking.</p>
+            <div class="flex justify-center md:justify-start gap-4">
+                <a href="#legal-section" onclick="switchTab('privacy')" class="bg-white text-blue-700 px-6 py-3 rounded-lg font-bold shadow-md hover:bg-slate-100 transition">Privacy Policy</a>
+                <a href="#features" class="bg-transparent border border-white px-6 py-3 rounded-lg font-bold hover:bg-white/10 transition">Learn More</a>
+            </div>
+        </div>
+        <div class="bg-white/10 backdrop-blur-md p-6 rounded-2xl border border-white/20 text-center max-w-[240px] w-full mx-auto shadow-xl">
+            <h3 class="text-sm font-bold mb-1">Test MeetMee-Plus</h3>
+            <p class="text-[10px] text-white/75 mb-3">Scan with your phone to start testing!</p>
+            <img src="qr-tester.png" alt="QR Code" class="w-36 h-36 mx-auto rounded-lg border border-white/10 p-1 bg-white">
+            <span class="block mt-2 text-[9px] text-white/50 tracking-wider">APP DISTRIBUTION</span>
+        </div>
+    </div>
+</header>
+
+<main id="features" class="max-w-6xl mx-auto py-16 px-6">
+    <div class="grid md:grid-cols-3 gap-8 mb-16">
+        <div class="bg-white p-6 rounded-xl shadow-sm border border-slate-100">
+            <div class="w-12 h-12 bg-blue-100 text-blue-600 rounded-lg flex items-center justify-center mb-4 font-bold">1</div>
+            <h3 class="text-xl font-bold mb-2">Symmetric Matching</h3>
+            <p class="text-slate-600 text-sm">We calculate exact interest matches [1]. You only get a 100% Match popup when you share identical mutual interests, ensuring quality connections [1].</p>
+        </div>
+        <div class="bg-white p-6 rounded-xl shadow-sm border border-slate-100">
+            <div class="w-12 h-12 bg-blue-100 text-blue-600 rounded-lg flex items-center justify-center mb-4 font-bold">2</div>
+            <h3 class="text-xl font-bold mb-2">Proximity Alerts</h3>
+            <p class="text-slate-600 text-sm">Get notified safely when another user is within 200m [2]. The app seamlessly triggers a Distance Match so you can connect in real-time [2].</p>
+        </div>
+        <div class="bg-white p-6 rounded-xl shadow-sm border border-slate-100">
+            <div class="w-12 h-12 bg-blue-100 text-blue-600 rounded-lg flex items-center justify-center mb-4 font-bold">3</div>
+            <h3 class="text-xl font-bold mb-2">Privacy First</h3>
+            <p class="text-slate-600 text-sm">Your exact coordinates are highly secured in a private subcollection [2]. Other users only see generalized, blurred indicators on the map.</p>
+        </div>
+    </div>
+
+    <section class="mb-16 bg-indigo-50 rounded-2xl p-8 text-center max-w-4xl mx-auto">
+        <h3 class="text-2xl font-bold mb-2">Support MeetMee-Plus</h3>
+        <p class="text-slate-600 text-sm mb-6">If you enjoy using our safe matching platform, consider tipping or donating to support ongoing independent developer updates!</p>
+        <a href="https://buy.stripe.com/28E6oG9gy1RU4Ds7Fw7wA00" class="inline-block bg-indigo-600 text-white px-8 py-3 rounded-lg font-bold hover:bg-indigo-700 transition">Donate Now</a>
+    </section>
+
+    <!-- 🛠️ NOVO PRIDANÁ LEGISLATIVNA SEKCIA -->
+    <section id="legal-section" class="max-w-4xl mx-auto bg-white p-8 rounded-2xl shadow-sm border border-slate-100">
+        <nav class="flex border-b border-slate-200 mb-6 justify-center space-x-6 sm:space-x-12">
+            <button id="btn-about" onclick="switchTab('about')" class="tab-btn py-3 px-1 border-b-2 font-semibold text-sm border-blue-600 text-blue-600">About Us</button>
+            <button id="btn-terms" onclick="switchTab('terms')" class="tab-btn py-3 px-1 border-b-2 font-semibold text-sm border-transparent text-slate-500 hover:text-slate-700">Terms & Conditions</button>
+            <button id="btn-privacy" onclick="switchTab('privacy')" class="tab-btn py-3 px-1 border-b-2 font-semibold text-sm border-transparent text-slate-500 hover:text-slate-700">Privacy Policy</button>
+        </nav>
+        <div class="text-slate-600 text-sm leading-relaxed">
+            <div id="about" class="tab-content">
+                <h4 class="text-lg font-bold text-slate-900 mb-2">About MeetMee-Plus</h4>
+                <p>Welcome to MeetMee-Plus, the ultimate real-time, location-based social platform! Our application is designed to plynule connect users who share similar interests when they are in close proximity. We believe in creating genuine, real-time connections that lead to great conversations and safe, memorable meetups.</p>
+            </div>
+            <div id="terms" class="tab-content hidden">
+                <h4 class="text-lg font-bold text-slate-900 mb-2">Terms & Conditions</h4>
+                <p>These Terms and Conditions govern your use of the MeetMee-Plus application. By accessing and using this app, you agree to be bound by these terms. You must be at least 18 years old to register. Users are solely responsible for their interactions, location sharing, and the content they transmit. Any abusive or unlawful behavior will result in an immediate account ban.</p>
+            </div>
+            <div id="privacy" class="tab-content hidden">
+                <h4 class="text-lg font-bold text-slate-900 mb-2">Privacy Policy</h4>
+                <p>Your privacy is our top priority. MeetMee-Plus is committed to protecting your personal data, including your real-time GPS location and chosen interests. Your location is processed solely to connect you with nearby users and is never shared with unauthorized third parties. All user data, private chats, and profile pictures are securely transmitted using the HTTPS/TLS protocol and stored on secure Google Cloud (Firebase) infrastructure using industry-standard AES-256 encryption. You have full control over your data and can permanently delete your account and all associated personal information at any time directly through the app settings.</p>
+            </div>
+        </div>
+    </section>
+</main>
+
+<footer class="bg-slate-900 text-slate-400 py-8 text-center text-sm border-t border-slate-800">
+    <div class="flex justify-center gap-6 mb-4 text-xs">
+        <a href="#legal-section" onclick="switchTab('about')" class="hover:text-white">About Us</a>
+        <a href="#legal-section" onclick="switchTab('terms')" class="hover:text-white">Terms & Conditions</a>
+        <a href="#legal-section" onclick="switchTab('privacy')" class="hover:text-white">Privacy Policy</a>
+    </div>
+    <p>&copy; 2026 MeetMee-Plus. All rights reserved.</p>
+</footer>
+
+<script>
+    function switchTab(id) {
+        document.querySelectorAll('.tab-content').forEach(el => el.classList.add('hidden'));
+        document.getElementById(id).classList.remove('hidden');
+        document.querySelectorAll('.tab-btn').forEach(btn => {
+            btn.classList.remove('border-blue-600', 'text-blue-600');
+            btn.classList.add('border-transparent', 'text-slate-500');
+        });
+        document.getElementById('btn-' + id).classList.add('border-blue-600', 'text-blue-600');
+        document.getElementById('btn-' + id).classList.remove('border-transparent', 'text-slate-500');
+    }
+    window.addEventListener('DOMContentLoaded', () => {
+        const hash = window.location.hash.substring(1);
+        if (['about', 'terms', 'privacy'].includes(hash)) {
+            switchTab(hash);
+            document.getElementById('legal-section').scrollIntoView({ behavior: 'smooth' });
+        }
+    });
+</script>
+</body>
+</html>
