@@ -13,3 +13,7 @@
 .externalNativeBuild
 .cxx
 local.properties
+/drawable
+/app/build
+/idea
+/migration_artifacts
