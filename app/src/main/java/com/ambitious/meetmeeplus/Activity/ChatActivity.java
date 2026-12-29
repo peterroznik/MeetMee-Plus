@@ -8,32 +8,26 @@ import androidx.appcompat.widget.AppCompatEditText;
 import androidx.appcompat.widget.AppCompatImageView;
 import androidx.appcompat.widget.AppCompatTextView;
 
-import android.content.Intent;
 import android.os.Bundle;
 import android.util.Log;
 import android.view.View;
 import android.widget.ImageView;
 import android.widget.ListView;
 import android.widget.RelativeLayout;
-import android.widget.Toast;
 
 import com.ambitious.meetmeeplus.Adapter.ChatLVAdapter;
 import com.ambitious.meetmeeplus.App.CustomSnakbar;
-import com.ambitious.meetmeeplus.App.FirestoreHelper;
 import com.ambitious.meetmeeplus.R;
-import com.ambitious.meetmeeplus.Result.ChatResult;
 import com.bumptech.glide.Glide;
-import com.google.firebase.auth.FirebaseAuth;
-import com.google.firebase.database.annotations.Nullable;
-import com.google.firebase.firestore.ListenerRegistration;
 
 import org.apache.commons.lang3.StringEscapeUtils;
 import org.json.JSONObject;
 
-import java.util.List;
+import de.hdodenhof.circleimageview.CircleImageView;
+
+import android.speech.tts.TextToSpeech;
 import java.util.Locale;
 
-import de.hdodenhof.circleimageview.CircleImageView;
 
 public class ChatActivity extends AppCompatActivity implements View.OnClickListener {
 
@@ -41,50 +35,81 @@ public class ChatActivity extends AppCompatActivity implements View.OnClickListe
     private String name, sender_id, receiver_id;
     private AppCompatTextView txt_name, txt_age;
     private CircleImageView profile_image;
-    private ListView chatRecyclerView;
+    private ListView chatRecyclerView; // Hoci sa volá RecyclerView, je to ListView
     private AppCompatEditText edt_message;
     private RelativeLayout lay_user;
     private AppCompatImageView img_send;
     private com.google.firebase.firestore.ListenerRegistration chatListener;
 
-    private FirestoreHelper firestoreHelper;
-    private ImageView btn_mute;
+    private TextToSpeech tts;
+    private boolean isTtsInitialized = false;
+    private int ttsRetryCount = 0;
 
+    private int previousMessageCount = -1; // Sleduje počet správ v čate
+
+    // 🎙️ Globálna statická premenná (Sleduje, či je čet otvorený)
     public static boolean isChatActivityActive = false;
+
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
-        firestoreHelper = new FirestoreHelper();
         setContentView(R.layout.activity_chat);
         findId();
-
-        edt_message.setHint("or press finger for 3s to show voice input");
         sender_id = getData(ChatActivity.this, "user_id", "");
-        receiver_id = getIntent().getStringExtra("partner_id");
-
-        if (receiver_id == null) {
-            receiver_id = getIntent().getStringExtra("receiver_id");
-        }
-
+        receiver_id = getIntent().getExtras().getString("receiver_id");
         name = getIntent().getExtras().getString("name");
         txt_name.setText(name);
         getUsersCall(back_btn);
+
+        // 🎙️ KROK 1: Spustenie rečového modulu (kompatibilné s Huawei aj Samsungom!)
+        tts = new TextToSpeech(this, status -> {
+            if (status == TextToSpeech.SUCCESS) {
+                isTtsInitialized = true; // Modul je úspešne pripravený!
+                tts.setLanguage(Locale.US);
+                Log.d("ChatActivity_TTS", "=== INICIALIZÁCIA ÚSPEŠNÁ ===");
+            } else {
+                Log.e("ChatActivity_TTS", "=== INICIALIZÁCIA ZLYHALA! Status: " + status);
+            }
+        });
+
+        /*
+        // 🔬 DOČASNÝ TEST: Počkáme 4 sekundy od štartu četu a vyskúšame niečo prečítať!
+        new android.os.Handler(android.os.Looper.getMainLooper()).postDelayed(() -> {
+            speakText("Hello, this is a test!");
+        }, 4000);   */
+
+
     }
 
     @Override
     protected void onResume() {
         super.onResume();
         saveData(this, "isChatOn", "1");
-        isChatActivityActive = true;
+        isChatActivityActive = true; // 🎙️ Sme aktívni v čate!
 
         if (chatListener == null) {
             chatListener = com.ambitious.meetmeeplus.App.FirestoreHelper.listenForChat(sender_id, receiver_id, new com.ambitious.meetmeeplus.App.FirestoreHelper.FirestoreCallback<java.util.List<com.ambitious.meetmeeplus.Result.ChatResult>>() {
+
                 @Override
                 public void onSuccess(java.util.List<com.ambitious.meetmeeplus.Result.ChatResult> result) {
                     ChatLVAdapter adapter = new ChatLVAdapter(ChatActivity.this, result);
                     chatRecyclerView.setAdapter(adapter);
                     chatRecyclerView.setSelection(adapter.getCount() - 1);
+
+                    // 🎙️ KROK 3: Hlasové prečítanie novej prichádzajúcej správy od partnera
+                    int currentCount = result.size();
+                    if (previousMessageCount != -1 && currentCount > previousMessageCount) {
+                        com.ambitious.meetmeeplus.Result.ChatResult lastMessage = result.get(currentCount - 1);
+
+                        if (lastMessage != null && lastMessage.getSenderId() != null) {
+                            // Správu prečítame iba vtedy, ak ju poslal partner (nie my sami)
+                            if (sender_id != null && !sender_id.equals(lastMessage.getSenderId())) {
+                                speakText(lastMessage.getChatMessage());
+                            }
+                        }
+                    }
+                    previousMessageCount = currentCount; // Aktualizujeme počet správ
                 }
 
                 @Override
@@ -95,21 +120,37 @@ public class ChatActivity extends AppCompatActivity implements View.OnClickListe
         }
     }
 
-    @Override
-    protected void onPause() {
-        stopUpdates();
-        super.onPause();
-        saveData(this, "isChatOn", "0");
-        isChatActivityActive = false;
-    }
 
     @Override
+
     protected void onDestroy() {
+
         stopUpdates();
+
         super.onDestroy();
+
         saveData(this, "isChatOn", "0");
-        isChatActivityActive = false;
+
+        isChatActivityActive = false; // 🎙️ Opustili sme čet
+
     }
+
+
+
+    @Override
+
+    protected void onPause() {
+
+        stopUpdates();
+
+        super.onPause();
+
+        saveData(this, "isChatOn", "0");
+
+        isChatActivityActive = false; // 🎙️ Opustili sme čet
+
+    }
+
 
     @Override
     protected void onStop() {
@@ -125,10 +166,6 @@ public class ChatActivity extends AppCompatActivity implements View.OnClickListe
     }
 
     private void findId() {
-        btn_mute = findViewById(R.id.btn_mute);
-        if (btn_mute != null) btn_mute.setOnClickListener(this);
-        updateMuteUi();
-
         back_btn = findViewById(R.id.back_btn);
         txt_name = findViewById(R.id.txt_name);
         txt_age = findViewById(R.id.txt_age);
@@ -140,12 +177,6 @@ public class ChatActivity extends AppCompatActivity implements View.OnClickListe
 
         back_btn.setOnClickListener(this);
         img_send.setOnClickListener(this);
-
-        // 🎙️ DLHÝM STLAČENÍM SPUSTÍŠ HLASOVÝ VSTUP (Plne funkčný)
-        edt_message.setOnLongClickListener(v -> {
-            startVoiceInput();
-            return true;
-        });
     }
 
     @Override
@@ -154,10 +185,6 @@ public class ChatActivity extends AppCompatActivity implements View.OnClickListe
             finish();
         } else if (view == img_send) {
             insertChat();
-        } else if (view == btn_mute) {
-            boolean enabled = getData(this, "voice_enabled", "1").equals("1");
-            saveData(this, "voice_enabled", enabled ? "0" : "1");
-            updateMuteUi();
         }
     }
 
@@ -196,9 +223,9 @@ public class ChatActivity extends AppCompatActivity implements View.OnClickListe
 
     private void insertChat() {
         if (!edt_message.getText().toString().equalsIgnoreCase("")) {
-            String msg = edt_message.getText().toString().trim();
+            String msg = StringEscapeUtils.escapeJava(edt_message.getText().toString());
             edt_message.setText("");
-            insert_chat(edt_message, msg);
+            insert_chat(edt_message, msg.trim());
         }
     }
 
@@ -216,64 +243,56 @@ public class ChatActivity extends AppCompatActivity implements View.OnClickListe
         });
     }
 
-    private void startVoiceInput() {
-        Intent intent = new Intent(android.speech.RecognizerIntent.ACTION_RECOGNIZE_SPEECH);
-        intent.putExtra(android.speech.RecognizerIntent.EXTRA_LANGUAGE_MODEL,
-                android.speech.RecognizerIntent.LANGUAGE_MODEL_FREE_FORM);
+    private void speakText(String text) {
+        if (!getData(this, "voice_enabled", "1").equals("1") || text == null) return;
 
-        String langCode = getData(this, "lng", "en").trim().toLowerCase();
-        intent.putExtra(android.speech.RecognizerIntent.EXTRA_LANGUAGE, langCode);
-        intent.putExtra(android.speech.RecognizerIntent.EXTRA_LANGUAGE_PREFERENCE, langCode);
-        intent.putExtra(android.speech.RecognizerIntent.EXTRA_ONLY_RETURN_LANGUAGE_PREFERENCE, true);
+        new android.os.Handler(android.os.Looper.getMainLooper()).post(() -> {
+            if (tts == null) return;
 
-        if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.TIRAMISU) {
-            intent.putExtra("android.speech.extra.ENABLE_FORMATTING", "android.speech.extra.FORMATTING_OPTIMIZE_QUALITY");
-        }
-
-        intent.putExtra(android.speech.RecognizerIntent.EXTRA_PROMPT, "Speak your message now...");
-
-        try {
-            startActivityForResult(intent, 150);
-        } catch (android.content.ActivityNotFoundException e) {
-            Toast.makeText(this, "Speech recognition is not supported on this device.", Toast.LENGTH_SHORT).show();
-        }
-    }
-
-    @Override
-    protected void onActivityResult(int requestCode, int resultCode, @Nullable Intent data) {
-        super.onActivityResult(requestCode, resultCode, data);
-
-        if (requestCode == 150) {
-            if (resultCode == RESULT_OK && data != null) {
-                java.util.ArrayList<String> result = data.getStringArrayListExtra(android.speech.RecognizerIntent.EXTRA_RESULTS);
-                if (result != null && !result.isEmpty()) {
-                    String spokenText = result.get(0);
-                    String formattedText = formatSpokenPunctuation(spokenText);
-
-                    if (!formattedText.trim().isEmpty()) {
-                        insert_chat(edt_message, formattedText.trim());
-                    }
+            // Ochrana na asynchrónny štart reči
+            if (!isTtsInitialized) {
+                if (ttsRetryCount < 3) {
+                    ttsRetryCount++;
+                    Log.w("ChatActivity_TTS", "Rečový modul nie je pripravený, čakám na štart (pokus " + ttsRetryCount + ")...");
+                    new android.os.Handler(android.os.Looper.getMainLooper()).postDelayed(() -> {
+                        speakText(text);
+                    }, 1500);
+                } else {
+                    ttsRetryCount = 0;
                 }
+                return;
             }
+            ttsRetryCount = 0;
+
+            String langCode = getData(this, "lng", "en").trim().toLowerCase();
+            Locale locale = getLocaleForCode(langCode);
+            Log.d("ChatActivity_TTS", "Načítaný jazyk z pamäte: " + langCode + " | Nastavujem locale: " + locale);
+
+            int result = tts.setLanguage(locale);
+            if (result == android.speech.tts.TextToSpeech.LANG_MISSING_DATA || result == android.speech.tts.TextToSpeech.LANG_NOT_SUPPORTED) {
+                Log.w("ChatActivity_TTS", "Hlasový balík pre " + langCode + " chýba, prepínam na Locale.US");
+                tts.setLanguage(Locale.US);
+            }
+
+            tts.speak(text, android.speech.tts.TextToSpeech.QUEUE_FLUSH, null, "ChatActivityTTS");
+        });
+    }
+
+    private Locale getLocaleForCode(String langCode) {
+        switch (langCode) {
+            case "en": return Locale.US;
+            case "sk": return new Locale("sk", "SK");
+            case "cs": return new Locale("cs", "CZ");
+            case "de": return Locale.GERMAN;
+            case "es": return new Locale("es", "ES");
+            case "fr": return Locale.FRENCH;
+            case "it": return Locale.ITALIAN;
+            case "pl": return new Locale("pl", "PL");
+            case "hu": return new Locale("hu", "HU");
+            case "ru": return new Locale("ru", "RU");
+            case "uk": return new Locale("uk", "UA");
+            default: return Locale.US;
         }
     }
 
-    private void updateMuteUi() {
-        boolean enabled = getData(this, "voice_enabled", "1").equals("1");
-        if (btn_mute != null) {
-            btn_mute.setColorFilter(enabled ? android.graphics.Color.GREEN : android.graphics.Color.RED);
-            btn_mute.setImageResource(enabled ? android.R.drawable.ic_lock_silent_mode_off : android.R.drawable.ic_lock_silent_mode);
-        }
-    }
-
-    private String formatSpokenPunctuation(String text) {
-        if (text == null) return "";
-        return text
-                .replaceAll("(?i)\\s+bodka\\b\\s*", ". ")
-                .replaceAll("(?i)\\s+čiarka\\b\\s*", ", ")
-                .replaceAll("(?i)\\s+otáznik\\b\\s*", "? ")
-                .replaceAll("(?i)\\s+výkričník\\b\\s*", "! ")
-                .replaceAll("(?i)\\s+nový riadok\\b\\s*", "\n")
-                .trim();
-    }
 }

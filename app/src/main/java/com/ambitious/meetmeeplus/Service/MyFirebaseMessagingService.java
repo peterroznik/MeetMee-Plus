@@ -1,3 +1,4 @@
+/*
 package com.ambitious.meetmeeplus.Service;
 
 import android.app.NotificationChannel;
@@ -113,24 +114,10 @@ public class MyFirebaseMessagingService extends FirebaseMessagingService {
     }
 
     // 🎙️ Lokalizované hlášky s dynamickým menom používateľa
-    // 🎙️ Aktualizovaná metóda getEventText s pridanou poľštinou (PL)
-    // 🎙️ Kompletných 11 jazykov s prekladom slova "niekto"
     private String getEventText(String lang, String type, String username) {
-        // ⏱️ Poistka: Automatický preklad slova "niekto" pre všetkých 11 jazykov
-        String u;
-        switch (lang) {
-            case "sk": u = (username == null || username.trim().isEmpty()) ? "niekto" : username; break;
-            case "cs": u = (username == null || username.trim().isEmpty()) ? "někdo" : username; break;
-            case "pl": u = (username == null || username.trim().isEmpty()) ? "ktoś" : username; break;
-            case "de": u = (username == null || username.trim().isEmpty()) ? "jemand" : username; break;
-            case "es": u = (username == null || username.trim().isEmpty()) ? "alguien" : username; break;
-            case "fr": u = (username == null || username.trim().isEmpty()) ? "quelqu'un" : username; break;
-            case "it": u = (username == null || username.trim().isEmpty()) ? "qualcuno" : username; break;
-            case "hu": u = (username == null || username.trim().isEmpty()) ? "valaki" : username; break;
-            case "ru": u = (username == null || username.trim().isEmpty()) ? "кто-то" : username; break;
-            case "uk": u = (username == null || username.trim().isEmpty()) ? "хтось" : username; break;
-            default: u = (username == null || username.trim().isEmpty()) ? "someone" : username; break;
-        }
+        // ⏱️ Poistka: Ak meno chýba, nahradíme ho slovom "niekto" / "someone" podla jazyka
+        String u = (username == null || username.trim().isEmpty()) ?
+                (lang.equals("sk") ? "niekto" : (lang.equals("cs") ? "někdo" : "someone")) : username;
 
         switch (lang) {
             case "sk":
@@ -163,127 +150,7 @@ public class MyFirebaseMessagingService extends FirebaseMessagingService {
                     default:
                         return "Máš nové okno ke schválení! Otevři si mobil a přečti si ho.";
                 }
-            case "pl":
-                switch (type) {
-                    case "nearby_match":
-                    case "match_distance":
-                        return "Masz dopasowanie w pobliżu!";
-                    case "interests_match":
-                    case "match_interests":
-                        return "Macie wspólne zainteresowania!";
-                    case "incoming_chat":
-                    case "chat_active":
-                    case "new_message":
-                        return "Przychodzące zaproszenie do czatu! Użytkownik " + u + " chce z tobą porozmawiać, zaakceptować czy odrzucić?";
-                    default:
-                        return "Masz nowe okienko do zatwierdzenia! Otwórz telefon i przeczytaj je.";
-                }
-            case "de":
-                switch (type) {
-                    case "nearby_match":
-                    case "match_distance":
-                        return "Du hast ein Match in der Nähe!";
-                    case "interests_match":
-                    case "match_interests":
-                        return "Ihr habt gemeinsame Interessen!";
-                    case "incoming_chat":
-                    case "chat_active":
-                    case "new_message":
-                        return "Eingehende Chat-Anfrage! Der Benutzer " + u + " möchte mit dir chatten, annehmen oder ablehnen?";
-                    default:
-                        return "Du hast ein neues Genehmigungsfenster - öffne dein Handy und lies es.";
-                }
-            case "es":
-                switch (type) {
-                    case "nearby_match":
-                    case "match_distance":
-                        return "¡Tienes una coincidencia cerca!";
-                    case "interests_match":
-                    case "match_interests":
-                        return "¡Tienen intereses comunes!";
-                    case "incoming_chat":
-                    case "chat_active":
-                    case "new_message":
-                        return "¡Solicitud de chat entrante! El usuario " + u + " quiere chatear contigo, ¿aceptar o rechazar?";
-                    default:
-                        return "Tienes una nueva ventana de aprobación: abre tu móvil y léela.";
-                }
-            case "fr":
-                switch (type) {
-                    case "nearby_match":
-                    case "match_distance":
-                        return "Tu as un match à proximité !";
-                    case "interests_match":
-                    case "match_interests":
-                        return "Vous partagez des intérêts communs !";
-                    case "incoming_chat":
-                    case "chat_active":
-                    case "new_message":
-                        return "Demande de chat entrante ! L'utilisateur " + u + " veut discuter avec toi, accepter ou refuser ?";
-                    default:
-                        return "Vous avez une nouvelle fenêtre d'approbation - ouvrez votre mobile et lisez-la.";
-                }
-            case "it":
-                switch (type) {
-                    case "nearby_match":
-                    case "match_distance":
-                        return "Hai un match nelle vicinanze!";
-                    case "interests_match":
-                    case "match_interests":
-                        return "Avete interessi in comune!";
-                    case "incoming_chat":
-                    case "chat_active":
-                    case "new_message":
-                        return "Richiesta di chat in arrivo! L'utente " + u + " vuole chattare con te, accettare o rifiutare?";
-                    default:
-                        return "Hai una nuova finestra di approvazione - apri il cellulare e leggila.";
-                }
-            case "hu":
-                switch (type) {
-                    case "nearby_match":
-                    case "match_distance":
-                        return "Találatod van a közelben!";
-                    case "interests_match":
-                    case "match_interests":
-                        return "Közös érdeklődési körötök van!";
-                    case "incoming_chat":
-                    case "chat_active":
-                    case "new_message":
-                        return "Bejövő csevegési kérelem! " + u + " felhasználó csevegni szeretne veled, elfogadod vagy elutasítod?";
-                    default:
-                        return "Új jóváhagyási ablakod van - nyisd meg a telefonodat és olvasd el.";
-                }
-            case "ru":
-                switch (type) {
-                    case "nearby_match":
-                    case "match_distance":
-                        return "У тебя совпадение поблизости!";
-                    case "interests_match":
-                    case "match_interests":
-                        return "У вас общие интересы!";
-                    case "incoming_chat":
-                    case "chat_active":
-                    case "new_message":
-                        return "Входящий запрос в чат! Пользователь " + u + " хочет пообщаться с тобой, принять или отклонить?";
-                    default:
-                        return "У тебя новое окно для одобрения - открой телефон и прочитай его.";
-                }
-            case "uk":
-                switch (type) {
-                    case "nearby_match":
-                    case "match_distance":
-                        return "У тебе є збіг поблизу!";
-                    case "interests_match":
-                    case "match_interests":
-                        return "У вас спільні інтереси!";
-                    case "incoming_chat":
-                    case "chat_active":
-                    case "new_message":
-                        return "Вхідний запит у чат! Користувач " + u + " хоче поспілкуватися з тобою, прийняти чи відхилити?";
-                    default:
-                        return "У тебе нове вікно для схвалення - відкрий телефон і прочитай його.";
-                }
-            default: // Predvolená angličtina
+            default: // Predvolená angličtina (tvoj presný formát)
                 switch (type) {
                     case "nearby_match":
                     case "match_distance":
@@ -300,8 +167,6 @@ public class MyFirebaseMessagingService extends FirebaseMessagingService {
                 }
         }
     }
-
-
 
 
     private void showNotification(String title, String body, String type) {
@@ -347,3 +212,4 @@ public class MyFirebaseMessagingService extends FirebaseMessagingService {
     }
 }
 
+*/
