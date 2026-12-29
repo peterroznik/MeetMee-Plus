@@ -8,6 +8,7 @@ import androidx.appcompat.widget.AppCompatEditText;
 import androidx.appcompat.widget.AppCompatImageView;
 import androidx.appcompat.widget.AppCompatTextView;
 
+import android.content.Intent;
 import android.os.Bundle;
 import android.util.Log;
 import android.view.View;
@@ -19,6 +20,7 @@ import com.ambitious.meetmeeplus.Adapter.ChatLVAdapter;
 import com.ambitious.meetmeeplus.App.CustomSnakbar;
 import com.ambitious.meetmeeplus.R;
 import com.bumptech.glide.Glide;
+import com.google.firebase.database.annotations.Nullable;
 
 import org.apache.commons.lang3.StringEscapeUtils;
 import org.json.JSONObject;
@@ -27,6 +29,9 @@ import de.hdodenhof.circleimageview.CircleImageView;
 
 import android.speech.tts.TextToSpeech;
 import java.util.Locale;
+
+import android.speech.RecognizerIntent;
+import android.widget.Toast;
 
 
 public class ChatActivity extends AppCompatActivity implements View.OnClickListener {
@@ -177,6 +182,13 @@ public class ChatActivity extends AppCompatActivity implements View.OnClickListe
 
         back_btn.setOnClickListener(this);
         img_send.setOnClickListener(this);
+
+        // 🎙️ Dlhým podržaním prsta vyvoláme hlasové zadávanie
+        edt_message.setOnLongClickListener(v -> {
+            startVoiceInput();
+            return true;
+        });
+
     }
 
     @Override
@@ -294,5 +306,60 @@ public class ChatActivity extends AppCompatActivity implements View.OnClickListe
             default: return Locale.US;
         }
     }
+
+    private void startVoiceInput() {
+        Intent intent = new Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH);
+        intent.putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL,
+                RecognizerIntent.LANGUAGE_MODEL_FREE_FORM);
+
+        // Načítame vybraný jazyk z pamäte
+        String langCode = getData(this, "lng", "en").trim().toLowerCase();
+        intent.putExtra(RecognizerIntent.EXTRA_LANGUAGE, langCode);
+        intent.putExtra(RecognizerIntent.EXTRA_LANGUAGE_PREFERENCE, langCode);
+        intent.putExtra(RecognizerIntent.EXTRA_ONLY_RETURN_LANGUAGE_PREFERENCE, true);
+
+        // 🛠️ KĽÚČOVÝ FIX pre automatické čiarky, otázniky a bodky (Android 13+)
+        if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.TIRAMISU) {
+            intent.putExtra("android.speech.extra.ENABLE_FORMATTING", "android.speech.extra.FORMATTING_OPTIMIZE_QUALITY");
+        }
+
+        intent.putExtra(RecognizerIntent.EXTRA_PROMPT, "Speak your message now...");
+
+        try {
+            startActivityForResult(intent, 150); // Request kód 150
+        } catch (android.content.ActivityNotFoundException e) {
+            Toast.makeText(this, "Speech recognition is not supported on this device.", Toast.LENGTH_SHORT).show();
+        }
+    }
+
+    @Override
+    protected void onActivityResult(int requestCode, int resultCode, @Nullable Intent data) {
+        super.onActivityResult(requestCode, resultCode, data);
+
+        if (requestCode == 150 && resultCode == RESULT_OK && data != null) {
+            java.util.ArrayList<String> result = data.getStringArrayListExtra(RecognizerIntent.EXTRA_RESULTS);
+            if (result != null && !result.isEmpty()) {
+                String spokenText = result.get(0);
+                String formattedText = formatSpokenPunctuation(spokenText);
+
+                // 🎙️ AUTOMATICKÉ ODOSLANIE: Hneď odošleme text správy do Firestore bez klikania na šípku!
+                if (!formattedText.trim().isEmpty()) {
+                    insert_chat(edt_message, formattedText.trim());
+                }
+            }
+        }
+    }
+
+    private String formatSpokenPunctuation(String text) {
+        if (text == null) return "";
+        return text
+                .replaceAll("(?i)\\s+bodka\\b\\s*", ". ")
+                .replaceAll("(?i)\\s+čiarka\\b\\s*", ", ")
+                .replaceAll("(?i)\\s+otáznik\\b\\s*", "? ")
+                .replaceAll("(?i)\\s+výkričník\\b\\s*", "! ")
+                .replaceAll("(?i)\\s+nový riadok\\b\\s*", "\n")
+                .trim();
+    }
+
 
 }
