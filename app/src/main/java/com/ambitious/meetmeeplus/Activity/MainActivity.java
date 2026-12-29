@@ -9,7 +9,6 @@ import android.util.Log;
 import android.view.View;
 import android.widget.Button;
 import android.widget.ImageView;
-import android.widget.Toast;
 
 import androidx.annotation.NonNull;
 import androidx.appcompat.app.AlertDialog;
@@ -40,10 +39,7 @@ import com.google.firebase.firestore.SetOptions;
 import com.google.firebase.functions.FirebaseFunctions;
 
 import java.util.HashMap;
-import java.util.Locale;
 import java.util.Map;
-
-import static com.ambitious.meetmeeplus.App.MySharedPref.getData;
 
 public class MainActivity extends AppCompatActivity implements OnMapReadyCallback {
     private FusedLocationProviderClient fusedLocationClient;
@@ -54,15 +50,7 @@ public class MainActivity extends AppCompatActivity implements OnMapReadyCallbac
     private AlertDialog activeDialog;
     private Location lastSavedLocation = null;
 
-    // ⏱️ Sleduje prvé načítanie Firestore dát pre okamžité preskočenie starej histórie
     private boolean isFirstSnapshot = true;
-
-    // 🎙️ Sleduje pripravenosť rečového modulu
-    private boolean isTtsInitialized = false;
-    private int ttsRetryCount = 0;
-
-    // 🎙️ Priama lokálna inicializácia TextToSpeech
-    private android.speech.tts.TextToSpeech tts;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -71,27 +59,6 @@ public class MainActivity extends AppCompatActivity implements OnMapReadyCallbac
         db = FirebaseFirestore.getInstance();
 
         fusedLocationClient = LocationServices.getFusedLocationProviderClient(this);
-
-        // Vynútime spoľahlivý Google balíček, aby sme obišli nekompatibilné Huawei moduly!
-        tts = new android.speech.tts.TextToSpeech(this, status -> {
-            if (status == android.speech.tts.TextToSpeech.SUCCESS) {
-                isTtsInitialized = true; // 🎙️ MODUL JE PRIPRAVENÝ!
-                tts.setLanguage(Locale.US);
-            }
-        }, "com.google.android.tts");
-
-        // 🔬 DIAGNOSTIKA: Bezpečne spustená až po úspešnom naštartovaní modulu (o 3 sekundy)
-        new android.os.Handler(android.os.Looper.getMainLooper()).postDelayed(() -> {
-            if (tts != null) {
-                int availability = tts.isLanguageAvailable(new Locale("sk", "SK"));
-                if (availability == android.speech.tts.TextToSpeech.LANG_MISSING_DATA || availability == android.speech.tts.TextToSpeech.LANG_NOT_SUPPORTED) {
-                    Log.e("TtsDiag", "Slovenský hlasový balíček nie je nainštalovaný v mobile!");
-                    Toast.makeText(this, "MeetMee-Plus: Chýba slovenský hlas! Stiahni si ho v nastaveniach Prevod textu na reč.", Toast.LENGTH_LONG).show();
-                } else {
-                    Log.d("TtsDiag", "Slovenský hlasový balíček je plne pripravený.");
-                }
-            }
-        }, 3000);
 
         SupportMapFragment mapFragment = (SupportMapFragment) getSupportFragmentManager().findFragmentById(R.id.map);
         if (mapFragment != null) mapFragment.getMapAsync(this);
@@ -173,29 +140,19 @@ public class MainActivity extends AppCompatActivity implements OnMapReadyCallbac
         markerView.layout(0, 0, markerView.getMeasuredWidth(), markerView.getMeasuredHeight());
         Bitmap bitmap = Bitmap.createBitmap(markerView.getMeasuredWidth(), markerView.getMeasuredHeight(), Bitmap.Config.ARGB_8888);
         markerView.draw(new Canvas(bitmap));
-
-        mMap.addMarker(new MarkerOptions()
-                .position(latLng)
-                .icon(BitmapDescriptorFactory.fromBitmap(bitmap))
-                .anchor(0.5f, 0.5f));
+        mMap.addMarker(new MarkerOptions().position(latLng).icon(BitmapDescriptorFactory.fromBitmap(bitmap)).anchor(0.5f, 0.5f));
     }
 
     private void startLocationUpdates() {
-        LocationRequest req = new LocationRequest.Builder(Priority.PRIORITY_HIGH_ACCURACY, 10000)
-                .setMinUpdateIntervalMillis(5000)
-                .build();
-        try {
-            fusedLocationClient.requestLocationUpdates(req, locationCallback, Looper.getMainLooper());
-        } catch (SecurityException ignored) {}
+        LocationRequest req = new LocationRequest.Builder(Priority.PRIORITY_HIGH_ACCURACY, 10000).setMinUpdateIntervalMillis(5000).build();
+        try { fusedLocationClient.requestLocationUpdates(req, locationCallback, Looper.getMainLooper()); } catch (SecurityException ignored) {}
     }
 
     private void callUpdateLocation(double lat, double lng) {
         Map<String, Object> data = new HashMap<>();
-        data.put("latitude", lat);
-        data.put("longitude", lng);
+        data.put("latitude", lat); data.put("longitude", lng);
         FirebaseFunctions.getInstance().getHttpsCallable("updateLocation").call(data);
     }
-
 
     private void listenToMatches(String currentUserId) {
         db.collection("matches")
@@ -203,34 +160,26 @@ public class MainActivity extends AppCompatActivity implements OnMapReadyCallbac
                 .addSnapshotListener((snapshots, e) -> {
                     if (e != null || snapshots == null) return;
 
-                    // 🛠️ KĽÚČOVÁ OPRAVA: Prvé načítanie odignorujeme, každé ďalšie už vyvolá popup a zvuk!
-                    boolean ignoreTrigger = isFirstSnapshot;
-                    isFirstSnapshot = false;
-
                     for (DocumentChange dc : snapshots.getDocumentChanges()) {
                         String matchId = dc.getDocument().getId();
                         String status = dc.getDocument().getString("status");
 
+                        boolean ignoreTrigger = isFirstSnapshot;
+                        isFirstSnapshot = false;
+
                         if (ignoreTrigger) {
-                            continue; // Ignorujeme starú históriu pri prvom načítaní dát
+                            continue;
                         }
 
                         if (dc.getType() == DocumentChange.Type.ADDED || dc.getType() == DocumentChange.Type.MODIFIED) {
                             if ("distance_matched".equals(status)) {
                                 showDistanceMatchPopup(matchId);
-                            } else if ("interests_matched".equals(status)) {
-                                // 🎙️ Lokálny match zatiaľ voláme s prázdnymi parametrami
-                                speakDirect("interests_match", "", "");
                             } else if ("chat_active".equals(status)) {
-                                speakDirect("incoming_chat", "", "");
                                 if (activeDialog != null) activeDialog.dismiss();
                                 startChatActivity(matchId);
                             }
                         } else if (dc.getType() == DocumentChange.Type.REMOVED) {
-                            if (activeDialog != null) {
-                                activeDialog.dismiss();
-                                activeDialog = null;
-                            }
+                            if (activeDialog != null) { activeDialog.dismiss(); activeDialog = null; }
                         }
                     }
                 });
@@ -271,243 +220,6 @@ public class MainActivity extends AppCompatActivity implements OnMapReadyCallbac
         });
 
         activeDialog.show();
-
-        // 🎙️ Prehrá: "You have a match nearby!"
-        speakDirect("nearby_match", "", "");
-    }
-
-    // 🎙️ Hlasový výstup s asynchrónnym čakaním na hlavnom vlákne
-    private void speakDirect(String type, String username, String body) {
-        new android.os.Handler(android.os.Looper.getMainLooper()).post(() -> {
-            if (tts == null) return;
-
-            // ⏱️ OCHRANA: Ak modul ešte neštartoval, počkáme 1.5 sekundy (max 3-krát)
-            if (!isTtsInitialized) {
-                if (ttsRetryCount < 3) {
-                    ttsRetryCount++;
-                    Log.w("MainActivity", "Čakám na štart tts (pokus " + ttsRetryCount + ")...");
-                    new android.os.Handler(android.os.Looper.getMainLooper()).postDelayed(() -> {
-                        speakDirect(type, username, body);
-                    }, 1500);
-                } else {
-                    ttsRetryCount = 0;
-                }
-                return;
-            }
-            ttsRetryCount = 0;
-
-            String langCode = getData(this, "lng", "en").trim().toLowerCase();
-            Locale locale = getLocaleForCode(langCode);
-            String textToSpeak = getEventText(langCode, type, username, body);
-
-            // Diagnostický Toast na overenie prekladu priamo v popredí
-            Toast.makeText(MainActivity.this, "TTS Debug: typ=[" + type + "] -> hláška=[" + textToSpeak + "]", Toast.LENGTH_LONG).show();
-
-            int result = tts.setLanguage(locale);
-
-            // Ochrana podla SelectLanguage: ak v mobile chýba slovenský hlas, vnútime EN (Locale.US) ako default
-            if (result == android.speech.tts.TextToSpeech.LANG_MISSING_DATA || result == android.speech.tts.TextToSpeech.LANG_NOT_SUPPORTED) {
-                tts.setLanguage(Locale.US);
-                textToSpeak = getEventText("en", type, username, body);
-            }
-
-            tts.speak(textToSpeak, android.speech.tts.TextToSpeech.QUEUE_FLUSH, null, "MainActivityTTS");
-
-            Log.d("MainActivity_TTS", "=== HLAS V POPREDÍ === Typ: [" + type + "] | Jazyk: [" + langCode + "] | Text: [" + textToSpeak + "]");
-        });
-    }
-
-    private Locale getLocaleForCode(String langCode) {
-        switch (langCode) {
-            case "en": return Locale.US;
-            case "sk": return new Locale("sk", "SK");
-            case "cs": return new Locale("cs", "CZ");
-            case "de": return Locale.GERMAN;
-            case "es": return new Locale("es", "ES");
-            case "fr": return Locale.FRENCH;
-            case "it": return Locale.ITALIAN;
-            case "pl": return new Locale("pl", "PL");
-            case "hu": return new Locale("hu", "HU");
-            case "ru": return new Locale("ru", "RU");
-            case "uk": return new Locale("uk", "UA");
-            default: return Locale.US;
-        }
-    }
-
-    // 🎙️ Lokalizované hlášky s dynamickými parametrami (Meno, vzdialenosť, zhodné záujmy)
-    private String getEventText(String lang, String type, String username, String body) {
-        String u = (username == null || username.trim().isEmpty()) ?
-                (lang.equals("sk") ? "niekto" : (lang.equals("cs") ? "někdo" : "someone")) : username;
-
-        String d = (body == null || body.trim().isEmpty()) ? "0" : body;
-
-        switch (lang) {
-            case "sk":
-                switch (type) {
-                    case "nearby_match":
-                    case "match_distance":
-                        return "Máš zhodu nablízku s používateľom " + u + ", vzdialenosť: " + d + ", pozri sa na mobil.";
-                    case "interests_match":
-                    case "match_interests":
-                        return "Máš zhodu v záujmoch s používateľom " + u + ": záujmy: " + d + " - pozri sa na mobil.";
-                    case "incoming_chat":
-                    case "chat_active":
-                    case "new_message":
-                        return "Prichádzajúca požiadavka na čet! Používateľ " + u + " s tebou chce četovať, prijať alebo odmietnuť?";
-                    default:
-                        return "Máš nové okno na schválenie! Otvor si mobil a prečítaj ho.";
-                }
-            case "cs":
-                switch (type) {
-                    case "nearby_match":
-                    case "match_distance":
-                        return "Máš shodu nablízku s uživatelem " + u + ", vzdálenost: " + d + ", podívej se na mobil.";
-                    case "interests_match":
-                    case "match_interests":
-                        return "Máš shodu v zájmech s uživatelem " + u + ": zájmy: " + d + " - podívej se na mobil.";
-                    case "incoming_chat":
-                    case "chat_active":
-                    case "new_message":
-                        return "Příchozí požadavek na chat! Uživatel " + u + " s tebou chce chatovat, přijmout nebo odmítnout?";
-                    default:
-                        return "Máš nové okno ke schválení! Otevři si mobil a přečti si ho.";
-                }
-            case "de":
-                switch (type) {
-                    case "nearby_match":
-                    case "match_distance":
-                        return "Du hast ein Match in der Nähe mit dem Benutzer " + u + ", Entfernung: " + d + ", schau auf dein Handy.";
-                    case "interests_match":
-                    case "match_interests":
-                        return "Ein Übereinstimmung der Interessen wurde mit dem Benutzer " + u + " erkannt: Interessen: " + d + " - schau auf dein Handy.";
-                    case "incoming_chat":
-                    case "chat_active":
-                    case "new_message":
-                        return "Eingehende Chat-Anfrage! Der Benutzer " + u + " möchte mit dir chatten, annehmen oder ablehnen?";
-                    default:
-                        return "Du hast ein neues Genehmigungsfenster - öffne dein Handy und lies es.";
-                }
-            case "es":
-                switch (type) {
-                    case "nearby_match":
-                    case "match_distance":
-                        return "¡Tienes una coincidencia cerca con el usuario " + u + ", distancia: " + d + ", mira en tu móvil.";
-                    case "interests_match":
-                    case "match_interests":
-                        return "Se ha detectado una coincidencia de intereses con el usuario " + u + ": intereses: " + d + " - mira en tu móvil.";
-                    case "incoming_chat":
-                    case "chat_active":
-                    case "new_message":
-                        return "¡Solicitud de chat entrante! El usuario " + u + " quiere chatear contigo, ¿aceptar o rechazar?";
-                    default:
-                        return "Tienes una nueva ventana de aprobación: abre tu móvil y léela.";
-                }
-            case "fr":
-                switch (type) {
-                    case "nearby_match":
-                    case "match_distance":
-                        return "Tu as un match à proximité avec l'utilisateur " + u + ", distance : " + d + ", regarde sur ton mobile.";
-                    case "interests_match":
-                    case "match_interests":
-                        return "Une correspondance d'intérêts a été détectée avec l'utilisateur " + u + " : intérêts : " + d + " - regarde sur ton mobile.";
-                    case "incoming_chat":
-                    case "chat_active":
-                    case "new_message":
-                        return "Demande de chat entrante ! L'utilisateur " + u + " veut discuter avec toi, accepter ou refuser ?";
-                    default:
-                        return "Vous avez une nouvelle fenêtre d'approbation - ouvrez votre mobile et lisez-la.";
-                }
-            case "it":
-                switch (type) {
-                    case "nearby_match":
-                    case "match_distance":
-                        return "Hai un match nelle vicinanze con l'utente " + u + ", distanza: " + d + ", guarda sul tuo cellulare.";
-                    case "interests_match":
-                    case "match_interests":
-                        return "È stata rilevata una corrispondenza di interessi con l'utente " + u + ": interessi: " + d + " - guarda sul tuo cellulare.";
-                    case "incoming_chat":
-                    case "chat_active":
-                    case "new_message":
-                        return "Richiesta di chat in arrivo! L'utente " + u + " vuole chattare con te, accettare o rifiutare?";
-                    default:
-                        return "Hai una nuova finestra di approvazione - apri il cellulare e leggila.";
-                }
-            case "pl":
-                switch (type) {
-                    case "nearby_match":
-                    case "match_distance":
-                        return "Masz dopasowanie w pobliżu z użytkownikiem " + u + ", odległość: " + d + ", spójrz na telefon.";
-                    case "interests_match":
-                    case "match_interests":
-                        return "Wykryto dopasowanie zainteresowań z użytkownikiem " + u + ": zainteresowania: " + d + " - spójrz na telefon.";
-                    case "incoming_chat":
-                    case "chat_active":
-                    case "new_message":
-                        return "Przychodzące zaproszenie do czatu! Użytkownik " + u + " chce z tobą porozmawiać, zaakceptować czy odrzucić?";
-                    default:
-                        return "Masz nowe okienko do zatwierdzenia - otwórz telefon i przeczytaj je.";
-                }
-            case "hu":
-                switch (type) {
-                    case "nearby_match":
-                    case "match_distance":
-                        return "Találatod van a közelben " + u + " felhasználóval, távolság: " + d + ", nézd meg a mobilodat.";
-                    case "interests_match":
-                    case "match_interests":
-                        return "Érdeklődési kör egyezést észleltünk " + u + " felhasználóval: érdeklődési körök: " + d + " - nézd meg a mobilodat.";
-                    case "incoming_chat":
-                    case "chat_active":
-                    case "new_message":
-                        return "Bejövő csevegési kérelem! " + u + " felhasználó csevegni szeretne veled, elfogadod vagy elutasítod?";
-                    default:
-                        return "Új jóváhagyási ablakod van - nyisd meg a telefonodat és olvasd el.";
-                }
-            case "ru":
-                switch (type) {
-                    case "nearby_match":
-                    case "match_distance":
-                        return "У тебя совпадение поблизости с пользователем " + u + ", расстояние: " + d + ", посмотри в телефон.";
-                    case "interests_match":
-                    case "match_interests":
-                        return "Обнаружено совпадение интересов с пользователем " + u + ": интересы: " + d + " - посмотри в телефон.";
-                    case "incoming_chat":
-                    case "chat_active":
-                    case "new_message":
-                        return "Входящий запрос в чат! Пользователь " + u + " хочет пообщаться с тобой, принять или отклонить?";
-                    default:
-                        return "У тебя новое окно для одобрения - открой телефон и прочитай его.";
-                }
-            case "uk":
-                switch (type) {
-                    case "nearby_match":
-                    case "match_distance":
-                        return "У тебе є збіг поблизу з користувачем " + u + ", відстань: " + d + ", подивись у телефон.";
-                    case "interests_match":
-                    case "match_interests":
-                        return "Виявлено збіг інтересів з користувачем " + u + ": інтереси: " + d + " - подивись у телефон.";
-                    case "incoming_chat":
-                    case "chat_active":
-                    case "new_message":
-                        return "Вхідний запит у чат! Користувач " + u + " хоче поспілкуватися з тобою, прийняти чи відхилити?";
-                    default:
-                        return "У тебе нове вікно для схвалення - відкрий телефон і прочитай його.";
-                }
-            default: // Predvolená angličtina
-                switch (type) {
-                    case "nearby_match":
-                    case "match_distance":
-                        return "You have a match nearby, with user " + u + ", distance: " + d + ", look on your mobile";
-                    case "interests_match":
-                    case "match_interests":
-                        return "You have interests match detected with user " + u + ": interests: " + d + " - look on mobile";
-                    case "incoming_chat":
-                    case "chat_active":
-                    case "new_message":
-                        return "Incoming chat request! User " + u + " wants to start chat with you, accept or dismiss?";
-                    default:
-                        return "You have new popup window - please open your mobile and read it";
-                }
-        }
     }
 
     private void startChatActivity(String matchId) {
@@ -533,12 +245,195 @@ public class MainActivity extends AppCompatActivity implements OnMapReadyCallbac
                 .addOnFailureListener(e -> Log.e("MainActivity", "Chyba pri zápise polohy", e));
     }
 
-    @Override
-    protected void onDestroy() {
-        if (tts != null) {
-            tts.stop();
-            tts.shutdown();
+    // 🎙️ Lokalizované hlášky s dynamickým menom používateľa
+    // 🎙️ Aktualizovaná metóda getEventText s pridanou poľštinou (PL)
+    // 🎙️ Kompletných 11 jazykov s prekladom slova "niekto"
+    private String getEventText(String lang, String type, String username) {
+        // ⏱️ Poistka: Automatický preklad slova "niekto" pre všetkých 11 jazykov
+        String u;
+        switch (lang) {
+            case "sk": u = (username == null || username.trim().isEmpty()) ? "niekto" : username; break;
+            case "cs": u = (username == null || username.trim().isEmpty()) ? "někdo" : username; break;
+            case "pl": u = (username == null || username.trim().isEmpty()) ? "ktoś" : username; break;
+            case "de": u = (username == null || username.trim().isEmpty()) ? "jemand" : username; break;
+            case "es": u = (username == null || username.trim().isEmpty()) ? "alguien" : username; break;
+            case "fr": u = (username == null || username.trim().isEmpty()) ? "quelqu'un" : username; break;
+            case "it": u = (username == null || username.trim().isEmpty()) ? "qualcuno" : username; break;
+            case "hu": u = (username == null || username.trim().isEmpty()) ? "valaki" : username; break;
+            case "ru": u = (username == null || username.trim().isEmpty()) ? "кто-то" : username; break;
+            case "uk": u = (username == null || username.trim().isEmpty()) ? "хтось" : username; break;
+            default: u = (username == null || username.trim().isEmpty()) ? "someone" : username; break;
         }
-        super.onDestroy();
+
+        switch (lang) {
+            case "sk":
+                switch (type) {
+                    case "nearby_match":
+                    case "match_distance":
+                        return "Máš zhodu na blízku!";
+                    case "interests_match":
+                    case "match_interests":
+                        return "Máte spoločné záujmy!";
+                    case "incoming_chat":
+                    case "chat_active":
+                    case "new_message":
+                        return "Prichádzajúca požiadavka na čet! Používateľ " + u + " s tebou chce četovať, prijať alebo odmietnuť?";
+                    default:
+                        return "Máš nové okno na schválenie! Otvor si mobil a prečítaj ho.";
+                }
+            case "cs":
+                switch (type) {
+                    case "nearby_match":
+                    case "match_distance":
+                        return "Máš shodu nablízku!";
+                    case "interests_match":
+                    case "match_interests":
+                        return "Máte společné zájmy!";
+                    case "incoming_chat":
+                    case "chat_active":
+                    case "new_message":
+                        return "Příchozí požadavek na chat! Uživatel " + u + " s tebou chce chatovat, přijmout nebo odmítnout?";
+                    default:
+                        return "Máš nové okno ke schválení! Otevři si mobil a přečti si ho.";
+                }
+            case "pl":
+                switch (type) {
+                    case "nearby_match":
+                    case "match_distance":
+                        return "Masz dopasowanie w pobliżu!";
+                    case "interests_match":
+                    case "match_interests":
+                        return "Macie wspólne zainteresowania!";
+                    case "incoming_chat":
+                    case "chat_active":
+                    case "new_message":
+                        return "Przychodzące zaproszenie do czatu! Użytkownik " + u + " chce z tobą porozmawiać, zaakceptować czy odrzucić?";
+                    default:
+                        return "Masz nowe okienko do zatwierdzenia! Otwórz telefon i przeczytaj je.";
+                }
+            case "de":
+                switch (type) {
+                    case "nearby_match":
+                    case "match_distance":
+                        return "Du hast ein Match in der Nähe!";
+                    case "interests_match":
+                    case "match_interests":
+                        return "Ihr habt gemeinsame Interessen!";
+                    case "incoming_chat":
+                    case "chat_active":
+                    case "new_message":
+                        return "Eingehende Chat-Anfrage! Der Benutzer " + u + " möchte mit dir chatten, annehmen oder ablehnen?";
+                    default:
+                        return "Du hast ein neues Genehmigungsfenster - öffne dein Handy und lies es.";
+                }
+            case "es":
+                switch (type) {
+                    case "nearby_match":
+                    case "match_distance":
+                        return "¡Tienes una coincidencia cerca!";
+                    case "interests_match":
+                    case "match_interests":
+                        return "¡Tienen intereses comunes!";
+                    case "incoming_chat":
+                    case "chat_active":
+                    case "new_message":
+                        return "¡Solicitud de chat entrante! El usuario " + u + " quiere chatear contigo, ¿aceptar o rechazar?";
+                    default:
+                        return "Tienes una nueva ventana de aprobación: abre tu móvil y léela.";
+                }
+            case "fr":
+                switch (type) {
+                    case "nearby_match":
+                    case "match_distance":
+                        return "Tu as un match à proximité !";
+                    case "interests_match":
+                    case "match_interests":
+                        return "Vous partagez des intérêts communs !";
+                    case "incoming_chat":
+                    case "chat_active":
+                    case "new_message":
+                        return "Demande de chat entrante ! L'utilisateur " + u + " veut discuter avec toi, accepter ou refuser ?";
+                    default:
+                        return "Vous avez une nouvelle fenêtre d'approbation - ouvrez votre mobile et lisez-la.";
+                }
+            case "it":
+                switch (type) {
+                    case "nearby_match":
+                    case "match_distance":
+                        return "Hai un match nelle vicinanze!";
+                    case "interests_match":
+                    case "match_interests":
+                        return "Avete interessi in comune!";
+                    case "incoming_chat":
+                    case "chat_active":
+                    case "new_message":
+                        return "Richiesta di chat in arrivo! L'utente " + u + " vuole chattare con te, accettare o rifiutare?";
+                    default:
+                        return "Hai una nuova finestra di approvazione - apri il cellulare e leggila.";
+                }
+            case "hu":
+                switch (type) {
+                    case "nearby_match":
+                    case "match_distance":
+                        return "Találatod van a közelben!";
+                    case "interests_match":
+                    case "match_interests":
+                        return "Közös érdeklődési körötök van!";
+                    case "incoming_chat":
+                    case "chat_active":
+                    case "new_message":
+                        return "Bejövő csevegési kérelem! " + u + " felhasználó csevegni szeretne veled, elfogadod vagy elutasítod?";
+                    default:
+                        return "Új jóváhagyási ablakod van - nyisd meg a telefonodat és olvasd el.";
+                }
+            case "ru":
+                switch (type) {
+                    case "nearby_match":
+                    case "match_distance":
+                        return "У тебя совпадение поблизости!";
+                    case "interests_match":
+                    case "match_interests":
+                        return "У вас общие интересы!";
+                    case "incoming_chat":
+                    case "chat_active":
+                    case "new_message":
+                        return "Входящий запрос в чат! Пользователь " + u + " хочет пообщаться с тобой, принять или отклонить?";
+                    default:
+                        return "У тебя новое окно для одобрения - открой телефон и прочитай его.";
+                }
+            case "uk":
+                switch (type) {
+                    case "nearby_match":
+                    case "match_distance":
+                        return "У тебе є збіг поблизу!";
+                    case "interests_match":
+                    case "match_interests":
+                        return "У вас спільні інтереси!";
+                    case "incoming_chat":
+                    case "chat_active":
+                    case "new_message":
+                        return "Вхідний запит у чат! Користувач " + u + " хоче поспілкуватися з тобою, прийняти чи відхилити?";
+                    default:
+                        return "У тебе нове вікно для схвалення - відкрий телефон і прочитай його.";
+                }
+            default: // Predvolená angličtina
+                switch (type) {
+                    case "nearby_match":
+                    case "match_distance":
+                        return "You have a match nearby!";
+                    case "interests_match":
+                    case "match_interests":
+                        return "You share common interests!";
+                    case "incoming_chat":
+                    case "chat_active":
+                    case "new_message":
+                        return "Incoming chat request! User " + u + " wants to start chat with you, accept or dismiss?";
+                    default:
+                        return "You have new popup window - please open your mobile and read it";
+                }
+        }
     }
+
+
+
 }

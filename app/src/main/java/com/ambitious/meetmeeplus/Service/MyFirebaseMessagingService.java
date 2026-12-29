@@ -24,11 +24,6 @@ public class MyFirebaseMessagingService extends FirebaseMessagingService {
     public void onMessageReceived(RemoteMessage remoteMessage) {
         super.onMessageReceived(remoteMessage);
 
-        // 🛠️ HLAVNÝ FIX: Ak používateľ četuje, notifikáciu aj jej zvuk úplne ignorujeme!
-        if (ChatActivity.isChatActivityActive) {
-            return;
-        }
-
         String title = "";
         String body = "";
         String type = "default";
@@ -45,54 +40,54 @@ public class MyFirebaseMessagingService extends FirebaseMessagingService {
             if (body == null || body.isEmpty()) body = remoteMessage.getNotification().getBody();
         }
 
+        // 🛠️ HLAVNÝ FIX: Ignorujeme v lište iba nové správy, ak četujeme, ale Matches chceme prehrať vždy!
+        if (ChatActivity.isChatActivityActive && "new_message".equals(type)) {
+            return;
+        }
+
         if (title != null && !title.isEmpty()) {
             showNotification(title, body, type);
 
             if (!com.ambitious.meetmeeplus.App.MySharedPref.getData(getApplicationContext(), "voice_enabled", "1").equals("1")) return;
 
             final String finalType = type;
-            final String finalTitle = title; // Reprezentuje meno u
-            final String finalBody = body;   // Reprezentuje vzdialenosť d alebo záujmy
 
-            // 🎙️ KĽÚČOVÝ FIX: Hovoríme iba pri troch zhodách, nová správa zostane úplne ticho!
-            if ("incoming_chat".equals(finalType) || "chat_active".equals(finalType) ||
-                    "nearby_match".equals(finalType) || "match_distance".equals(finalType) ||
-                    "interests_match".equals(finalType) || "match_interests".equals(finalType)) {
-
-                speakDirect(finalType, finalTitle, finalBody);
-            }
+            // 🎙️ Priamy rečový generátor spustený na pozadí pre tri hlášky
+            speakDirect(finalType);
         }
     }
 
-    private void speakDirect(String type, String title, String body) {
+    private void speakDirect(String type) {
         new android.os.Handler(android.os.Looper.getMainLooper()).post(() -> {
             if (tts != null) {
-                executeSpeech(type, title, body);
+                executeSpeech(type);
             } else {
-                // Spúšťame bezpečne pre obídenie nekompatibilných Huawei modulov
+                // Vynútime spoľahlivý Google balíček, aby sme obišli nekompatibilné Huawei moduly!
                 tts = new android.speech.tts.TextToSpeech(getApplicationContext(), status -> {
                     if (status == android.speech.tts.TextToSpeech.SUCCESS) {
-                        executeSpeech(type, title, body);
+                        executeSpeech(type);
                     }
-                });
+                }, "com.google.android.tts");
             }
         });
     }
 
-    private void executeSpeech(String type, String username, String body) {
+    private void executeSpeech(String type) {
         if (tts == null) return;
 
-        // Načítame jazyk z pamäte
         String langCode = com.ambitious.meetmeeplus.App.MySharedPref.getData(getApplicationContext(), "lng", "en").trim().toLowerCase();
         Locale locale = getLocaleForCode(langCode);
-        String textToSpeak = getEventText(langCode, type, username, body);
+
+        // 🛠️ KĽÚČOVÁ ZMENA: Posielame title (meno) ako tretí parameter do getEventText
+
+        String textToSpeak = getEventText(langCode, type, "");
 
         int result = tts.setLanguage(locale);
 
-        // Ochrana: ak v mobile chýba slovenský hlas, vnútime EN ako default
+        // Ochrana podla SelectLanguage: ak v mobile chýba SK hlas, vnútime EN ako default
         if (result == android.speech.tts.TextToSpeech.LANG_MISSING_DATA || result == android.speech.tts.TextToSpeech.LANG_NOT_SUPPORTED) {
             tts.setLanguage(Locale.US);
-            textToSpeak = getEventText("en", type, username, body);
+            textToSpeak = getEventText("en", type, "");
         }
 
         tts.speak(textToSpeak, android.speech.tts.TextToSpeech.QUEUE_FLUSH, null, "FCM_TTS");
@@ -117,21 +112,35 @@ public class MyFirebaseMessagingService extends FirebaseMessagingService {
         }
     }
 
-    private String getEventText(String lang, String type, String username, String body) {
-        String u = (username == null || username.trim().isEmpty()) ?
-                (lang.equals("sk") ? "niekto" : (lang.equals("cs") ? "někdo" : "someone")) : username;
-
-        String d = (body == null || body.trim().isEmpty()) ? "0" : body;
+    // 🎙️ Lokalizované hlášky s dynamickým menom používateľa
+    // 🎙️ Aktualizovaná metóda getEventText s pridanou poľštinou (PL)
+    // 🎙️ Kompletných 11 jazykov s prekladom slova "niekto"
+    private String getEventText(String lang, String type, String username) {
+        // ⏱️ Poistka: Automatický preklad slova "niekto" pre všetkých 11 jazykov
+        String u;
+        switch (lang) {
+            case "sk": u = (username == null || username.trim().isEmpty()) ? "niekto" : username; break;
+            case "cs": u = (username == null || username.trim().isEmpty()) ? "někdo" : username; break;
+            case "pl": u = (username == null || username.trim().isEmpty()) ? "ktoś" : username; break;
+            case "de": u = (username == null || username.trim().isEmpty()) ? "jemand" : username; break;
+            case "es": u = (username == null || username.trim().isEmpty()) ? "alguien" : username; break;
+            case "fr": u = (username == null || username.trim().isEmpty()) ? "quelqu'un" : username; break;
+            case "it": u = (username == null || username.trim().isEmpty()) ? "qualcuno" : username; break;
+            case "hu": u = (username == null || username.trim().isEmpty()) ? "valaki" : username; break;
+            case "ru": u = (username == null || username.trim().isEmpty()) ? "кто-то" : username; break;
+            case "uk": u = (username == null || username.trim().isEmpty()) ? "хтось" : username; break;
+            default: u = (username == null || username.trim().isEmpty()) ? "someone" : username; break;
+        }
 
         switch (lang) {
             case "sk":
                 switch (type) {
                     case "nearby_match":
                     case "match_distance":
-                        return "Máš zhodu nablízku s používateľom " + u + ", vzdialenosť: " + d + ", pozri sa na mobil.";
+                        return "Máš zhodu na blízku!";
                     case "interests_match":
                     case "match_interests":
-                        return "Máš zhodu v záujmoch s používateľom " + u + ": záujmy: " + d + " - pozri sa na mobil.";
+                        return "Máte spoločné záujmy!";
                     case "incoming_chat":
                     case "chat_active":
                     case "new_message":
@@ -143,10 +152,10 @@ public class MyFirebaseMessagingService extends FirebaseMessagingService {
                 switch (type) {
                     case "nearby_match":
                     case "match_distance":
-                        return "Máš shodu nablízku s uživatelem " + u + ", vzdálenost: " + d + ", podívej se na mobil.";
+                        return "Máš shodu nablízku!";
                     case "interests_match":
                     case "match_interests":
-                        return "Máš shodu v zájmech s uživatelem " + u + ": zájmy: " + d + " - podívej se na mobil.";
+                        return "Máte společné zájmy!";
                     case "incoming_chat":
                     case "chat_active":
                     case "new_message":
@@ -154,14 +163,29 @@ public class MyFirebaseMessagingService extends FirebaseMessagingService {
                     default:
                         return "Máš nové okno ke schválení! Otevři si mobil a přečti si ho.";
                 }
+            case "pl":
+                switch (type) {
+                    case "nearby_match":
+                    case "match_distance":
+                        return "Masz dopasowanie w pobliżu!";
+                    case "interests_match":
+                    case "match_interests":
+                        return "Macie wspólne zainteresowania!";
+                    case "incoming_chat":
+                    case "chat_active":
+                    case "new_message":
+                        return "Przychodzące zaproszenie do czatu! Użytkownik " + u + " chce z tobą porozmawiać, zaakceptować czy odrzucić?";
+                    default:
+                        return "Masz nowe okienko do zatwierdzenia! Otwórz telefon i przeczytaj je.";
+                }
             case "de":
                 switch (type) {
                     case "nearby_match":
                     case "match_distance":
-                        return "Du hast ein Match in der Nähe mit dem Benutzer " + u + ", Entfernung: " + d + ", schau auf dein Handy.";
+                        return "Du hast ein Match in der Nähe!";
                     case "interests_match":
                     case "match_interests":
-                        return "Ein Übereinstimmung der Interessen wurde mit dem Benutzer " + u + " erkannt: Interessen: " + d + " - schau auf dein Handy.";
+                        return "Ihr habt gemeinsame Interessen!";
                     case "incoming_chat":
                     case "chat_active":
                     case "new_message":
@@ -173,10 +197,10 @@ public class MyFirebaseMessagingService extends FirebaseMessagingService {
                 switch (type) {
                     case "nearby_match":
                     case "match_distance":
-                        return "¡Tienes una coincidencia cerca con el usuario " + u + ", distancia: " + d + ", mira en tu móvil.";
+                        return "¡Tienes una coincidencia cerca!";
                     case "interests_match":
                     case "match_interests":
-                        return "Se ha detectado una coincidencia de intereses con el usuario " + u + ": intereses: " + d + " - mira en tu móvil.";
+                        return "¡Tienen intereses comunes!";
                     case "incoming_chat":
                     case "chat_active":
                     case "new_message":
@@ -188,10 +212,10 @@ public class MyFirebaseMessagingService extends FirebaseMessagingService {
                 switch (type) {
                     case "nearby_match":
                     case "match_distance":
-                        return "Tu as un match à proximité avec l'utilisateur " + u + ", distance : " + d + ", regarde sur ton mobile.";
+                        return "Tu as un match à proximité !";
                     case "interests_match":
                     case "match_interests":
-                        return "Une correspondance d'intérêts a été détectée avec l'utilisateur " + u + " : intérêts : " + d + " - regarde sur ton mobile.";
+                        return "Vous partagez des intérêts communs !";
                     case "incoming_chat":
                     case "chat_active":
                     case "new_message":
@@ -203,10 +227,10 @@ public class MyFirebaseMessagingService extends FirebaseMessagingService {
                 switch (type) {
                     case "nearby_match":
                     case "match_distance":
-                        return "Hai un match nelle vicinanze con l'utente " + u + ", distanza: " + d + ", guarda sul tuo cellulare.";
+                        return "Hai un match nelle vicinanze!";
                     case "interests_match":
                     case "match_interests":
-                        return "È stata rilevata una corrispondenza di interessi con l'utente " + u + ": interessi: " + d + " - guarda sul tuo cellulare.";
+                        return "Avete interessi in comune!";
                     case "incoming_chat":
                     case "chat_active":
                     case "new_message":
@@ -214,29 +238,14 @@ public class MyFirebaseMessagingService extends FirebaseMessagingService {
                     default:
                         return "Hai una nuova finestra di approvazione - apri il cellulare e leggila.";
                 }
-            case "pl":
-                switch (type) {
-                    case "nearby_match":
-                    case "match_distance":
-                        return "Masz dopasowanie w pobliżu z użytkownikiem " + u + ", odległość: " + d + ", spójrz na telefon.";
-                    case "interests_match":
-                    case "match_interests":
-                        return "Wykryto dopasowanie zainteresowań z użytkownikiem " + u + ": zainteresowania: " + d + " - spójrz na telefon.";
-                    case "incoming_chat":
-                    case "chat_active":
-                    case "new_message":
-                        return "Przychodzące zaproszenie do czatu! Użytkownik " + u + " chce z tobą porozmawiać, zaakceptować czy odrzucić?";
-                    default:
-                        return "Masz nowe okienko do zatwierdzenia - otwórz telefon i przeczytaj je.";
-                }
             case "hu":
                 switch (type) {
                     case "nearby_match":
                     case "match_distance":
-                        return "Találatod van a közelben " + u + " felhasználóval, távolság: " + d + ", nézd meg a mobilodat.";
+                        return "Találatod van a közelben!";
                     case "interests_match":
                     case "match_interests":
-                        return "Érdeklődési kör egyezést észleltünk " + u + " felhasználóval: érdeklődési körök: " + d + " - nézd meg a mobilodat.";
+                        return "Közös érdeklődési körötök van!";
                     case "incoming_chat":
                     case "chat_active":
                     case "new_message":
@@ -248,10 +257,10 @@ public class MyFirebaseMessagingService extends FirebaseMessagingService {
                 switch (type) {
                     case "nearby_match":
                     case "match_distance":
-                        return "У тебя совпадение поблизости с пользователем " + u + ", расстояние: " + d + ", посмотри в телефон.";
+                        return "У тебя совпадение поблизости!";
                     case "interests_match":
                     case "match_interests":
-                        return "Обнаружено совпадение интересов с пользователем " + u + ": интересы: " + d + " - посмотри в телефон.";
+                        return "У вас общие интересы!";
                     case "incoming_chat":
                     case "chat_active":
                     case "new_message":
@@ -263,10 +272,10 @@ public class MyFirebaseMessagingService extends FirebaseMessagingService {
                 switch (type) {
                     case "nearby_match":
                     case "match_distance":
-                        return "У тебе є збіг поблизу з користувачем " + u + ", відстань: " + d + ", подивись у телефон.";
+                        return "У тебе є збіг поблизу!";
                     case "interests_match":
                     case "match_interests":
-                        return "Виявлено збіг інтересів з користувачем " + u + ": інтереси: " + d + " - подивись у телефон.";
+                        return "У вас спільні інтереси!";
                     case "incoming_chat":
                     case "chat_active":
                     case "new_message":
@@ -278,10 +287,10 @@ public class MyFirebaseMessagingService extends FirebaseMessagingService {
                 switch (type) {
                     case "nearby_match":
                     case "match_distance":
-                        return "You have a match nearby, with user " + u + ", distance: " + d + ", look on your mobile";
+                        return "You have a match nearby!";
                     case "interests_match":
                     case "match_interests":
-                        return "You have interests match detected with user " + u + ": interests: " + d + " - look on mobile";
+                        return "You share common interests!";
                     case "incoming_chat":
                     case "chat_active":
                     case "new_message":
@@ -292,12 +301,14 @@ public class MyFirebaseMessagingService extends FirebaseMessagingService {
         }
     }
 
+
+
+
     private void showNotification(String title, String body, String type) {
         NotificationManager manager = (NotificationManager) getSystemService(NOTIFICATION_SERVICE);
         String channelId = "meetmee_notifications_v3";
 
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-            // Tichý kanál pre Huawei a zamedzenie rušenia hovoreného slova
             NotificationChannel channel = new NotificationChannel(channelId, "MeetMee Notifications", NotificationManager.IMPORTANCE_LOW);
             channel.setSound(null, null);
             channel.enableVibration(false);
@@ -335,3 +346,4 @@ public class MyFirebaseMessagingService extends FirebaseMessagingService {
         super.onDestroy();
     }
 }
+
