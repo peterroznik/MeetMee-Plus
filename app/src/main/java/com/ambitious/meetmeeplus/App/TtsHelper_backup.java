@@ -8,45 +8,84 @@ import android.util.Log;
 
 import java.util.Locale;
 
-public class TtsHelper {
-    private static TtsHelper instance;
+public class TtsHelper_backup {
+    private static TtsHelper_backup instance;
     private TextToSpeech tts;
     private boolean isInitialized = false;
 
+    // Počítadlá pokusov pre asynchrónny štart
+    private int initRetryCount = 0;
+    private int rawRetryCount = 0;
 
-    private TtsHelper(Context context) {
-        tts = new TextToSpeech(context.getApplicationContext(), status -> {
+    private TtsHelper_backup(Context context) {
+        tts = new TextToSpeech(context, status -> {
             if (status == TextToSpeech.SUCCESS) {
                 isInitialized = true;
-                Log.d("TtsHelper", "Engine úspešne spustený.");
+                Log.d("TtsHelper", "Engine úspešne spustený s kvalitným hlasom.");
+            } else {
+                Log.e("TtsHelper", "CHYBA: Inicializácia TextToSpeech zlyhala: " + status);
             }
         });
     }
 
-    public static synchronized TtsHelper getInstance(Context context) {
+    public static synchronized TtsHelper_backup getInstance(Context context) {
         if (instance == null) {
-            instance = new TtsHelper(context);
+            instance = new TtsHelper_backup(context);
         }
         return instance;
     }
 
-    // 🎙️ Hlavná metóda na prečítanie ľubovoľného textu podľa typu udalosti
+    // 🎙️ VRÁTENÁ METÓDA PRE HLÁŠKY V MAIN_ACTIVITY A SLUŽBÁCH
     public void speakEvent(Context context, String eventType) {
-        if (!isInitialized || tts == null) return;
+        if (tts == null) return;
 
-        String langCode = getData(context, "lng", "en").toLowerCase();
+        // ⏱️ OCHRANA: Ak engine ešte neštartoval, počkáme 1.5 sekundy a skúsime znova (max 3-krát)
+        if (!isInitialized) {
+            if (initRetryCount < 3) {
+                initRetryCount++;
+                Log.w("TtsHelper", "Čakám na štart hlasu speakEvent (pokus " + initRetryCount + ")...");
+                new android.os.Handler(android.os.Looper.getMainLooper()).postDelayed(() -> {
+                    speakEvent(context, eventType);
+                }, 1500);
+            } else {
+                initRetryCount = 0;
+            }
+            return;
+        }
+        initRetryCount = 0;
+
+        String langCode = getData(context, "lng", "en").trim().toLowerCase();
         Locale locale = getLocale(langCode);
         String textToSpeak = getEventText(langCode, eventType);
+
+        Log.d("TtsHelper", "Načítaný jazyk: " + langCode + " | Hláška: " + textToSpeak);
 
         int result = tts.setLanguage(locale);
         if (result != TextToSpeech.LANG_MISSING_DATA && result != TextToSpeech.LANG_NOT_SUPPORTED) {
             tts.speak(textToSpeak, TextToSpeech.QUEUE_FLUSH, null, "event_speech");
+        } else {
+            Log.e("TtsHelper", "Chyba: Jazyk " + langCode + " nie je podporovaný.");
         }
     }
 
     // 🎙️ Metóda na prečítanie konkrétnej prijatej správy v chate
     public void speakRawText(Context context, String text) {
-        if (!isInitialized || tts == null || text == null) return;
+        if (tts == null || text == null) return;
+
+        // ⏱️ OCHRANA: Čakacia slučka pre čítanie prijatých správ (max 3-krát)
+        if (!isInitialized) {
+            if (rawRetryCount < 3) {
+                rawRetryCount++;
+                Log.w("TtsHelper", "Čakám na štart hlasu speakRawText (pokus " + rawRetryCount + ")...");
+                new android.os.Handler(android.os.Looper.getMainLooper()).postDelayed(() -> {
+                    speakRawText(context, text);
+                }, 1500);
+            } else {
+                rawRetryCount = 0;
+            }
+            return;
+        }
+        rawRetryCount = 0;
 
         String langCode = getData(context, "lng", "en").toLowerCase();
         Locale locale = getLocale(langCode);
@@ -54,11 +93,14 @@ public class TtsHelper {
         int result = tts.setLanguage(locale);
         if (result != TextToSpeech.LANG_MISSING_DATA && result != TextToSpeech.LANG_NOT_SUPPORTED) {
             tts.speak(text, TextToSpeech.QUEUE_FLUSH, null, "raw_speech");
+        } else {
+            Log.e("TtsHelper", "Chyba: Jazyk " + langCode + " nie je podporovaný pre čítanie správy!");
         }
     }
 
     private Locale getLocale(String langCode) {
         switch (langCode) {
+            case "en": return Locale.US;
             case "sk": return new Locale("sk", "SK");
             case "cs": return new Locale("cs", "CZ");
             case "de": return Locale.GERMAN;
@@ -73,13 +115,10 @@ public class TtsHelper {
         }
     }
 
-    // Databáza preložených fráz pre tvoje udalosti
     private String getEventText(String lang, String eventType) {
-        boolean isDistance = "match_distance".equals(eventType);
-        boolean isInterests = "match_interests".equals(eventType);
-        boolean isNewMsg = "new_message".equals(eventType);
+        boolean isDistance = "match_distance".equals(eventType) || "nearby_match".equals(eventType);
+        boolean isInterests = "match_interests".equals(eventType) || "interests_match".equals(eventType);
         boolean isIncomingChat = "incoming_chat".equals(eventType);
-
 
         switch (lang) {
             case "sk":
@@ -138,7 +177,6 @@ public class TtsHelper {
                 if (isIncomingChat) return "Incoming chat request!";
                 return "New message!";
         }
-
     }
 
     public void shutdown() {

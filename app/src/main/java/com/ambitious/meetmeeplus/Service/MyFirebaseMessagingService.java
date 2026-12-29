@@ -3,10 +3,13 @@ package com.ambitious.meetmeeplus.Service;
 import android.app.NotificationChannel;
 import android.app.NotificationManager;
 import android.app.PendingIntent;
+import android.content.Context;
 import android.content.Intent;
 import android.os.Build;
+import android.util.Log;
 import androidx.core.app.NotificationCompat;
 import com.ambitious.meetmeeplus.Activity.HomeActivity;
+import com.ambitious.meetmeeplus.Activity.ChatActivity;
 import com.ambitious.meetmeeplus.R;
 import com.google.firebase.messaging.FirebaseMessagingService;
 import com.google.firebase.messaging.RemoteMessage;
@@ -25,7 +28,6 @@ public class MyFirebaseMessagingService extends FirebaseMessagingService {
         String body = "";
         String type = "default";
 
-        // 1. Skontrolujeme dáta z našich Cloud funkcií (data payload) [1.1.2]
         if (remoteMessage.getData().size() > 0) {
             Map<String, String> data = remoteMessage.getData();
             type = data.get("type");
@@ -33,86 +35,147 @@ public class MyFirebaseMessagingService extends FirebaseMessagingService {
             body = data.get("body");
         }
 
-        // 2. FALLBACK: Ak sú prázdne, načítame dáta z Firebase konzoly (notification payload) [1.1.2]
         if (remoteMessage.getNotification() != null) {
             if (title == null || title.isEmpty()) title = remoteMessage.getNotification().getTitle();
             if (body == null || body.isEmpty()) body = remoteMessage.getNotification().getBody();
         }
 
-        // 3. Bezpečne zobrazíme notifikáciu a vygenerujeme náš vlastný text pre hlas!
+        // 🛠️ HLAVNÝ FIX: Ignorujeme v lište iba nové správy, ak četujeme, ale Matches chceme prehrať vždy!
+        if (ChatActivity.isChatActivityActive && "new_message".equals(type)) {
+            return;
+        }
+
         if (title != null && !title.isEmpty()) {
             showNotification(title, body, type);
 
-            // Generujeme prispôsobený text pre hlasový výstup [1.1.2]
-            String ttsText = "";
+            if (!com.ambitious.meetmeeplus.App.MySharedPref.getData(getApplicationContext(), "voice_enabled", "1").equals("1")) return;
 
-            if ("incoming_chat".equals(type) || "new_message".equals(type)) {
-                String isChatOn = com.ambitious.meetmeeplus.App.MySharedPref.getData(getApplicationContext(), "isChatOn", "0");
+            final String finalType = type;
 
-                if ("1".equals(isChatOn)) {
-                    // Sme v aktívnom čate -> prečítame reálnu správu [1.1.2]
-                    ttsText = body;
-                } else {
-                    // Sme mimo čatu -> ohlásime prichádzajúcu žiadosť o čet [1.1.2]
-                    ttsText = "INCOMING CHAT REQUEST! User " + title + " wants to chat with you! ACCEPT or DISMISS?";
-                }
-            } else if ("nearby_match".equals(type)) {
-                ttsText = "Nearby match detected. " + body;
-            } else if ("interests_match".equals(type)) {
-                ttsText = "Interests match detected. " + body;
-            } else {
-                // Pre akýkoľvek iný typ (alebo test z konzoly) prečítame len samotné telo správy [1.1.2]
-                ttsText = body;
-            }
-
-            if (ttsText != null && !ttsText.isEmpty()) {
-                // 🛠️ KĽÚČOVÝ FIX: Voláme speakText s ttsText, nie s body!
-                speakText(ttsText);
-            }
+            // 🎙️ Priamy rečový generátor spustený na pozadí pre tri hlášky
+            speakDirect(finalType);
         }
     }
 
-
-    private void speakText(String text) {
-
-        if (!com.ambitious.meetmeeplus.App.MySharedPref.getData(getApplicationContext(), "voice_enabled", "1").equals("1")) return;
-
-
-        // 🛠️ KĽÚČOVÝ FIX: Spustíme inicializáciu na hlavnom vlákne (UI Thread) [1.1]
-
+    private void speakDirect(String type) {
         new android.os.Handler(android.os.Looper.getMainLooper()).post(() -> {
-
             if (tts != null) {
-
-                tts.speak(text, android.speech.tts.TextToSpeech.QUEUE_FLUSH, null, "MeetMeeTTS");
-
+                executeSpeech(type);
             } else {
-
+                // Vynútime spoľahlivý Google balíček, aby sme obišli nekompatibilné Huawei moduly!
                 tts = new android.speech.tts.TextToSpeech(getApplicationContext(), status -> {
-
                     if (status == android.speech.tts.TextToSpeech.SUCCESS) {
-
-                        tts.setLanguage(Locale.US);
-
-                        tts.speak(text, android.speech.tts.TextToSpeech.QUEUE_FLUSH, null, "MeetMeeTTS");
-
+                        executeSpeech(type);
                     }
-
-                });
-
+                }, "com.google.android.tts");
             }
-
         });
+    }
 
+    private void executeSpeech(String type) {
+        if (tts == null) return;
+
+        String langCode = com.ambitious.meetmeeplus.App.MySharedPref.getData(getApplicationContext(), "lng", "en").trim().toLowerCase();
+        Locale locale = getLocaleForCode(langCode);
+
+        // 🛠️ KĽÚČOVÁ ZMENA: Posielame title (meno) ako tretí parameter do getEventText
+
+        String textToSpeak = getEventText(langCode, type, "");
+
+        int result = tts.setLanguage(locale);
+
+        // Ochrana podla SelectLanguage: ak v mobile chýba SK hlas, vnútime EN ako default
+        if (result == android.speech.tts.TextToSpeech.LANG_MISSING_DATA || result == android.speech.tts.TextToSpeech.LANG_NOT_SUPPORTED) {
+            tts.setLanguage(Locale.US);
+            textToSpeak = getEventText("en", type, "");
+        }
+
+        tts.speak(textToSpeak, android.speech.tts.TextToSpeech.QUEUE_FLUSH, null, "FCM_TTS");
+
+        Log.d("FCM_TTS", "=== HLAS NA POZADÍ === Typ: [" + type + "] | Jazyk: [" + langCode + "] | Text: [" + textToSpeak + "]");
+    }
+
+    private Locale getLocaleForCode(String langCode) {
+        switch (langCode) {
+            case "en": return Locale.US;
+            case "sk": return new Locale("sk", "SK");
+            case "cs": return new Locale("cs", "CZ");
+            case "de": return Locale.GERMAN;
+            case "es": return new Locale("es", "ES");
+            case "fr": return Locale.FRENCH;
+            case "it": return Locale.ITALIAN;
+            case "pl": return new Locale("pl", "PL");
+            case "hu": return new Locale("hu", "HU");
+            case "ru": return new Locale("ru", "RU");
+            case "uk": return new Locale("uk", "UA");
+            default: return Locale.US;
+        }
+    }
+
+    // 🎙️ Lokalizované hlášky s dynamickým menom používateľa
+    private String getEventText(String lang, String type, String username) {
+        // ⏱️ Poistka: Ak meno chýba, nahradíme ho slovom "niekto" / "someone" podla jazyka
+        String u = (username == null || username.trim().isEmpty()) ?
+                (lang.equals("sk") ? "niekto" : (lang.equals("cs") ? "někdo" : "someone")) : username;
+
+        switch (lang) {
+            case "sk":
+                switch (type) {
+                    case "nearby_match":
+                    case "match_distance":
+                        return "Máš zhodu na blízku!";
+                    case "interests_match":
+                    case "match_interests":
+                        return "Máte spoločné záujmy!";
+                    case "incoming_chat":
+                    case "chat_active":
+                    case "new_message":
+                        return "Prichádzajúca požiadavka na čet! Používateľ " + u + " s tebou chce četovať, prijať alebo odmietnuť?";
+                    default:
+                        return "Máš nové okno na schválenie! Otvor si mobil a prečítaj ho.";
+                }
+            case "cs":
+                switch (type) {
+                    case "nearby_match":
+                    case "match_distance":
+                        return "Máš shodu nablízku!";
+                    case "interests_match":
+                    case "match_interests":
+                        return "Máte společné zájmy!";
+                    case "incoming_chat":
+                    case "chat_active":
+                    case "new_message":
+                        return "Příchozí požadavek na chat! Uživatel " + u + " s tebou chce chatovat, přijmout nebo odmítnout?";
+                    default:
+                        return "Máš nové okno ke schválení! Otevři si mobil a přečti si ho.";
+                }
+            default: // Predvolená angličtina (tvoj presný formát)
+                switch (type) {
+                    case "nearby_match":
+                    case "match_distance":
+                        return "You have a match nearby!";
+                    case "interests_match":
+                    case "match_interests":
+                        return "You share common interests!";
+                    case "incoming_chat":
+                    case "chat_active":
+                    case "new_message":
+                        return "Incoming chat request! User " + u + " wants to start chat with you, accept or dismiss?";
+                    default:
+                        return "You have new popup window - please open your mobile and read it";
+                }
+        }
     }
 
 
     private void showNotification(String title, String body, String type) {
         NotificationManager manager = (NotificationManager) getSystemService(NOTIFICATION_SERVICE);
-        String channelId = "meetmee_notifications_v3"; // Nový kanál aktivuje zablokovaný zvuk na Samsungu! [1.1.2]
+        String channelId = "meetmee_notifications_v3";
 
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-            NotificationChannel channel = new NotificationChannel(channelId, "MeetMee Notifications", NotificationManager.IMPORTANCE_HIGH);
+            NotificationChannel channel = new NotificationChannel(channelId, "MeetMee Notifications", NotificationManager.IMPORTANCE_LOW);
+            channel.setSound(null, null);
+            channel.enableVibration(false);
             manager.createNotificationChannel(channel);
         }
 
@@ -127,7 +190,7 @@ public class MyFirebaseMessagingService extends FirebaseMessagingService {
                 .setContentTitle(title)
                 .setContentText(body)
                 .setAutoCancel(true)
-                .setPriority(NotificationCompat.PRIORITY_HIGH)
+                .setPriority(NotificationCompat.PRIORITY_LOW)
                 .setContentIntent(pendingIntent);
 
         int notificationId = 99;
@@ -138,5 +201,13 @@ public class MyFirebaseMessagingService extends FirebaseMessagingService {
         manager.notify(notificationId, builder.build());
     }
 
-
+    @Override
+    public void onDestroy() {
+        if (tts != null) {
+            tts.stop();
+            tts.shutdown();
+        }
+        super.onDestroy();
+    }
 }
+
