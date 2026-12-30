@@ -131,34 +131,31 @@ public class ChatActivity extends AppCompatActivity implements View.OnClickListe
         if (chatListener == null) {
             chatListener = com.ambitious.meetmeeplus.App.FirestoreHelper.listenForChat(sender_id, receiver_id, new com.ambitious.meetmeeplus.App.FirestoreHelper.FirestoreCallback<java.util.List<com.ambitious.meetmeeplus.Result.ChatResult>>() {
 
+                // Súbor: ChatActivity.java -> Vo vnútri metódy onResume() -> onSuccess()
+
                 @Override
                 public void onSuccess(java.util.List<com.ambitious.meetmeeplus.Result.ChatResult> result) {
                     ChatLVAdapter adapter = new ChatLVAdapter(ChatActivity.this, result);
                     chatRecyclerView.setAdapter(adapter);
                     chatRecyclerView.setSelection(adapter.getCount() - 1);
 
-                    // 🔬 DIAGNOSTIKA 1: Zistíme, či Firestore reaguje na novú správu
                     int currentCount = result.size();
-                    Log.d("Chat_TTS", "onSuccess vyvolaný! Správy na displeji: " + currentCount + " | Predchádzajúci stav: " + previousMessageCount);
-
                     if (previousMessageCount != -1 && currentCount > previousMessageCount) {
                         com.ambitious.meetmeeplus.Result.ChatResult lastMessage = result.get(currentCount - 1);
 
                         if (lastMessage != null && lastMessage.getSenderId() != null) {
-                            // 🔬 DIAGNOSTIKA 2: Porovnanie ID odosielateľa a príjemcu
-                            Log.d("Chat_TTS", "Nová správa zachytená! Odosielateľ: [" + lastMessage.getSenderId() + "] | Moje ID: [" + sender_id + "]");
-
-                            // Správu prečítame iba vtedy, ak ju poslal partner (nie my sami)
                             if (sender_id != null && !sender_id.equals(lastMessage.getSenderId())) {
-                                Log.d("Chat_TTS", "Správu poslal partner. Volám speakText() s textom: [" + lastMessage.getChatMessage() + "]");
-                                speakText(lastMessage.getChatMessage());
-                            } else {
-                                Log.d("Chat_TTS", "Správu si poslal ty, ticho ignorujem čítanie.");
+
+                                // 🎙️ KĽÚČOVÝ FIX: Od-escapujeme text správy z databázy späť na slovenčinu s mäkčeňmi!
+                                String cleanMessage = org.apache.commons.lang3.StringEscapeUtils.unescapeJava(lastMessage.getChatMessage());
+
+                                speakText(cleanMessage); // Spustí rečový modul s čistým textom správy
                             }
                         }
                     }
-                    previousMessageCount = currentCount; // Aktualizujeme počet správ
+                    previousMessageCount = currentCount;
                 }
+
 
                 @Override
                 public void onFailure(String errorMessage) {
@@ -247,12 +244,29 @@ public class ChatActivity extends AppCompatActivity implements View.OnClickListe
     }
 
     private void getUsersCall(final View v) {
+
         com.ambitious.meetmeeplus.App.FirestoreHelper.getUserProfile(receiver_id, new com.ambitious.meetmeeplus.App.FirestoreHelper.FirestoreCallback<JSONObject>() {
+
             @Override
+
             public void onSuccess(JSONObject object) {
+
+                // 🛠️ KĽÚČOVÁ POISTKA PROTI PÁDU: Ak profil neexistuje, bezpečne vyskočíme z metódy bez crashu!
+
+                if (object == null) {
+
+                    Log.e("ChatActivity", "Chyba: Profil používateľa v databáze neexistuje.");
+
+                    return;
+
+                }
+
                 try {
+
                     txt_name.setText(object.optString("name", name));
+
                     String dobStr = object.optString("dob", "");
+
                     if (dobStr.contains("-")) {
                         String[] parts = dobStr.split("-");
                         if (parts.length == 3 && android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.O) {
@@ -301,17 +315,17 @@ public class ChatActivity extends AppCompatActivity implements View.OnClickListe
         });
     }
 
+    // Súbor: ChatActivity.java -> Metóda: speakText (Prepíš celú metódu)
     private void speakText(String text) {
         if (!getData(this, "voice_enabled", "1").equals("1") || text == null) return;
 
         new android.os.Handler(android.os.Looper.getMainLooper()).post(() -> {
             if (tts == null) return;
 
-            // Ochrana na asynchrónny štart reči
             if (!isTtsInitialized) {
                 if (ttsRetryCount < 3) {
                     ttsRetryCount++;
-                    Log.w("ChatActivity_TTS", "Rečový modul nie je pripravený, čakám na štart (pokus " + ttsRetryCount + ")...");
+                    Log.w("ChatActivity_TTS", "Rečový modul nie je pripravený, čakám na štart...");
                     new android.os.Handler(android.os.Looper.getMainLooper()).postDelayed(() -> {
                         speakText(text);
                     }, 1500);
@@ -322,26 +336,32 @@ public class ChatActivity extends AppCompatActivity implements View.OnClickListe
             }
             ttsRetryCount = 0;
 
-            // Za túto bezpečnú verziu s poistkou:
-
-            String savedLng = getData(this, "lng", "en");
-
-            String langCode = (savedLng == null) ? "en" : savedLng.trim().toLowerCase();
-
-
+            // 🎙️ NATÍVNY FIX: Načítame vybraný jazyk priamo zo systému aplikácie bez SharedPrefs!
+            String langCode = "en";
+            try {
+                langCode = androidx.appcompat.app.AppCompatDelegate.getApplicationLocales().toLanguageTags();
+                if (langCode == null || langCode.isEmpty()) {
+                    langCode = this.getResources().getConfiguration().locale.getLanguage();
+                }
+                if (langCode.contains("-")) {
+                    langCode = langCode.split("-")[0];
+                }
+            } catch (Exception e) {
+                langCode = "en";
+            }
+            langCode = langCode.trim().toLowerCase();
 
             Locale locale = getLocaleForCode(langCode);
-            Log.d("ChatActivity_TTS", "Načítaný jazyk z pamäte: " + langCode + " | Nastavujem locale: " + locale);
 
             int result = tts.setLanguage(locale);
             if (result == android.speech.tts.TextToSpeech.LANG_MISSING_DATA || result == android.speech.tts.TextToSpeech.LANG_NOT_SUPPORTED) {
-                Log.w("ChatActivity_TTS", "Hlasový balík pre " + langCode + " chýba, prepínam na Locale.US");
-                tts.setLanguage(Locale.US);
+                tts.setLanguage(Locale.US); // Fallback do EN ak chýba SK hlas
             }
 
             tts.speak(text, android.speech.tts.TextToSpeech.QUEUE_FLUSH, null, "ChatActivityTTS");
         });
     }
+
 
     private Locale getLocaleForCode(String langCode) {
         switch (langCode) {

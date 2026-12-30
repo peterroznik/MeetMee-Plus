@@ -1,4 +1,3 @@
-/*
 package com.ambitious.meetmeeplus.Service;
 
 import android.app.NotificationChannel;
@@ -25,6 +24,11 @@ public class MyFirebaseMessagingService extends FirebaseMessagingService {
     public void onMessageReceived(RemoteMessage remoteMessage) {
         super.onMessageReceived(remoteMessage);
 
+        // 🛠️ HLAVNÝ FIX: Ak používateľ četuje, pushku a jej zvuky úplne ignorujeme!
+        if (ChatActivity.isChatActivityActive) {
+            return;
+        }
+
         String title = "";
         String body = "";
         String type = "default";
@@ -41,11 +45,6 @@ public class MyFirebaseMessagingService extends FirebaseMessagingService {
             if (body == null || body.isEmpty()) body = remoteMessage.getNotification().getBody();
         }
 
-        // 🛠️ HLAVNÝ FIX: Ignorujeme v lište iba nové správy, ak četujeme, ale Matches chceme prehrať vždy!
-        if (ChatActivity.isChatActivityActive && "new_message".equals(type)) {
-            return;
-        }
-
         if (title != null && !title.isEmpty()) {
             showNotification(title, body, type);
 
@@ -58,34 +57,47 @@ public class MyFirebaseMessagingService extends FirebaseMessagingService {
         }
     }
 
+    // Súbor: MyFirebaseMessagingService.java -> Metóda: speakDirect()
     private void speakDirect(String type) {
         new android.os.Handler(android.os.Looper.getMainLooper()).post(() -> {
             if (tts != null) {
                 executeSpeech(type);
             } else {
-                // Vynútime spoľahlivý Google balíček, aby sme obišli nekompatibilné Huawei moduly!
+                // 🛠️ VYMAZAL SOM BALÍČEK PRE KOMPATIBILITU S HUAWEI:
                 tts = new android.speech.tts.TextToSpeech(getApplicationContext(), status -> {
                     if (status == android.speech.tts.TextToSpeech.SUCCESS) {
                         executeSpeech(type);
                     }
-                }, "com.google.android.tts");
+                }); // 👈 KĽÚČOVÝ FIX: Uzatvorené čistou });
             }
         });
     }
 
+
     private void executeSpeech(String type) {
         if (tts == null) return;
 
-        String langCode = com.ambitious.meetmeeplus.App.MySharedPref.getData(getApplicationContext(), "lng", "en").trim().toLowerCase();
+        // 🎙️ NATÍVNY FIX: Načítame aktuálny jazyk priamo z prostriedkov aplikácie bez SharedPrefs!
+        String langCode = "en";
+        try {
+            langCode = androidx.appcompat.app.AppCompatDelegate.getApplicationLocales().toLanguageTags();
+            if (langCode == null || langCode.isEmpty()) {
+                langCode = getApplicationContext().getResources().getConfiguration().locale.getLanguage();
+            }
+            if (langCode.contains("-")) {
+                langCode = langCode.split("-")[0]; // Získa "sk" z "sk-SK"
+            }
+        } catch (Exception e) {
+            langCode = "en";
+        }
+        langCode = langCode.trim().toLowerCase();
+
         Locale locale = getLocaleForCode(langCode);
-
-        // 🛠️ KĽÚČOVÁ ZMENA: Posielame title (meno) ako tretí parameter do getEventText
-
-        String textToSpeak = getEventText(langCode, type, "");
+        String textToSpeak = getEventText(langCode, type, ""); // Posielame "" pre prázdne meno u
 
         int result = tts.setLanguage(locale);
 
-        // Ochrana podla SelectLanguage: ak v mobile chýba SK hlas, vnútime EN ako default
+        // Ochrana podla SelectLanguage: ak v mobile chýba slovenský hlas, vnútime EN (Locale.US) ako default
         if (result == android.speech.tts.TextToSpeech.LANG_MISSING_DATA || result == android.speech.tts.TextToSpeech.LANG_NOT_SUPPORTED) {
             tts.setLanguage(Locale.US);
             textToSpeak = getEventText("en", type, "");
@@ -113,9 +125,8 @@ public class MyFirebaseMessagingService extends FirebaseMessagingService {
         }
     }
 
-    // 🎙️ Lokalizované hlášky s dynamickým menom používateľa
+    // 🎙️ Tvoj presný formát s 3 parametrami (lang, type, username)
     private String getEventText(String lang, String type, String username) {
-        // ⏱️ Poistka: Ak meno chýba, nahradíme ho slovom "niekto" / "someone" podla jazyka
         String u = (username == null || username.trim().isEmpty()) ?
                 (lang.equals("sk") ? "niekto" : (lang.equals("cs") ? "někdo" : "someone")) : username;
 
@@ -150,7 +161,7 @@ public class MyFirebaseMessagingService extends FirebaseMessagingService {
                     default:
                         return "Máš nové okno ke schválení! Otevři si mobil a přečti si ho.";
                 }
-            default: // Predvolená angličtina (tvoj presný formát)
+            default: // Predvolená angličtina
                 switch (type) {
                     case "nearby_match":
                     case "match_distance":
@@ -168,12 +179,12 @@ public class MyFirebaseMessagingService extends FirebaseMessagingService {
         }
     }
 
-
     private void showNotification(String title, String body, String type) {
         NotificationManager manager = (NotificationManager) getSystemService(NOTIFICATION_SERVICE);
         String channelId = "meetmee_notifications_v3";
 
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            // Tichý režim kanála, aby sa nebili systémové zvuky s TTS
             NotificationChannel channel = new NotificationChannel(channelId, "MeetMee Notifications", NotificationManager.IMPORTANCE_LOW);
             channel.setSound(null, null);
             channel.enableVibration(false);
@@ -211,5 +222,3 @@ public class MyFirebaseMessagingService extends FirebaseMessagingService {
         super.onDestroy();
     }
 }
-
-*/

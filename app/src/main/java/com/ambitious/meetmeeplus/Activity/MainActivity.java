@@ -174,12 +174,15 @@ public class MainActivity extends AppCompatActivity implements OnMapReadyCallbac
                         if (dc.getType() == DocumentChange.Type.ADDED || dc.getType() == DocumentChange.Type.MODIFIED) {
                             if ("distance_matched".equals(status)) {
                                 showDistanceMatchPopup(matchId);
+
                             } else if ("chat_active".equals(status)) {
                                 if (activeDialog != null) activeDialog.dismiss();
                                 startChatActivity(matchId);
+
                             }
                         } else if (dc.getType() == DocumentChange.Type.REMOVED) {
                             if (activeDialog != null) { activeDialog.dismiss(); activeDialog = null; }
+
                         }
                     }
                 });
@@ -245,59 +248,7 @@ public class MainActivity extends AppCompatActivity implements OnMapReadyCallbac
                 .addOnFailureListener(e -> Log.e("MainActivity", "Chyba pri zápise polohy", e));
     }
 
-    // 🎙️ Lokalizované hlášky s dynamickým menom používateľa
-    private String getEventText(String lang, String type, String username) {
-        // ⏱️ Poistka: Ak meno chýba, nahradíme ho slovom "niekto" / "someone" podla jazyka
-        String u = (username == null || username.trim().isEmpty()) ?
-                (lang.equals("sk") ? "niekto" : (lang.equals("cs") ? "někdo" : "someone")) : username;
 
-        switch (lang) {
-            case "sk":
-                switch (type) {
-                    case "nearby_match":
-                    case "match_distance":
-                        return "Máš zhodu na blízku!";
-                    case "interests_match":
-                    case "match_interests":
-                        return "Máte spoločné záujmy!";
-                    case "incoming_chat":
-                    case "chat_active":
-                    case "new_message":
-                        return "Prichádzajúca požiadavka na čet! Používateľ " + u + " s tebou chce četovať, prijať alebo odmietnuť?";
-                    default:
-                        return "Máš nové okno na schválenie! Otvor si mobil a prečítaj ho.";
-                }
-            case "cs":
-                switch (type) {
-                    case "nearby_match":
-                    case "match_distance":
-                        return "Máš shodu nablízku!";
-                    case "interests_match":
-                    case "match_interests":
-                        return "Máte společné zájmy!";
-                    case "incoming_chat":
-                    case "chat_active":
-                    case "new_message":
-                        return "Příchozí požadavek na chat! Uživatel " + u + " s tebou chce chatovat, přijmout nebo odmítnout?";
-                    default:
-                        return "Máš nové okno ke schválení! Otevři si mobil a přečti si ho.";
-                }
-            default: // Predvolená angličtina (tvoj presný formát)
-                switch (type) {
-                    case "nearby_match":
-                    case "match_distance":
-                        return "You have a match nearby!";
-                    case "interests_match":
-                    case "match_interests":
-                        return "You share common interests!";
-                    case "incoming_chat":
-                    case "chat_active":
-                    case "new_message":
-                        return "Incoming chat request! User " + u + " wants to start chat with you, accept or dismiss?";
-                    default:
-                        return "You have new popup window - please open your mobile and read it";
-                }
-        }
-    }
+
 
 }
