@@ -224,4 +224,18 @@ public class ChatResult {
     public void setTimeAgo(String timeAgo) {
         this.timeAgo = timeAgo;
     }
+
+    // 1. Uisti sa, že na vrchu triedy máš zadefinovanú premennú (ak tam chýba):
+
+    private long timestamp;
+
+
+// 2. Pridaj túto getter funkciu priamo do triedy ChatResult:
+
+    public long getTimestamp() {
+
+        return timestamp;
+
+    }
+
 }

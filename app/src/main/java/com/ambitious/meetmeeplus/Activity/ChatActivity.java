@@ -50,11 +50,14 @@ public class ChatActivity extends AppCompatActivity implements View.OnClickListe
     private boolean isTtsInitialized = false;
     private int ttsRetryCount = 0;
 
-    private int previousMessageCount = -1; // Sleduje počet správ v čate pre hlasové čítanie
-
+    //private int previousMessageCount = -1; // Sleduje počet správ v čate pre hlasové čítanie
+    //private long lastMessageTimestamp = -1; // Sleduje čas poslednej prečítanej správy
 
     // 🎙️ Globálna statická premenná (Sleduje, či je čet otvorený)
     public static boolean isChatActivityActive = false;
+
+    private String lastMessageText = ""; // Sleduje text poslednej prečítanej správy
+
 
 
     // Súbor: ChatActivity.java -> Metóda: onCreate()
@@ -126,12 +129,10 @@ public class ChatActivity extends AppCompatActivity implements View.OnClickListe
     protected void onResume() {
         super.onResume();
         saveData(this, "isChatOn", "1");
-        isChatActivityActive = true; // 🎙️ Sme aktívni v čate!
+        isChatActivityActive = true; // Sme aktívni v čate!
 
         if (chatListener == null) {
             chatListener = com.ambitious.meetmeeplus.App.FirestoreHelper.listenForChat(sender_id, receiver_id, new com.ambitious.meetmeeplus.App.FirestoreHelper.FirestoreCallback<java.util.List<com.ambitious.meetmeeplus.Result.ChatResult>>() {
-
-                // Súbor: ChatActivity.java -> Vo vnútri metódy onResume() -> onSuccess()
 
                 @Override
                 public void onSuccess(java.util.List<com.ambitious.meetmeeplus.Result.ChatResult> result) {
@@ -140,22 +141,27 @@ public class ChatActivity extends AppCompatActivity implements View.OnClickListe
                     chatRecyclerView.setSelection(adapter.getCount() - 1);
 
                     int currentCount = result.size();
-                    if (previousMessageCount != -1 && currentCount > previousMessageCount) {
+                    if (currentCount > 0) {
                         com.ambitious.meetmeeplus.Result.ChatResult lastMessage = result.get(currentCount - 1);
+                        String msgText = lastMessage.getChatMessage();
 
-                        if (lastMessage != null && lastMessage.getSenderId() != null) {
-                            if (sender_id != null && !sender_id.equals(lastMessage.getSenderId())) {
+                        // Ak je to prvé otvorenie četu, len si zapamätáme text a nečítame starú históriu
+                        if (lastMessageText.isEmpty()) {
+                            lastMessageText = msgText != null ? msgText : "";
+                        }
+                        // Ak sa text novej správy líši od posledného, asistent ju prečíta!
+                        else if (msgText != null && !lastMessageText.equals(msgText)) {
+                            lastMessageText = msgText; // Aktualizujeme text v pamäti
 
-                                // 🎙️ KĽÚČOVÝ FIX: Od-escapujeme text správy z databázy späť na slovenčinu s mäkčeňmi!
-                                String cleanMessage = org.apache.commons.lang3.StringEscapeUtils.unescapeJava(lastMessage.getChatMessage());
-
-                                speakText(cleanMessage); // Spustí rečový modul s čistým textom správy
+                            if (lastMessage.getSenderId() != null && sender_id != null) {
+                                if (!sender_id.equals(lastMessage.getSenderId())) {
+                                    String cleanMessage = org.apache.commons.lang3.StringEscapeUtils.unescapeJava(msgText);
+                                    speakText(cleanMessage);
+                                }
                             }
                         }
                     }
-                    previousMessageCount = currentCount;
                 }
-
 
                 @Override
                 public void onFailure(String errorMessage) {
@@ -164,9 +170,6 @@ public class ChatActivity extends AppCompatActivity implements View.OnClickListe
             });
         }
     }
-
-
-
 
     // Súbor: ChatActivity.java -> Oprava životného cyklu pre zamedzenie pádov
 
