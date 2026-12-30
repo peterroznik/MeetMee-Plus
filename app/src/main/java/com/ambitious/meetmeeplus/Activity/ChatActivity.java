@@ -50,42 +50,77 @@ public class ChatActivity extends AppCompatActivity implements View.OnClickListe
     private boolean isTtsInitialized = false;
     private int ttsRetryCount = 0;
 
-    private int previousMessageCount = -1; // Sleduje počet správ v čate
+    private int previousMessageCount = -1; // Sleduje počet správ v čate pre hlasové čítanie
+
 
     // 🎙️ Globálna statická premenná (Sleduje, či je čet otvorený)
     public static boolean isChatActivityActive = false;
 
+
+    // Súbor: ChatActivity.java -> Metóda: onCreate()
+// 🛠️ OPRAVENÝ BLOK PRE BEZPEČNÉ ZÍSKANIE ID BEZ PÁDU:
+
+    // Súbor: ChatActivity.java -> Metóda: onCreate()
+// 🛠️ KÓD PREČISTENÝ BEZ FIRESTORE_HELPERA:
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_chat);
         findId();
-        sender_id = getData(ChatActivity.this, "user_id", "");
-        receiver_id = getIntent().getExtras().getString("receiver_id");
+
+        edt_message.setHint("or press finger for 3s to show voice input");
+
+        //sender_id = getData(ChatActivity.this, "user_id", "");
+
+        // Súbor: ChatActivity.java -> Metóda: onCreate()
+        // 🛠️ VYMAŽ RIADOK: sender_id = getData(ChatActivity.this, "user_id", "");
+        // 🛠️ A NAHRAĎ HO TÝMTO STOPERCENTNE BEZPEČNÝM RIADKOM:
+
+        sender_id = com.google.firebase.auth.FirebaseAuth.getInstance().getCurrentUser().getUid();
+
+
+        // 🎙️ KĽÚČOVÝ FIX: Získame partner_id bezpečne aj z MATCH_ID, ak ostatné chýbajú!
+        receiver_id = getIntent().getStringExtra("partner_id");
+        if (receiver_id == null) {
+            receiver_id = getIntent().getStringExtra("receiver_id");
+        }
+        if (receiver_id == null) {
+            String matchId = getIntent().getStringExtra("MATCH_ID");
+            if (matchId != null) {
+                String myUid = com.google.firebase.auth.FirebaseAuth.getInstance().getCurrentUser().getUid();
+                receiver_id = matchId.replace(myUid, "").replace("_", "");
+            }
+        }
+
+        // ⏱️ POISTKA: Ak by bolo ID stále null, radšej zatvoríme okno, než aby spadla celá appka
+        if (receiver_id == null || receiver_id.trim().isEmpty()) {
+            Log.e("ChatActivity", "Chyba: receiver_id je null! Zatváram aktivitu pre zamedzenie pádu.");
+            finish();
+            return;
+        }
+
         name = getIntent().getExtras().getString("name");
         txt_name.setText(name);
+
+        // Súbor: ChatActivity.java -> Metóda: onCreate()
+        Log.d("Chat_TTS", "Spúšťam čet: Moje ID (sender_id) = [" + sender_id + "] | ID partnera (receiver_id) = [" + receiver_id + "]");
+
+
         getUsersCall(back_btn);
 
-        // 🎙️ KROK 1: Spustenie rečového modulu (kompatibilné s Huawei aj Samsungom!)
-        tts = new TextToSpeech(this, status -> {
-            if (status == TextToSpeech.SUCCESS) {
-                isTtsInitialized = true; // Modul je úspešne pripravený!
+        // Inicializácia rečového modulu
+        tts = new android.speech.tts.TextToSpeech(this, status -> {
+            if (status == android.speech.tts.TextToSpeech.SUCCESS) {
+                isTtsInitialized = true; // Hlas je pripravený!
                 tts.setLanguage(Locale.US);
-                Log.d("ChatActivity_TTS", "=== INICIALIZÁCIA ÚSPEŠNÁ ===");
-            } else {
-                Log.e("ChatActivity_TTS", "=== INICIALIZÁCIA ZLYHALA! Status: " + status);
             }
         });
-
-        /*
-        // 🔬 DOČASNÝ TEST: Počkáme 4 sekundy od štartu četu a vyskúšame niečo prečítať!
-        new android.os.Handler(android.os.Looper.getMainLooper()).postDelayed(() -> {
-            speakText("Hello, this is a test!");
-        }, 4000);   */
-
-
     }
+
+
+
+    // Súbor: ChatActivity.java -> Metóda: onResume()
 
     @Override
     protected void onResume() {
@@ -102,15 +137,23 @@ public class ChatActivity extends AppCompatActivity implements View.OnClickListe
                     chatRecyclerView.setAdapter(adapter);
                     chatRecyclerView.setSelection(adapter.getCount() - 1);
 
-                    // 🎙️ KROK 3: Hlasové prečítanie novej prichádzajúcej správy od partnera
+                    // 🔬 DIAGNOSTIKA 1: Zistíme, či Firestore reaguje na novú správu
                     int currentCount = result.size();
+                    Log.d("Chat_TTS", "onSuccess vyvolaný! Správy na displeji: " + currentCount + " | Predchádzajúci stav: " + previousMessageCount);
+
                     if (previousMessageCount != -1 && currentCount > previousMessageCount) {
                         com.ambitious.meetmeeplus.Result.ChatResult lastMessage = result.get(currentCount - 1);
 
                         if (lastMessage != null && lastMessage.getSenderId() != null) {
+                            // 🔬 DIAGNOSTIKA 2: Porovnanie ID odosielateľa a príjemcu
+                            Log.d("Chat_TTS", "Nová správa zachytená! Odosielateľ: [" + lastMessage.getSenderId() + "] | Moje ID: [" + sender_id + "]");
+
                             // Správu prečítame iba vtedy, ak ju poslal partner (nie my sami)
                             if (sender_id != null && !sender_id.equals(lastMessage.getSenderId())) {
+                                Log.d("Chat_TTS", "Správu poslal partner. Volám speakText() s textom: [" + lastMessage.getChatMessage() + "]");
                                 speakText(lastMessage.getChatMessage());
+                            } else {
+                                Log.d("Chat_TTS", "Správu si poslal ty, ticho ignorujem čítanie.");
                             }
                         }
                     }
@@ -126,42 +169,45 @@ public class ChatActivity extends AppCompatActivity implements View.OnClickListe
     }
 
 
-    @Override
-
-    protected void onDestroy() {
-
-        stopUpdates();
-
-        super.onDestroy();
-
-        saveData(this, "isChatOn", "0");
-
-        isChatActivityActive = false; // 🎙️ Opustili sme čet
-
-    }
 
 
+    // Súbor: ChatActivity.java -> Oprava životného cyklu pre zamedzenie pádov
 
     @Override
-
     protected void onPause() {
-
         stopUpdates();
-
         super.onPause();
-
-        saveData(this, "isChatOn", "0");
-
-        isChatActivityActive = false; // 🎙️ Opustili sme čet
-
+        // 🛠️ VYMAZALI SME OTIADTO: saveData a isChatActivityActive = false!
+        // Vďaka tomu zostane stav aktívny aj počas zobrazeného Google diktovania!
     }
-
 
     @Override
     protected void onStop() {
         super.onStop();
+        // 🎙️ Stav vypíname až keď aktivita naozaj nie je viditeľná na displeji
         saveData(this, "isChatOn", "0");
+        isChatActivityActive = false;
     }
+
+    @Override
+    protected void onDestroy() {
+        stopUpdates();
+        super.onDestroy();
+        saveData(this, "isChatOn", "0");
+        isChatActivityActive = false;
+
+        // 🎙️ KĽÚČOVÁ OCHRANA: try-catch zabráni akémukoľvek pádu pri vypínaní tts!
+        try {
+            if (tts != null) {
+                tts.stop();
+                tts.shutdown();
+            }
+        } catch (Exception e) {
+            Log.e("ChatActivity_TTS", "Chyba pri vypínaní reči: " + e.getMessage());
+        }
+    }
+
+
 
     private void stopUpdates() {
         if (chatListener != null) {
@@ -276,7 +322,14 @@ public class ChatActivity extends AppCompatActivity implements View.OnClickListe
             }
             ttsRetryCount = 0;
 
-            String langCode = getData(this, "lng", "en").trim().toLowerCase();
+            // Za túto bezpečnú verziu s poistkou:
+
+            String savedLng = getData(this, "lng", "en");
+
+            String langCode = (savedLng == null) ? "en" : savedLng.trim().toLowerCase();
+
+
+
             Locale locale = getLocaleForCode(langCode);
             Log.d("ChatActivity_TTS", "Načítaný jazyk z pamäte: " + langCode + " | Nastavujem locale: " + locale);
 
