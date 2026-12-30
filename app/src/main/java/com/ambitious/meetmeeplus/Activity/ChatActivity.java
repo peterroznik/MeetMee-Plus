@@ -8,7 +8,9 @@ import androidx.appcompat.widget.AppCompatEditText;
 import androidx.appcompat.widget.AppCompatImageView;
 import androidx.appcompat.widget.AppCompatTextView;
 
+import android.content.Context;
 import android.content.Intent;
+import android.os.Build;
 import android.os.Bundle;
 import android.util.Log;
 import android.view.View;
@@ -57,6 +59,23 @@ public class ChatActivity extends AppCompatActivity implements View.OnClickListe
     public static boolean isChatActivityActive = false;
 
     private String lastMessageText = ""; // Sleduje text poslednej prečítanej správy
+
+    private android.speech.SpeechRecognizer speechRecognizer;
+    private Intent speechRecognizerIntent;
+    private boolean isAutoVoiceActive = false; // Zapína/vypína hands-free slučku
+
+    private long lastMessageTimestamp = -1; // Sleduje unikátny čas poslednej prečítanej správy
+
+    // Súbor: ChatActivity.java -> Globálne premenné triedy (Zmazaná isAutoVoiceActive slučka!)
+
+    private int previousMessageCount = -1;
+    private ImageView btn_mute;
+
+    private android.media.AudioManager audioManager;
+
+    private int originalMediaVolume = -1;
+
+    private int originalSystemVolume = -1;
 
 
 
@@ -119,17 +138,135 @@ public class ChatActivity extends AppCompatActivity implements View.OnClickListe
                 tts.setLanguage(Locale.US);
             }
         });
+
+        // 🎙️ Požiadame o povolenie na mikrofón (ak ešte nie je udelené)
+        if (androidx.core.content.ContextCompat.checkSelfPermission(this, android.Manifest.permission.RECORD_AUDIO) != android.content.pm.PackageManager.PERMISSION_GRANTED) {
+            androidx.core.app.ActivityCompat.requestPermissions(this, new String[]{android.Manifest.permission.RECORD_AUDIO}, 1);
+        }
+
+        // Inicializácia bezokienkového SpeechRecognizer
+        if (android.speech.SpeechRecognizer.isRecognitionAvailable(this)) {
+            speechRecognizer = android.speech.SpeechRecognizer.createSpeechRecognizer(this);
+            speechRecognizerIntent = new Intent(android.speech.RecognizerIntent.ACTION_RECOGNIZE_SPEECH);
+            speechRecognizerIntent.putExtra(android.speech.RecognizerIntent.EXTRA_LANGUAGE_MODEL, android.speech.RecognizerIntent.LANGUAGE_MODEL_FREE_FORM);
+
+            String langCode = getData(this, "lng", "en").trim().toLowerCase();
+            speechRecognizerIntent.putExtra(android.speech.RecognizerIntent.EXTRA_LANGUAGE, langCode);
+
+            speechRecognizer.setRecognitionListener(new android.speech.RecognitionListener() {
+                @Override
+                public void onReadyForSpeech(Bundle params) {
+                    muteBeep(false); // 🔊 Odmlčíme hneď, ako mikrofón načúva
+                    Log.d("Chat_STT", "Mikrofón ticho počúva...");
+                }
+
+                @Override
+                public void onBeginningOfSpeech() {
+                }
+
+                @Override
+                public void onRmsChanged(float rmsdB) {
+                }
+
+                @Override
+                public void onBufferReceived(byte[] buffer) {
+                }
+
+                @Override
+                public void onEndOfSpeech() {
+                }
+
+                @Override
+                public void onError(int error) {
+                    muteBeep(false); // 🔊 pre istotu
+                    Log.e("Chat_STT", "Chyba: " + error);
+                    // 🔄 AUTOMATICKÝ TICHÝ REŠTART PRI TICHU
+                    if (isAutoVoiceActive) {
+                        new android.os.Handler(android.os.Looper.getMainLooper()).postDelayed(() -> {
+                            if (isAutoVoiceActive) startVoiceInput();
+                        }, 1000);
+                    }
+                }
+
+                @Override
+                public void onResults(Bundle results) {
+                    muteBeep(false); // 🔊
+                    java.util.ArrayList<String> matches = results.getStringArrayList(android.speech.SpeechRecognizer.RESULTS_RECOGNITION);
+                    if (matches != null && !matches.isEmpty()) {
+                        String spokenText = matches.get(0);
+                        String formattedText = formatSpokenPunctuation(spokenText);
+
+                        if (!formattedText.trim().isEmpty()) {
+                            insert_chat(edt_message, formattedText.trim());
+                        }
+                    }
+
+                    // 🔄 AUTOMATICKÁ TICHÁ SLUČKA: Po úspešnom odoslaní počúvame znova
+                    if (isAutoVoiceActive) {
+                        new android.os.Handler(android.os.Looper.getMainLooper()).postDelayed(() -> {
+                            if (isAutoVoiceActive) startVoiceInput();
+                        }, 1000);
+                    }
+                }
+
+                @Override
+                public void onPartialResults(Bundle partialResults) {
+                }
+
+                @Override
+                public void onEvent(int eventType, Bundle params) {
+                }
+            });
+        }
+
+        audioManager = (android.media.AudioManager) getSystemService(Context.AUDIO_SERVICE);
+
+        // Inicializácia rečového modulu s progres listenerom
+        tts = new android.speech.tts.TextToSpeech(this, status -> {
+            if (status == android.speech.tts.TextToSpeech.SUCCESS) {
+                isTtsInitialized = true;
+                tts.setLanguage(Locale.US);
+
+                // 🎙️ Sledovanie konca reči pre automatický reštart mikrofónu
+                tts.setOnUtteranceProgressListener(new android.speech.tts.UtteranceProgressListener() {
+                    @Override
+                    public void onStart(String utteranceId) {}
+
+                    @Override
+                    public void onDone(String utteranceId) {
+                        if ("ChatActivityTTS".equals(utteranceId) && isAutoVoiceActive) {
+                            runOnUiThread(() -> {
+                                // ⏱️ Dohovoril -> stíšime médiá a znova počúvame
+                                audioManager.setStreamVolume(android.media.AudioManager.STREAM_MUSIC, 0, 0);
+                                startVoiceInput();
+                            });
+                        }
+                    }
+
+                    @Override
+                    public void onError(String utteranceId) {
+                        if (isAutoVoiceActive) {
+                            runOnUiThread(() -> {
+                                audioManager.setStreamVolume(android.media.AudioManager.STREAM_MUSIC, 0, 0);
+                                startVoiceInput();
+                            });
+                        }
+                    }
+                });
+            }
+        });
+
+
     }
 
 
-
-    // Súbor: ChatActivity.java -> Metóda: onResume()
+        // Súbor: ChatActivity.java -> Metóda: onResume()
 
     @Override
     protected void onResume() {
         super.onResume();
         saveData(this, "isChatOn", "1");
-        isChatActivityActive = true; // Sme aktívni v čate!
+        isChatActivityActive = true;
 
         if (chatListener == null) {
             chatListener = com.ambitious.meetmeeplus.App.FirestoreHelper.listenForChat(sender_id, receiver_id, new com.ambitious.meetmeeplus.App.FirestoreHelper.FirestoreCallback<java.util.List<com.ambitious.meetmeeplus.Result.ChatResult>>() {
@@ -143,18 +280,23 @@ public class ChatActivity extends AppCompatActivity implements View.OnClickListe
                     int currentCount = result.size();
                     if (currentCount > 0) {
                         com.ambitious.meetmeeplus.Result.ChatResult lastMessage = result.get(currentCount - 1);
+
+                        // ⏱️ Pre textovú kontrolu používame tvoj osvedčený lastMessageText
                         String msgText = lastMessage.getChatMessage();
 
-                        // Ak je to prvé otvorenie četu, len si zapamätáme text a nečítame starú históriu
                         if (lastMessageText.isEmpty()) {
                             lastMessageText = msgText != null ? msgText : "";
                         }
-                        // Ak sa text novej správy líši od posledného, asistent ju prečíta!
                         else if (msgText != null && !lastMessageText.equals(msgText)) {
-                            lastMessageText = msgText; // Aktualizujeme text v pamäti
+                            lastMessageText = msgText;
 
-                            if (lastMessage.getSenderId() != null && sender_id != null) {
-                                if (!sender_id.equals(lastMessage.getSenderId())) {
+                            // 🛠️ KĽÚČOVÝ FIX: Získame tvoje ID naživo priamo z FirebaseAuth pri príchode správy!
+                            com.google.firebase.auth.FirebaseUser currentUser = com.google.firebase.auth.FirebaseAuth.getInstance().getCurrentUser();
+                            String myLiveUid = (currentUser != null) ? currentUser.getUid() : "";
+
+                            if (lastMessage.getSenderId() != null && !myLiveUid.isEmpty()) {
+                                // Prečítame iba ak poslal partner
+                                if (!myLiveUid.equals(lastMessage.getSenderId())) {
                                     String cleanMessage = org.apache.commons.lang3.StringEscapeUtils.unescapeJava(msgText);
                                     speakText(cleanMessage);
                                 }
@@ -170,6 +312,9 @@ public class ChatActivity extends AppCompatActivity implements View.OnClickListe
             });
         }
     }
+
+
+
 
     // Súbor: ChatActivity.java -> Oprava životného cyklu pre zamedzenie pádov
 
@@ -190,22 +335,45 @@ public class ChatActivity extends AppCompatActivity implements View.OnClickListe
     }
 
     @Override
+
     protected void onDestroy() {
+
         stopUpdates();
+
         super.onDestroy();
+
         saveData(this, "isChatOn", "0");
+
         isChatActivityActive = false;
 
-        // 🎙️ KĽÚČOVÁ OCHRANA: try-catch zabráni akémukoľvek pádu pri vypínaní tts!
-        try {
-            if (tts != null) {
-                tts.stop();
-                tts.shutdown();
-            }
-        } catch (Exception e) {
-            Log.e("ChatActivity_TTS", "Chyba pri vypínaní reči: " + e.getMessage());
+
+        // Obnovíme hlasitosti ak boli stíšené
+
+        if (originalMediaVolume != -1 && audioManager != null) {
+
+            audioManager.setStreamVolume(android.media.AudioManager.STREAM_MUSIC, originalMediaVolume, 0);
+
+            audioManager.setStreamVolume(android.media.AudioManager.STREAM_SYSTEM, originalSystemVolume, 0);
+
         }
+
+
+        if (tts != null) {
+
+            tts.stop();
+
+            tts.shutdown();
+
+        }
+
+        if (speechRecognizer != null) {
+
+            speechRecognizer.destroy();
+
+        }
+
     }
+
 
 
 
@@ -231,13 +399,35 @@ public class ChatActivity extends AppCompatActivity implements View.OnClickListe
 
         // 🎙️ Dlhým podržaním prsta vyvoláme hlasové zadávanie
         edt_message.setOnLongClickListener(v -> {
-            startVoiceInput();
+            isAutoVoiceActive = !isAutoVoiceActive; // Prepneme režim
+
+            if (isAutoVoiceActive) {
+                Toast.makeText(this, "Hlasový Hands-free režim zapnutý!", Toast.LENGTH_SHORT).show();
+
+                // 🎧 1. Zálohujeme pôvodné hlasitosti používateľa
+                originalMediaVolume = audioManager.getStreamVolume(android.media.AudioManager.STREAM_MUSIC);
+                originalSystemVolume = audioManager.getStreamVolume(android.media.AudioManager.STREAM_SYSTEM);
+
+                // 🎧 2. Stíšime systémové zvuky a médiá na nulu (okamžite umlčí pípnutie mikrofónu!)
+                audioManager.setStreamVolume(android.media.AudioManager.STREAM_MUSIC, 0, 0);
+                audioManager.setStreamVolume(android.media.AudioManager.STREAM_SYSTEM, 0, 0);
+
+                startVoiceInput();
+            } else {
+                Toast.makeText(this, "Hands-free režim vypnutý.", Toast.LENGTH_SHORT).show();
+
+                // 🎧 3. Obnovíme pôvodné hlasitosti pri vypnutí
+                if (originalMediaVolume != -1) {
+                    audioManager.setStreamVolume(android.media.AudioManager.STREAM_MUSIC, originalMediaVolume, 0);
+                    audioManager.setStreamVolume(android.media.AudioManager.STREAM_SYSTEM, originalSystemVolume, 0);
+                }
+                if (speechRecognizer != null) speechRecognizer.stopListening();
+            }
             return true;
         });
-
     }
 
-    @Override
+        @Override
     public void onClick(View view) {
         if (view == back_btn) {
             finish();
@@ -319,27 +509,13 @@ public class ChatActivity extends AppCompatActivity implements View.OnClickListe
     }
 
     // Súbor: ChatActivity.java -> Metóda: speakText (Prepíš celú metódu)
+// Súbor: ChatActivity.java -> Metóda: speakText (Kompletne dohraná bez odstrihnutia)
+    // Súbor: ChatActivity.java -> Metóda: speakText (Zosúladená s tvojou 100% funkčnou šablónou)
     private void speakText(String text) {
-        if (!getData(this, "voice_enabled", "1").equals("1") || text == null) return;
+        if (text == null) return; // 🛠️ Odstránili sme podmienku voice_enabled, aby sme vylúčili stíšenie v pamäti!
 
         new android.os.Handler(android.os.Looper.getMainLooper()).post(() -> {
-            if (tts == null) return;
-
-            if (!isTtsInitialized) {
-                if (ttsRetryCount < 3) {
-                    ttsRetryCount++;
-                    Log.w("ChatActivity_TTS", "Rečový modul nie je pripravený, čakám na štart...");
-                    new android.os.Handler(android.os.Looper.getMainLooper()).postDelayed(() -> {
-                        speakText(text);
-                    }, 1500);
-                } else {
-                    ttsRetryCount = 0;
-                }
-                return;
-            }
-            ttsRetryCount = 0;
-
-            // 🎙️ NATÍVNY FIX: Načítame vybraný jazyk priamo zo systému aplikácie bez SharedPrefs!
+            // 🎙️ Natívne načítanie jazyka
             String langCode = "en";
             try {
                 langCode = androidx.appcompat.app.AppCompatDelegate.getApplicationLocales().toLanguageTags();
@@ -353,19 +529,28 @@ public class ChatActivity extends AppCompatActivity implements View.OnClickListe
                 langCode = "en";
             }
             langCode = langCode.trim().toLowerCase();
-
             Locale locale = getLocaleForCode(langCode);
 
-            int result = tts.setLanguage(locale);
-            if (result == android.speech.tts.TextToSpeech.LANG_MISSING_DATA || result == android.speech.tts.TextToSpeech.LANG_NOT_SUPPORTED) {
-                tts.setLanguage(Locale.US); // Fallback do EN ak chýba SK hlas
+            if (tts != null) {
+                tts.setLanguage(locale);
+                tts.speak(text, android.speech.tts.TextToSpeech.QUEUE_FLUSH, null, "MeetMeeTTS");
+            } else {
+                tts = new android.speech.tts.TextToSpeech(getApplicationContext(), status -> {
+                    if (status == android.speech.tts.TextToSpeech.SUCCESS) {
+                        tts.setLanguage(locale);
+                        tts.speak(text, android.speech.tts.TextToSpeech.QUEUE_FLUSH, null, "MeetMeeTTS");
+                    }
+                });
             }
-
-            tts.speak(text, android.speech.tts.TextToSpeech.QUEUE_FLUSH, null, "ChatActivityTTS");
         });
     }
 
 
+
+
+
+    // Súbor: ChatActivity.java -> Metóda: getLocaleForCode (Kompletne dohraná)
+// Súbor: ChatActivity.java -> Metóda: getLocaleForCode
     private Locale getLocaleForCode(String langCode) {
         switch (langCode) {
             case "en": return Locale.US;
@@ -383,30 +568,16 @@ public class ChatActivity extends AppCompatActivity implements View.OnClickListe
         }
     }
 
+
+
     private void startVoiceInput() {
-        Intent intent = new Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH);
-        intent.putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL,
-                RecognizerIntent.LANGUAGE_MODEL_FREE_FORM);
-
-        // Načítame vybraný jazyk z pamäte
-        String langCode = getData(this, "lng", "en").trim().toLowerCase();
-        intent.putExtra(RecognizerIntent.EXTRA_LANGUAGE, langCode);
-        intent.putExtra(RecognizerIntent.EXTRA_LANGUAGE_PREFERENCE, langCode);
-        intent.putExtra(RecognizerIntent.EXTRA_ONLY_RETURN_LANGUAGE_PREFERENCE, true);
-
-        // 🛠️ KĽÚČOVÝ FIX pre automatické čiarky, otázniky a bodky (Android 13+)
-        if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.TIRAMISU) {
-            intent.putExtra("android.speech.extra.ENABLE_FORMATTING", "android.speech.extra.FORMATTING_OPTIMIZE_QUALITY");
-        }
-
-        intent.putExtra(RecognizerIntent.EXTRA_PROMPT, "Speak your message now...");
-
-        try {
-            startActivityForResult(intent, 150); // Request kód 150
-        } catch (android.content.ActivityNotFoundException e) {
-            Toast.makeText(this, "Speech recognition is not supported on this device.", Toast.LENGTH_SHORT).show();
+        if (speechRecognizer != null && isAutoVoiceActive) {
+            muteBeep(true); // 🔇 Umlčíme pípnutie mikrofónu pred štartom!
+            speechRecognizer.startListening(speechRecognizerIntent);
         }
     }
+
+
 
     @Override
     protected void onActivityResult(int requestCode, int resultCode, @Nullable Intent data) {
@@ -418,13 +589,13 @@ public class ChatActivity extends AppCompatActivity implements View.OnClickListe
                 String spokenText = result.get(0);
                 String formattedText = formatSpokenPunctuation(spokenText);
 
-                // 🎙️ AUTOMATICKÉ ODOSLANIE: Hneď odošleme text správy do Firestore bez klikania na šípku!
                 if (!formattedText.trim().isEmpty()) {
                     insert_chat(edt_message, formattedText.trim());
                 }
             }
         }
     }
+
 
     private String formatSpokenPunctuation(String text) {
         if (text == null) return "";
@@ -437,5 +608,29 @@ public class ChatActivity extends AppCompatActivity implements View.OnClickListe
                 .trim();
     }
 
+// 🔇 Pomocná funkcia na dočasné stíšenie pípania mikrofónu
 
+    private void muteBeep(boolean mute) {
+
+        android.media.AudioManager am = (android.media.AudioManager) getSystemService(Context.AUDIO_SERVICE);
+
+        if (am != null) {
+
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
+
+                am.adjustStreamVolume(android.media.AudioManager.STREAM_SYSTEM, mute ? android.media.AudioManager.ADJUST_MUTE : android.media.AudioManager.ADJUST_UNMUTE, 0);
+
+                am.adjustStreamVolume(android.media.AudioManager.STREAM_NOTIFICATION, mute ? android.media.AudioManager.ADJUST_MUTE : android.media.AudioManager.ADJUST_UNMUTE, 0);
+
+            } else {
+
+                am.setStreamMute(android.media.AudioManager.STREAM_SYSTEM, mute);
+
+                am.setStreamMute(android.media.AudioManager.STREAM_NOTIFICATION, mute);
+
+            }
+
+        }
+
+    }
 }
