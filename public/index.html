@@ -3,105 +3,474 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>MeetMee-Plus - Connect Safely Nearby</title>
+    <title>MeetMee-Plus</title>
     <script src="https://cdn.tailwindcss.com"></script>
 </head>
 <body class="bg-slate-50 text-slate-800 font-sans">
-<header class="bg-gradient-to-r from-blue-600 to-indigo-700 text-white py-20 px-6">
-    <div class="max-w-5xl mx-auto flex flex-col md:flex-row items-center justify-between gap-12">
-        <div class="max-w-2xl text-center md:text-left">
-            <h1 class="text-5xl font-extrabold tracking-tight mb-4">MeetMee-Plus</h1>
-            <p class="text-xl opacity-90 mb-8">Discover mutual connections, matched by interests and safe location tracking.</p>
-            <div class="flex justify-center md:justify-start gap-4">
-                <a href="#legal-section" onclick="switchTab('privacy')" class="bg-white text-blue-700 px-6 py-3 rounded-lg font-bold shadow-md hover:bg-slate-100 transition">Privacy Policy</a>
-                <a href="#features" class="bg-transparent border border-white px-6 py-3 rounded-lg font-bold hover:bg-white/10 transition">Learn More</a>
-            </div>
+<header class="bg-gradient-to-r from-blue-600 to-indigo-700 text-white py-12 px-6 relative">
+    <div class="absolute top-4 right-4">
+        <select id="lang-select" onchange="changeLanguage(this.value)" class="bg-white/10 text-white border border-white/20 rounded px-2 py-1 text-xs focus:outline-none cursor-pointer">
+            <option value="en" class="text-slate-800">🇺🇸 English</option>
+            <option value="sk" class="text-slate-800">🇸🇰 Slovenčina</option>
+            <option value="de" class="text-slate-800">🇩🇪 Deutsch</option>
+            <option value="es" class="text-slate-800">🇪🇸 Español</option>
+            <option value="fr" class="text-slate-800">🇫🇷 Français</option>
+            <option value="it" class="text-slate-800">🇮🇹 Italiano</option>
+            <option value="pl" class="text-slate-800">🇵🇱 Polski</option>
+            <option value="hu" class="text-slate-800">🇭🇺 Magyar</option>
+            <option value="cs" class="text-slate-800">🇨🇿 Čeština</option>
+            <option value="uk" class="text-slate-800">🇺🇦 Ukr</option>
+            <option value="ru" class="text-slate-800">🇷🇺 Rus</option>
+        </select>
+    </div>
+    <div class="max-w-4xl mx-auto flex flex-col md:flex-row items-center justify-between gap-6">
+        <div>
+            <h1 class="text-4xl font-extrabold mb-1">MeetMee-Plus</h1>
+            <p id="h-sub" class="opacity-90 mb-4 text-sm">Discover safe connections matched by interests.</p>
         </div>
-        <div class="bg-white/10 backdrop-blur-md p-6 rounded-2xl border border-white/20 text-center max-w-[240px] w-full mx-auto shadow-xl">
-            <h3 class="text-sm font-bold mb-1">Test MeetMee-Plus</h3>
-            <p class="text-[10px] text-white/75 mb-3">Scan with your phone to start testing!</p>
-            <img src="qr-tester.png" alt="QR Code" class="w-36 h-36 mx-auto rounded-lg border border-white/10 p-1 bg-white">
-            <span class="block mt-2 text-[9px] text-white/50 tracking-wider">APP DISTRIBUTION</span>
+        <div class="bg-white/10 p-3 rounded-lg border border-white/20 text-center max-w-[160px] w-full text-xs">
+            <p id="h-test" class="font-bold mb-1">Test App</p>
+            <img src="qr-tester.png" alt="QR" class="w-24 h-24 mx-auto rounded bg-white p-1 mb-1">
+            <span class="block text-[8px] text-white/50 tracking-wider">APP DISTRIBUTION</span>
         </div>
     </div>
 </header>
-
-<main id="features" class="max-w-6xl mx-auto py-16 px-6">
-    <div class="grid md:grid-cols-3 gap-8 mb-16">
-        <div class="bg-white p-6 rounded-xl shadow-sm border border-slate-100">
-            <div class="w-12 h-12 bg-blue-100 text-blue-600 rounded-lg flex items-center justify-center mb-4 font-bold">1</div>
-            <h3 class="text-xl font-bold mb-2">Symmetric Matching</h3>
-            <p class="text-slate-600 text-sm">We calculate exact interest matches [1]. You only get a 100% Match popup when you share identical mutual interests, ensuring quality connections [1].</p>
+<main class="max-w-3xl mx-auto py-10 px-6">
+    <div class="grid md:grid-cols-3 gap-4 mb-10 text-xs">
+        <div class="bg-white p-4 rounded-lg shadow-sm border border-slate-100">
+            <h3 id="f1-t" class="font-bold mb-1">1. Symmetric Matching</h3>
+            <p id="f1-d" class="text-slate-600">Double-opt in matches ensure genuine interest connections.</p>
         </div>
-        <div class="bg-white p-6 rounded-xl shadow-sm border border-slate-100">
-            <div class="w-12 h-12 bg-blue-100 text-blue-600 rounded-lg flex items-center justify-center mb-4 font-bold">2</div>
-            <h3 class="text-xl font-bold mb-2">Proximity Alerts</h3>
-            <p class="text-slate-600 text-sm">Get notified safely when another user is within 200m [2]. The app seamlessly triggers a Distance Match so you can connect in real-time [2].</p>
+        <div class="bg-white p-4 rounded-lg shadow-sm border border-slate-100">
+            <h3 id="f2-t" class="font-bold mb-1">2. Proximity Alerts</h3>
+            <p id="f2-d" class="text-slate-600">Get safe alerts when matched users are within 200m.</p>
         </div>
-        <div class="bg-white p-6 rounded-xl shadow-sm border border-slate-100">
-            <div class="w-12 h-12 bg-blue-100 text-blue-600 rounded-lg flex items-center justify-center mb-4 font-bold">3</div>
-            <h3 class="text-xl font-bold mb-2">Privacy First</h3>
-            <p class="text-slate-600 text-sm">Your exact coordinates are highly secured in a private subcollection [2]. Other users only see generalized, blurred indicators on the map.</p>
+        <div class="bg-white p-4 rounded-lg shadow-sm border border-slate-100">
+            <h3 id="f3-t" class="font-bold mb-1">3. Privacy First</h3>
+            <p id="f3-d" class="text-slate-600">Your exact coordinates are highly secured and hidden.</p>
         </div>
     </div>
-
-    <section class="mb-16 bg-indigo-50 rounded-2xl p-8 text-center max-w-4xl mx-auto">
-        <h3 class="text-2xl font-bold mb-2">Support MeetMee-Plus</h3>
-        <p class="text-slate-600 text-sm mb-6">If you enjoy using our safe matching platform, consider tipping or donating to support ongoing independent developer updates!</p>
-        <a href="https://buy.stripe.com/28E6oG9gy1RU4Ds7Fw7wA00" class="inline-block bg-indigo-600 text-white px-8 py-3 rounded-lg font-bold hover:bg-indigo-700 transition">Donate Now</a>
+    <section class="mb-10 bg-white p-6 rounded-lg shadow-sm border border-slate-100">
+        <h2 id="u-title" class="text-xl font-bold mb-4 text-center">How to use the application ?</h2>
+        <div class="space-y-3 text-xs text-slate-600">
+            <p id="u-1"><strong>1. Download:</strong> Scan the QR code in top right. Tap the link to install.</p>
+            <p id="u-2"><strong>2. Profile:</strong> Set up your profile and choose your unique interests.</p>
+            <p id="u-3"><strong>3. Movement:</strong> Modes (walking, driving) optimize GPS proximity tracking.</p>
+            <p id="u-4"><strong>4. Chat:</strong> Use standard chat or hold input for 3s to toggle Hands-Free.</p>
+        </div>
     </section>
-
-    <!-- 🛠️ NOVO PRIDANÁ LEGISLATIVNA SEKCIA -->
-    <section id="legal-section" class="max-w-4xl mx-auto bg-white p-8 rounded-2xl shadow-sm border border-slate-100">
-        <nav class="flex border-b border-slate-200 mb-6 justify-center space-x-6 sm:space-x-12">
-            <button id="btn-about" onclick="switchTab('about')" class="tab-btn py-3 px-1 border-b-2 font-semibold text-sm border-blue-600 text-blue-600">About Us</button>
-            <button id="btn-terms" onclick="switchTab('terms')" class="tab-btn py-3 px-1 border-b-2 font-semibold text-sm border-transparent text-slate-500 hover:text-slate-700">Terms & Conditions</button>
-            <button id="btn-privacy" onclick="switchTab('privacy')" class="tab-btn py-3 px-1 border-b-2 font-semibold text-sm border-transparent text-slate-500 hover:text-slate-700">Privacy Policy</button>
+    <section class="mb-10 bg-indigo-50 rounded-lg p-5 text-center text-xs border border-indigo-100">
+        <h3 id="s-title" class="font-bold mb-1 text-indigo-950">Support MeetMee-Plus</h3>
+        <p id="s-text" class="text-slate-600 mb-2">Support us directly inside the app with Google Pay: <strong>DONATE WITH GOOGLE PAY</strong>.</p>
+    </section>
+    <section id="legal-section" class="bg-white p-6 rounded-lg shadow-sm border border-slate-100 text-xs">
+        <nav class="flex border-b mb-3 justify-center space-x-6">
+            <button id="btn-about" onclick="switchTab('about')" class="tab-btn pb-1 font-bold border-b-2 border-blue-600 text-blue-600">About</button>
+            <button id="btn-terms" onclick="switchTab('terms')" class="tab-btn pb-1 font-bold border-b-2 border-transparent text-slate-500">Terms</button>
+            <button id="btn-privacy" onclick="switchTab('privacy')" class="tab-btn pb-1 font-bold border-b-2 border-transparent text-slate-500">Privacy</button>
         </nav>
-        <div class="text-slate-600 text-sm leading-relaxed">
-            <div id="about" class="tab-content">
-                <h4 class="text-lg font-bold text-slate-900 mb-2">About MeetMee-Plus</h4>
-                <p>Welcome to MeetMee-Plus, the ultimate real-time, location-based social platform! Our application is designed to plynule connect users who share similar interests when they are in close proximity. We believe in creating genuine, real-time connections that lead to great conversations and safe, memorable meetups.</p>
-            </div>
-            <div id="terms" class="tab-content hidden">
-                <h4 class="text-lg font-bold text-slate-900 mb-2">Terms & Conditions</h4>
-                <p>These Terms and Conditions govern your use of the MeetMee-Plus application. By accessing and using this app, you agree to be bound by these terms. You must be at least 18 years old to register. Users are solely responsible for their interactions, location sharing, and the content they transmit. Any abusive or unlawful behavior will result in an immediate account ban.</p>
-            </div>
-            <div id="privacy" class="tab-content hidden">
-                <h4 class="text-lg font-bold text-slate-900 mb-2">Privacy Policy</h4>
-                <p>Your privacy is our top priority. MeetMee-Plus is committed to protecting your personal data, including your real-time GPS location and chosen interests. Your location is processed solely to connect you with nearby users and is never shared with unauthorized third parties. All user data, private chats, and profile pictures are securely transmitted using the HTTPS/TLS protocol and stored on secure Google Cloud (Firebase) infrastructure using industry-standard AES-256 encryption. You have full control over your data and can permanently delete your account and all associated personal information at any time directly through the app settings.</p>
-            </div>
+        <div class="text-slate-600 leading-relaxed">
+            <div id="about" class="tab-content">Welcome to MeetMee-Plus! Connecting nearby users with identical interests.</div>
+            <div id="terms" class="tab-content hidden">You must be 18+ to register. Users are responsible for location sharing.</div>
+            <div id="privacy" class="tab-content hidden">Your location is secure. Data is encrypted and stored on safe Firebase servers.</div>
         </div>
     </section>
 </main>
-
-<footer class="bg-slate-900 text-slate-400 py-8 text-center text-sm border-t border-slate-800">
-    <div class="flex justify-center gap-6 mb-4 text-xs">
-        <a href="#legal-section" onclick="switchTab('about')" class="hover:text-white">About Us</a>
-        <a href="#legal-section" onclick="switchTab('terms')" class="hover:text-white">Terms & Conditions</a>
-        <a href="#legal-section" onclick="switchTab('privacy')" class="hover:text-white">Privacy Policy</a>
-    </div>
+<footer class="bg-slate-900 text-slate-400 py-4 text-center text-[10px]">
     <p>&copy; 2026 MeetMee-Plus. All rights reserved.</p>
 </footer>
-
 <script>
+    const translations = {
+        en: {
+            "h-sub": "Discover safe connections matched by interests.",
+            "h-test": "Test App",
+            "f1-t": "1. Symmetric Matching",
+            "f1-d": "Double-opt in matches ensure genuine interest connections.",
+            "f2-t": "2. Proximity Alerts",
+            "f2-d": "Get safe alerts when matched users are within 200m.",
+            "f3-t": "3. Privacy First",
+            "f3-d": "Your exact coordinates are highly secured and hidden.",
+            "u-title": "How to use?",
+            "u-1": "<strong>1. Download:</strong> Scan the QR code in top right. Tap the link to install.",
+            "u-2": "<strong>2. Profile:</strong> Set up your profile and choose your unique interests.",
+            "u-3": "<strong>3. Movement:</strong> Modes (walking, driving) optimize GPS proximity tracking.",
+            "u-4": "<strong>4. Chat:</strong> Use standard chat or hold input for 3s to toggle Hands-Free.",
+            "s-title": "Support MeetMee-Plus",
+            "s-text": "Support us directly inside the app with Google Pay: <strong>DONATE WITH GOOGLE PAY</strong>.",
+            "btn-about": "About",
+            "btn-terms": "Terms",
+            "btn-privacy": "Privacy",
+            "about": "Welcome to MeetMee-Plus! Connecting nearby users with identical interests.",
+            "terms": "You must be 18+ to register. Users are responsible for location sharing.",
+            "privacy": "Your location is secure. Data is encrypted and stored on safe Firebase servers."
+        },
+        sk: {
+            "h-sub": "Objavte bezpečné spojenia na základe záujmov.",
+            "h-test": "Testovať aplikáciu",
+            "f1-t": "1. Symetrické zhody",
+            "f1-d": "Obojstranný súhlas zaručuje spojenia so skutočným záujmom.",
+            "f2-t": "2. Upozornenia na blízkosť",
+            "f2-d": "Dostávajte bezpečné upozornenia, keď sú používatelia v okruhu 200m.",
+            "f3-t": "3. Súkromie na 1. mieste",
+            "f3-d": "Vaše presné súradnice sú bezpečne šifrované a skryté.",
+            "u-title": "Ako používať aplikaciu ?",
+            "u-1": "<strong>1. Stiahnutie:</strong> Naskenujte QR kód vpravo hore. Kliknite na odkaz pre inštaláciu.",
+            "u-2": "<strong>2. Profil:</strong> Založte si profil a vyberte si svoje unikátne záujmy.",
+            "u-3": "<strong>3. Pohyb:</strong> Režimy (chôdza, jazda) optimalizujú citlivosť GPS sledovania.",
+            "u-4": "<strong>4. Chat:</strong> Píšte si klasicky, alebo podržte pole na 3s pre Hands-Free režim.",
+            "s-title": "Podpora MeetMee-Plus",
+            "s-text": "Podporiť vývoj môžete priamo v aplikácii cez Google Pay: <strong>DONATE WITH GOOGLE PAY</strong>.",
+            "btn-about": "O nás",
+            "btn-terms": "Podmienky",
+            "btn-privacy": "Súkromie",
+            "about": "Vitajte v MeetMee-Plus! Spájame blízkych používateľov s rovnakými záujmami.",
+            "terms": "Pre registráciu musíte mať 18+. Používatelia zodpovedajú za zdieľanie polohy.",
+            "privacy": "Vaša poloha je v bezpečí. Dáta sú šifrované a uložené na Firebase serveroch."
+        },
+             de: {
+
+            "h-sub": "Sichere Verbindungen nach Interessen finden.",
+
+            "h-test": "App testen",
+
+            "f1-t": "1. Symmetrisches Matching",
+
+            "f1-d": "Doppelter Opt-in sorgt für echte Verbindungen.",
+
+            "f2-t": "2. Proaktivitäts-Warnungen",
+
+            "f2-d": "Warnungen, wenn Nutzer sich innerhalb von 200m befinden.",
+
+            "f3-t": "3. Privatsphäre zuerst",
+
+            "f3-d": "Ihre genauen Koordinaten sind sicher und verborgen.",
+
+            "u-title": "Wie benutzt man es?",
+
+            "u-1": "<strong>1. Download:</strong> QR-Code scannen und Link folgen.",
+
+            "u-2": "<strong>2. Profil:</strong> Erstellen Sie Ihr Profil und wählen Sie Interessen.",
+
+            "u-3": "<strong>3. Bewegung:</strong> Modi (Gehen, Fahren) optimieren das GPS.",
+
+            "u-4": "<strong>4. Chat:</strong> Normaler Chat oder 3s halten für Hands-Free.",
+
+            "s-title": "Support MeetMee-Plus",
+
+            "s-text": "Unterstützen Sie uns per Google Pay: <strong>DONATE WITH GOOGLE PAY</strong>.",
+
+            "btn-about": "Über uns",
+
+            "btn-terms": "Bedingungen",
+
+            "btn-privacy": "Datenschutz",
+
+            "about": "Willkommen bei MeetMee-Plus! Wir verbinden Menschen mit gleichen Interessen.",
+
+            "terms": "Registrierung ab 18+. Nutzer haften für Standortfreigabe.",
+
+            "privacy": "Ihr Standort ist sicher auf Firebase-Servern verschlüsselt."
+
+        },
+           cs: {
+
+            "h-sub": "Objevte bezpečná spojení na základě zájmů.",
+
+            "h-test": "Testovat aplikaci",
+
+            "f1-t": "1. Symetrické shody",
+
+            "f1-d": "Oboustranný souhlas zaručuje spojení se skutečným zájmem.",
+
+            "f2-t": "2. Upozornění na blízkost",
+
+            "f2-d": "Dostávejte upozornění, když jsou uživatelé v okruhu 200m.",
+
+            "f3-t": "3. Soukromí na 1. místě",
+
+            "f3-d": "Vaše přesné souřadnice jsou bezpečně šifrovány a skryty.",
+
+            "u-title": "Jak používat?",
+
+            "u-1": "<strong>1. Stažení:</strong> Naskenujte QR kód vpravo nahoře pro instalaci.",
+
+            "u-2": "<strong>2. Profil:</strong> Založte si profil a vyberte si své zájmy.",
+
+            "u-3": "<strong>3. Pohyb:</strong> Režimy (chůze, jízda) optimalizují citlivost GPS.",
+
+            "u-4": "<strong>4. Chat:</strong> Pište klasicky, nebo podržte pole na 3s pro Hands-Free.",
+
+            "s-title": "Podpora MeetMee-Plus",
+
+            "s-text": "Podpořit nás můžete v aplikaci přes Google Pay: <strong>DONATE WITH GOOGLE PAY</strong>.",
+
+            "btn-about": "O nás",
+
+            "btn-terms": "Podmínky",
+
+            "btn-privacy": "Soukromí",
+
+            "about": "Vítejte v MeetMee-Plus! Spojujeme blízké uživatele se stejnými zájmy.",
+
+            "terms": "Pro registraci musíte mít 18+. Uživatelé odpovídají za sdílení polohy.",
+
+            "privacy": "Vaše poloha je v bezpečí. Data jsou šifrována na Firebase serverech."
+
+        },
+  pl: {
+
+            "h-sub": "Odkrywaj bezpieczne połączenia dopasowane do zainteresowań.",
+
+            "h-test": "Testuj aplikację",
+
+            "f1-t": "1. Symetryczne dopasowanie",
+
+            "f1-d": "Obustronna zgoda gwarantuje połączenia z prawdziwym zainteresowaniem.",
+
+            "f2-t": "2. Alerty o bliskości",
+
+            "f2-d": "Otrzymuj bezpieczne powiadomienia, gdy użytkownicy są w promieniu 200m.",
+
+            "f3-t": "3. Prywatność przede wszystkim",
+
+            "f3-d": "Twoje dokładne współrzędne są bezpiecznie szyfrowane i ukryte.",
+
+            "u-title": "Jak używać?",
+
+            "u-1": "<strong>1. Pobierz:</strong> Zeskanuj kod QR w prawym górnym rogu, aby zainstalować.",
+
+            "u-2": "<strong>2. Profil:</strong> Załóż profil i wybierz swoje zainteresowania.",
+
+            "u-3": "<strong>3. Ruch:</strong> Tryby (pieszo, jazda) optymalizują czułość GPS.",
+
+            "u-4": "<strong>4. Czat:</strong> Pisz normalnie lub przytrzymaj pole przez 3 sekundy dla trybu Hands-Free.",
+
+            "s-title": "Wsparcie MeetMee-Plus",
+
+            "s-text": "Możesz wesprzeć nas bezpośrednio w aplikacji przez Google Pay: <strong>DONATE WITH GOOGLE PAY</strong>.",
+
+            "btn-about": "O nas",
+
+            "btn-terms": "Warunki",
+
+            "btn-privacy": "Prywatność",
+
+            "about": "Witaj w MeetMee-Plus! Łączymy pobliskich użytkowników o identycznych zainteresowaniach.",
+
+            "terms": "Rejestracja od 18 lat. Użytkownicy odpowiadają za udostępnianie lokalizacji.",
+
+            "privacy": "Twoja lokalizacja jest bezpieczna. Dane są szyfrowane na serwerach Firebase."
+
+        },
+
+        es: {
+
+            "h-sub": "Descubre conexiones seguras basadas en intereses comunes.",
+
+            "h-test": "Probar aplicación",
+
+            "f1-t": "1. Coincidencia simétrica",
+
+            "f1-d": "La doble confirmación garantiza conexiones con interés mutuo real.",
+
+            "f2-t": "2. Alertas de proximidad",
+
+            "f2-d": "Recibe alertas seguras cuando haya usuarios afines a menos de 200 metros.",
+
+            "f3-t": "3. Privacidad primero",
+
+            "f3-d": "Tus coordenadas exactas están altamente protegidas y ocultas.",
+
+            "u-title": "¿Cómo usar?",
+
+            "u-1": "<strong>1. Descarga:</strong> Escanea el código QR arriba a la derecha para instalar.",
+
+            "u-2": "<strong>2. Perfil:</strong> Crea tu perfil y selecciona tus intereses.",
+
+            "u-3": "<strong>3. Movimiento:</strong> Los modos (caminar, conducir) optimizan la precisión del GPS.",
+
+            "u-4": "<strong>4. Chat:</strong> Usa el chat normal o mantén presionado 3s para el modo Manos Libres.",
+
+            "s-title": "Apoyo a MeetMee-Plus",
+
+            "s-text": "Puedes apoyarnos directamente desde la aplicación con Google Pay: <strong>DONATE WITH GOOGLE PAY</strong>.",
+
+            "btn-about": "Sobre nosotros",
+
+            "btn-terms": "Términos",
+
+            "btn-privacy": "Privacidad",
+
+            "about": "¡Bienvenido a MeetMee-Plus! Conectamos a usuarios cercanos con intereses comunes.",
+
+            "terms": "Debes ser mayor de 18 años para registrarte. Los usuarios son responsables de compartir su ubicación.",
+
+            "privacy": "Tu ubicación está segura. Los datos se encriptan y almacenan en servidores de Firebase."
+
+        },
+
+        fr: {
+
+            "h-sub": "Découvrez des connexions sécurisées basées sur vos intérêts.",
+
+            "h-test": "Tester l'application",
+
+            "f1-t": "1. Match symétrique",
+
+            "f1-d": "Le double consentement garantit des connexions avec un intérêt réel.",
+
+            "f2-t": "2. Alertes de proximité",
+
+            "f2-d": "Recevez des alertes sécurisées lorsque des utilisateurs sont à moins de 200m.",
+
+            "f3-t": "3. Confidentialité d'abord",
+
+            "f3-d": "Vos coordonnées exactes sont hautement sécurisées et masquées.",
+
+            "u-title": "Comment utiliser ?",
+
+            "u-1": "<strong>1. Télécharger:</strong> Scannez le code QR en haut à droite pour installer.",
+
+            "u-2": "<strong>2. Profil:</strong> Créez votre profil et choisissez vos intérêts.",
+
+            "u-3": "<strong>3. Mouvement:</strong> Les modes (marche, conduite) optimisent la sensibilité GPS.",
+
+            "u-4": "<strong>4. Chat:</strong> Écrivez normalement ou maintenez appuyé 3s pour le mode Mains Libres.",
+
+            "s-title": "Soutenir MeetMee-Plus",
+
+            "s-text": "Soutenez-nous directement dans l'application avec Google Pay : <strong>DONATE WITH GOOGLE PAY</strong>.",
+
+            "btn-about": "À propos",
+
+            "btn-terms": "Conditions",
+
+            "btn-privacy": "Confidentialité",
+
+            "about": "Bienvenue sur MeetMee-Plus ! Nous connectons des utilisateurs proches partageant les mêmes intérêts.",
+
+            "terms": "Vous devez avoir 18+ pour vous inscrire. Les utilisateurs sont responsables du partage de position.",
+
+            "privacy": "Votre position est sécurisée. Les données sont cryptées et stockées sur les serveurs Firebase."
+
+        },
+                it: {
+            "h-sub": "Scopri connessioni sicure basate sui tuoi interessi.", "h-test": "Testa l'applicazione",
+            "f1-t": "1. Match simmetrico", "f1-d": "Il doppio consenso garantisce connessioni con un interesse reale.",
+            "f2-t": "2. Avvisi di prossimità", "f2-d": "Ricevi avvisi sicuri quando gli utenti sono entro 200m.",
+            "f3-t": "3. Privacy prima", "f3-d": "Le tue coordinate esatte sono protette e nascoste.",
+            "u-title": "Come si usa?",
+            "u-1": "<strong>1. Scarica:</strong> Scansiona il codice QR in alto a destra per installare.",
+            "u-2": "<strong>2. Profilo:</strong> Crea il tuo profilo e seleziona i tuoi interessi.",
+            "u-3": "<strong>3. Movimento:</strong> Le modalità (piedi, auto) ottimizzano la sensibilità del GPS.",
+            "u-4": "<strong>4. Chat:</strong> Scrivi normalmente o tieni premuto per 3s per il Hands-Free.",
+            "s-title": "Sostieni MeetMee-Plus", "s-text": "Sostienici nell'app con Google Pay: <strong>DONATE WITH GOOGLE PAY</strong>.",
+            "btn-about": "Chi siamo", "btn-terms": "Condizioni", "btn-privacy": "Privacy",
+            "about": "Benvenuto su MeetMee-Plus! Connettiamo utenti vicini con interessi identici.",
+            "terms": "Registrazione 18+. Gli utenti sono responsabili della condivisione della posizione.",
+            "privacy": "La tua posizione è al sicuro. I dati sono protetti su Firebase."
+        },
+        hu: {
+            "h-sub": "Fedezzen fel biztonságos kapcsolatokat az érdeklődési körei alapján.", "h-test": "Alkalmazás tesztelése",
+            "f1-t": "1. Szimmetrikus párosítás", "f1-d": "A kölcsönös beleegyezés garantálja a valódi érdeklődésen alapuló kapcsolatokat.",
+            "f2-t": "2. Közelségi riasztások", "f2-d": "Biztonságos riasztásokat kaphat, ha a felhasználók 200 méteren belül vannak.",
+            "f3-t": "3. Első a biztonság", "f3-d": "Pontos koordinátái szigorúan védettek és rejtve maradnak.",
+            "u-title": "Hogyan kell használni?",
+            "u-1": "<strong>1. Letöltés:</strong> Olvassa be a QR-kódot a jobb felső sarokban a telepítéshez.",
+            "u-2": "<strong>2. Profil:</strong> Hozza létre profilját és válassza ki érdeklődési köreit.",
+            "u-3": "<strong>3. Mozgás:</strong> Az üzemmódok (gyaloglás, vezetés) optimalizálják a GPS-t.",
+            "u-4": "<strong>4. Csevegés:</strong> Írjon normálisan, vagy tartsa nyomva 3 másodpercig a Hands-Free módhoz.",
+            "s-title": "MeetMee-Plus támogatása", "s-text": "Támogathat minket közvetlenül az alkalmazásban Google Pay segítségével: <strong>DONATE WITH GOOGLE PAY</strong>.",
+            "btn-about": "Rólunk", "btn-terms": "Feltételek", "btn-privacy": "Adatvédelem",
+            "about": "Üdvözöljük a MeetMee-Plus oldalon! Összekötjük a közelben lévő, azonos érdeklődésű felhasználókat.",
+            "terms": "Regisztráció 18 év felett. A felhasználók felelősek a helymegosztásért.",
+            "privacy": "Helyzete biztonságban van. Az adatokat titkosítva tároljuk a Firebase szerverein."
+        },
+        uk: {
+            "h-sub": "Знаходьте безпечні знайомства за спільними інтересами.", "h-test": "Тестувати додаток",
+            "f1-t": "1. Симетричний збіг", "f1-d": "Взаємна згода гарантує знайомства з реальними спільними інтересами.",
+            "f2-t": "2. Сповіщення про близькість", "f2-d": "Отримуйте сповіщення, коли підходящие користувачі знаходяться в межах 200м.",
+            "f3-t": "3. Конфіденційність понад усе", "f3-d": "Ваші точні координати надійно захищені та приховані від інших.",
+            "u-title": "Як користуватися?",
+            "u-1": "<strong>1. Завантажити:</strong> Відскануйте QR-код у верхньому правому куті для встановлення.",
+            "u-2": "<strong>2. Профіль:</strong> Створіть профіль та оберіть свої унікальні інтереси.",
+            "u-3": "<strong>3. Рух:</strong> Режими (пішки, авто) оптимізують чутливість GPS-відстеження.",
+            "u-4": "<strong>4. Чат:</strong> Пишіть як зазвичай або затисніть поле на 3с для режиму Hands-Free.",
+            "s-title": "Підтримка MeetMee-Plus", "s-text": "Підтримати розробку можна в додатку через Google Pay: <strong>DONATE WITH GOOGLE PAY</strong>.",
+            "btn-about": "Про нас", "btn-terms": "Умови", "btn-privacy": "Приватність",
+            "about": "Ласкаво просимо до MeetMee-Plus! Ми об'єднуємо людей поблизу зі спільними інтересами.",
+            "terms": "Реєстрація з 18 років. Користувачі самі відповідають за поширення своєї геопозиції.",
+            "privacy": "Ваша геопозиція в безпеці. Дані шифруються та зберігаються на серверах Firebase."
+        },
+        ru: {
+            "h-sub": "Находите безопасные знакомства по общим интересам.", "h-test": "Тестировать приложение",
+            "f1-t": "1. Симметричное совпадение", "f1-d": "Взаимное согласие гарантирует общение с реальными общими интересами.",
+            "f2-t": "2. Оповещения о близости", "f2-d": "Получайте оповещения, когда подходящие пользователи находятся в пределах 200м.",
+            "f3-t": "3. Безопасность прежде всего", "f3-d": "Ваши точные координаты надежно защищены и скрыты от остальных.",
+            "u-title": "Как пользоваться?",
+            "u-1": "<strong>1. Скачать:</strong> Отсканируйте QR-код в правом верхнем углу для установки.",
+            "u-2": "<strong>2. Профиль:</strong> Создайте профиль и выберите свои уникальные интересы.",
+            "u-3": "<strong>3. Движение:</strong> Режимы (пешком, авто) оптимизируют чувствительность GPS.",
+            "u-4": "<strong>4. Чат:</strong> Пишите как обычно или зажмите поле на 3с для режима Hands-Free.",
+            "s-title": "Поддержка MeetMee-Plus", "s-text": "Поддержать разработку можно прямо в приложении через Google Pay: <strong>DONATE WITH GOOGLE PAY</strong>.",
+            "btn-about": "О нас", "btn-terms": "Условия", "btn-privacy": "Приватность",
+            "about": "Добро пожаловать в MeetMee-Plus! Мы объединяем близких пользователей с общими интересами.",
+            "terms": "Регистрация строго с 18 лет. Пользователи сами отвечают за передачу геопозиции.",
+            "privacy": "Ваша геопозиция в безопасности. Данные шифруются и хранятся на серверах Firebase."
+        }
+
+
+
+
+    };
+
+    function changeLanguage(lang) {
+
+        const t = translations[lang] || translations['en'];
+
+        for (const id in t) {
+
+            const el = document.getElementById(id);
+
+            if (el) el.innerHTML = t[id];
+
+        }
+
+        // Uloží vybraný jazyk do prehliadača
+
+        localStorage.setItem('preferredLang', lang);
+
+    }
+
+
+    // Načíta uložený jazyk pri štarte stránky
+
+    window.addEventListener('DOMContentLoaded', () => {
+
+        const savedLang = localStorage.getItem('preferredLang') || 'en';
+
+        document.getElementById('lang-select').value = savedLang;
+
+        changeLanguage(savedLang);
+
+    });
+
+
     function switchTab(id) {
+        // Skryje všetky obsahy záložiek
         document.querySelectorAll('.tab-content').forEach(el => el.classList.add('hidden'));
         document.getElementById(id).classList.remove('hidden');
+
+        // Resetuje štýly všetkých tlačidiel
         document.querySelectorAll('.tab-btn').forEach(btn => {
             btn.classList.remove('border-blue-600', 'text-blue-600');
             btn.classList.add('border-transparent', 'text-slate-500');
         });
+
+        // Zvýrazní aktívne tlačidlo
         document.getElementById('btn-' + id).classList.add('border-blue-600', 'text-blue-600');
         document.getElementById('btn-' + id).classList.remove('border-transparent', 'text-slate-500');
     }
-    window.addEventListener('DOMContentLoaded', () => {
-        const hash = window.location.hash.substring(1);
-        if (['about', 'terms', 'privacy'].includes(hash)) {
-            switchTab(hash);
-            document.getElementById('legal-section').scrollIntoView({ behavior: 'smooth' });
-        }
-    });
 </script>
 </body>
 </html>

@@ -69,6 +69,7 @@ dependencies {
     implementation 'androidx.activity:activity-compose:1.9.3'
     implementation 'com.google.firebase:firebase-functions:23.0.1'
     implementation 'com.google.firebase:firebase-storage:23.0.1'
+    implementation 'com.google.firebase:firebase-vertexai:16.5.0'
     debugImplementation 'androidx.compose.ui:ui-tooling'
     implementation 'androidx.appcompat:appcompat:1.6.1'
     implementation 'com.google.android.material:material:1.7.0'
@@ -138,5 +139,7 @@ dependencies {
     implementation("com.google.firebase:firebase-appcheck-debug")
 
     implementation("com.google.firebase:firebase-appcheck-playintegrity")
+
+    implementation("com.google.firebase:firebase-vertexai")
 
 }

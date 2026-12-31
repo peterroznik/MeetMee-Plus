@@ -74,8 +74,29 @@ public class NotificationUtils {
         else
 
         {
-            resultPendingIntent = PendingIntent.getActivity
-                    (mContext, 0, intent, PendingIntent.FLAG_ONE_SHOT);
+            /*resultPendingIntent = PendingIntent.getActivity
+                    (mContext, 0, intent, PendingIntent.FLAG_ONE_SHOT | PendingIntent.FLAG_IMMUTABLE );*/
+            int flags = PendingIntent.FLAG_ONE_SHOT;
+
+            if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.M) {
+
+                flags |= PendingIntent.FLAG_IMMUTABLE;
+
+            }
+
+
+            PendingIntent pendingIntent = PendingIntent.getActivity( // prípadne getBroadcast / getService
+
+                    mContext,
+
+                    0,
+
+                    intent,
+
+                    flags
+
+            );
+
         }
 
         final NotificationCompat.Builder mBuilder = new NotificationCompat.Builder(mContext);

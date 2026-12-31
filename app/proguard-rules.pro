@@ -19,3 +19,9 @@
 # If you keep the line number information, uncomment this to
 # hide the original source file name.
 #-renamesourcefileattribute SourceFile
+
+# Please add these rules to your existing keep rules in order to suppress warnings.
+# This is generated automatically by the Android Gradle plugin.
+-dontwarn com.daimajia.easing.Glider
+-dontwarn com.daimajia.easing.Skill
+-dontwarn com.google.crypto.tink.subtle.XChaCha20Poly1305

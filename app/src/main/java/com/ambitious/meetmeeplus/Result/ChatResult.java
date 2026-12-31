@@ -1,27 +1,16 @@
 package com.ambitious.meetmeeplus.Result;
 
+import com.google.firebase.Timestamp;
 import com.google.gson.annotations.Expose;
 import com.google.gson.annotations.SerializedName;
 
 public class ChatResult {
-    @SerializedName("chat_id")
-    @Expose
-    private String chatId;
-    @SerializedName("sender_id")
-    @Expose
-    private String senderId;
-    @SerializedName("receiver_id")
-    @Expose
-    private String receiverId;
     @SerializedName("product_id")
     @Expose
     private String productId;
     @SerializedName("datetime")
     @Expose
     private String datetime;
-    @SerializedName("chat_message")
-    @Expose
-    private String chatMessage;
     @SerializedName("chat_image")
     @Expose
     private String chatImage;
@@ -65,30 +54,6 @@ public class ChatResult {
     @Expose
     private String timeAgo;
 
-    public String getChatId() {
-        return chatId;
-    }
-
-    public void setChatId(String chatId) {
-        this.chatId = chatId;
-    }
-
-    public String getSenderId() {
-        return senderId;
-    }
-
-    public void setSenderId(String senderId) {
-        this.senderId = senderId;
-    }
-
-    public String getReceiverId() {
-        return receiverId;
-    }
-
-    public void setReceiverId(String receiverId) {
-        this.receiverId = receiverId;
-    }
-
     public String getProductId() {
         return productId;
     }
@@ -103,14 +68,6 @@ public class ChatResult {
 
     public void setDatetime(String datetime) {
         this.datetime = datetime;
-    }
-
-    public String getChatMessage() {
-        return chatMessage;
-    }
-
-    public void setChatMessage(String chatMessage) {
-        this.chatMessage = chatMessage;
     }
 
     public String getChatImage() {
@@ -227,15 +184,116 @@ public class ChatResult {
 
     // 1. Uisti sa, že na vrchu triedy máš zadefinovanú premennú (ak tam chýba):
 
-    private long timestamp;
+    // Zmeň premennú timestamp na univerzálny typ Object (dokáže prijať obidva typy!) [1]
+    private Object timestamp;
 
-
-// 2. Pridaj túto getter funkciu priamo do triedy ChatResult:
-
-    public long getTimestamp() {
-
+    public Object getTimestamp() {
         return timestamp;
+    }
+
+    // Firestore automaticky priradí buď Long, alebo Timestamp [1]
+    public void setTimestamp(Object timestamp) {
+        this.timestamp = timestamp;
+    }
+
+    // 🌟 Pomocná metóda, ktorú použiješ v kóde na získanie času ako long [1]
+    public long getTimestampAsLong() {
+        if (timestamp instanceof Long) {
+            return (Long) timestamp;
+        }
+        if (timestamp instanceof com.google.firebase.Timestamp) {
+            return ((com.google.firebase.Timestamp) timestamp).toDate().getTime();
+        }
+        return 0; // Záložná hodnota, ak čas v databáze chýba [1]
+    }
+
+
+    @SerializedName("chat_message")
+
+    @Expose
+
+    @com.google.firebase.firestore.PropertyName("chat_message")
+
+    private String chatMessage;
+
+
+    @com.google.firebase.firestore.PropertyName("chat_message")
+
+    public String getChatMessage() {
+
+        return chatMessage;
 
     }
+
+
+    @com.google.firebase.firestore.PropertyName("chat_message")
+
+    public void setChatMessage(String chatMessage) {
+
+        this.chatMessage = chatMessage;
+
+    }
+
+
+    // Urob to isté pre ID premenné, aby ich Firestore vedel spárovať:
+
+    // Pridaj @PropertyName("chat_id") atď. aj nad ich príslušné gettre a settre!
+
+    @com.google.firebase.firestore.PropertyName("chat_id")
+    public String getChatId() {
+        return chatId;
+    }
+
+    @com.google.firebase.firestore.PropertyName("chat_id")
+    public void setChatId(String chatId) {
+        this.chatId = chatId;
+    }
+
+    @com.google.firebase.firestore.PropertyName("sender_id")
+    public String getSenderId() {
+        return senderId;
+    }
+
+    @com.google.firebase.firestore.PropertyName("sender_id")
+    public void setSenderId(String senderId) {
+        this.senderId = senderId;
+    }
+
+    @com.google.firebase.firestore.PropertyName("receiver_id")
+    public String getReceiverId() {
+        return receiverId;
+    }
+
+    @com.google.firebase.firestore.PropertyName("receiver_id")
+    public void setReceiverId(String receiverId) {
+        this.receiverId = receiverId;
+    }
+    ////////////////////////////////////////////////////////
+
+    @SerializedName("chat_id")
+
+    @Expose
+
+    @com.google.firebase.firestore.PropertyName("chat_id") // 🌟 Firestore prepojenie
+
+    private String chatId;
+
+
+    @SerializedName("sender_id")
+
+    @Expose
+
+    @com.google.firebase.firestore.PropertyName("sender_id") // 🌟 Firestore prepojenie
+
+    private String senderId;
+
+
+    @SerializedName("receiver_id")
+
+    @Expose
+
+    @com.google.firebase.firestore.PropertyName("receiver_id") // 🌟 Firestore prepojenie
+
+    private String receiverId;
 
 }

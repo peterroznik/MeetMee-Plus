@@ -335,20 +335,24 @@ public class FirestoreHelper {
     }
 
     // --- 6. SEND CHAT MESSAGE ---
+    // --- 6. SEND CHAT MESSAGE (OPRAVENÁ ČASOVÁ PEČIATKA) ---
     public static void sendChatMessage(String senderId, String receiverId, String message, FirestoreCallback<Void> callback) {
         Map<String, Object> chatMap = new HashMap<>();
         chatMap.put("sender_id", senderId);
         chatMap.put("receiver_id", receiverId);
         chatMap.put("chat_id", getChatId(senderId, receiverId));
-        chatMap.put("chat_message", message);
+        chatMap.put("chat_message", message); // 🌟 Toto je správne zjednotené!
         chatMap.put("type", "text");
-        chatMap.put("timestamp", System.currentTimeMillis());
+
+        // 🌟 OPRAVA: Zjednotenie na serverový čas Firestore namiesto System.currentTimeMillis()
+        chatMap.put("timestamp", com.google.firebase.firestore.FieldValue.serverTimestamp());
 
         getDb().collection(CHATS_COLLECTION)
                 .add(chatMap)
                 .addOnSuccessListener(docRef -> callback.onSuccess(null))
                 .addOnFailureListener(e -> callback.onFailure(e.getMessage()));
     }
+
 
     // --- 7. REALTIME CHAT LISTENER ---
     private static String getChatId(String id1, String id2) {
