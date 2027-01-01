@@ -34,6 +34,25 @@ public class FirestoreHelper {
         return FirebaseFirestore.getInstance();
     }
 
+    public static Long getTimestampAsLong(DocumentSnapshot doc, String fieldName) {
+        if (doc == null || !doc.contains(fieldName)) {
+            return null;
+        }
+        Object obj = doc.get(fieldName);
+        if (obj instanceof Number) {
+            return ((Number) obj).longValue();
+        } else if (obj instanceof com.google.firebase.Timestamp) {
+            return ((com.google.firebase.Timestamp) obj).toDate().getTime();
+        } else if (obj instanceof java.util.Date) {
+            return ((java.util.Date) obj).getTime();
+        } else if (obj instanceof String) {
+            try {
+                return Long.parseLong((String) obj);
+            } catch (NumberFormatException ignored) {}
+        }
+        return null;
+    }
+
     // --- 1. SIGNUP / REGISTER USER (OPRAVENÝ CEZ FIREBASE AUTH) ---
     public static void signupUser(Map<String, Object> userData, FirestoreCallback<JSONObject> callback) {
         String email = (String) userData.get("email");
@@ -135,7 +154,7 @@ public class FirestoreHelper {
 
                                 for (DocumentSnapshot doc : senderSnaps.getDocuments()) {
                                     String rId = doc.getString("receiver_id");
-                                    Long ts = doc.getLong("timestamp");
+                                    Long ts = getTimestampAsLong(doc, "timestamp");
                                     if (rId != null) {
                                         partnerIds.add(rId);
                                         if (ts != null && !chatTimes.containsKey(rId)) {
@@ -146,7 +165,7 @@ public class FirestoreHelper {
 
                                 for (DocumentSnapshot doc : receiverSnaps.getDocuments()) {
                                     String sId = doc.getString("sender_id");
-                                    Long ts = doc.getLong("timestamp");
+                                    Long ts = getTimestampAsLong(doc, "timestamp");
                                     if (sId != null) {
                                         partnerIds.add(sId);
                                         if (ts != null) {
@@ -288,7 +307,7 @@ public class FirestoreHelper {
 
                         // 🛠️ PRIDAJ TIETO RIADKY PRE NAČÍTANIE AKTIVITY
 
-                        Long lastActiveVal = doc.getLong("last_active");
+                        Long lastActiveVal = getTimestampAsLong(doc, "last_active");
 
                         user.setLastActive(lastActiveVal != null ? lastActiveVal : 0);
 
@@ -375,14 +394,7 @@ public class FirestoreHelper {
 
                         for (DocumentSnapshot doc : snapshots.getDocuments()) {
                             String pId = doc.getString("partner_id");
-                            Object tsObj = doc.get("timestamp");
-                            Long ts = null;
-
-                            if (tsObj instanceof Number) {
-                                ts = ((Number) tsObj).longValue();
-                            } else if (tsObj instanceof com.google.firebase.Timestamp) {
-                                ts = ((com.google.firebase.Timestamp) tsObj).toDate().getTime();
-                            }
+                            Long ts = getTimestampAsLong(doc, "timestamp");
 
                             if (pId != null) {
                                 partnerIds.add(pId);
@@ -582,7 +594,7 @@ public class FirestoreHelper {
 
                 // 🛠️ PRIDAJ TIETO RIADKY PRE NAČÍTANIE AKTIVITY
 
-                Long lastActiveVal = doc.getLong("last_active");
+                Long lastActiveVal = getTimestampAsLong(doc, "last_active");
 
                 user.setLastActive(lastActiveVal != null ? lastActiveVal : 0);
 
@@ -617,7 +629,7 @@ public class FirestoreHelper {
                             chat.setSenderId(doc.getString("sender_id"));
                             chat.setReceiverId(doc.getString("receiver_id"));
                             chat.setChatMessage(doc.getString("chat_message"));
-                            Long ts = doc.getLong("timestamp");
+                            Long ts = getTimestampAsLong(doc, "timestamp");
                             chat.setDatetime(ts != null ? String.valueOf(ts) : "");
                             list.add(chat);
                         }

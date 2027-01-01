@@ -2266,6 +2266,11 @@ service firebase.storage {
 }
 
 
+------------------------------------------------
+
+vedel by si mi navrhnut nasledovnu aplikaciu : volala by sa Qcrypt-AI-Guard a bola by primarne urcena v boji proti kyberutokom , aby vedela analyzovat vsetky druhy znamych utokov, a dokazala by ich okamzite odstranit, a sledovat zaroven system na servroch , kde by sa dala nainstalovat ako balik (napriklad pre ubuntu) - vedela by sledovat system , robit statistiky pristupov, analyzovat vsetky pristupy a hladat akykolvek atak od hackerov, a okamzite proti nim zakrocit, zakryptovat im celu ich kominukaciu a to co ulozili na server, sledovat ich tracking systemom podla ip a odtlackov a klucov, analyzovala ich pristup z VPN zdrojov alebo z tor sieti aleo p2p sieti aleo inych sieti ktore pouizvaju hakeri  , aj na statnej urovni ak by utoky prichazdzali napriklad z RU alebo Severnej Korey alebo podobne, snazila by sa vypatrat utocnikov, tiez aby bola vysoko odolna proti DDOS utokom , shcopna ich analyzovat , odkial su a postupne vypinat zdroje odkial by sli utoky a nechat len napriklad pristup od lokalnej krajiny pre ktoru by bezal napadnuty web , az do momentu odtranenia utoku , potom by postupne obonovovala pristupy z inych krajin , pri podozreni na utok na neautorizovane ziskanie dat ,  by okamzite spustila zalohu dat a docasne silne zakryptovanie dat on th fly aby to fungovalo pre uzivatelov ale utocnik by ziskal iba zakryptovane data, tiez by sa tato AI aplikacia snaizl identifikovat ostatne AI systemy , podla ich spravania a inych veci ako sa da identifikovat AI , aby vedela s kym bojuje a vedela zakrocit , tento system by sa skladal z troch casti , server cast (baliky n ainstall) + web sprava -statistiky , cinnost , AI analyza utokov , okazmzite upozornenia na utoky , a posledn acast - android aplikacia podobne ako web , len jednoduchsia na upozornenia adminov a inych ludi co sa staraju o bezpcnost , ayb okamzite vedeli o utokku , dalo by sa nieco taketo spravit ?   
+
+
 
 
 

@@ -198,11 +198,14 @@ public class ChatResult {
 
     // 🌟 Pomocná metóda, ktorú použiješ v kóde na získanie času ako long [1]
     public long getTimestampAsLong() {
-        if (timestamp instanceof Long) {
-            return (Long) timestamp;
+        if (timestamp instanceof Number) {
+            return ((Number) timestamp).longValue();
         }
         if (timestamp instanceof com.google.firebase.Timestamp) {
             return ((com.google.firebase.Timestamp) timestamp).toDate().getTime();
+        }
+        if (timestamp instanceof java.util.Date) {
+            return ((java.util.Date) timestamp).getTime();
         }
         return 0; // Záložná hodnota, ak čas v databáze chýba [1]
     }

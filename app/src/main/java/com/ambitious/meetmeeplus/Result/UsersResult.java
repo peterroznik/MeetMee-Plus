@@ -464,7 +464,7 @@ public class UsersResult {
 
     @SerializedName("timestamp")
     @Expose
-    private long timestamp;
+    private Object timestamp;
 
     public boolean isOnline() {
         return isOnline;
@@ -518,20 +518,17 @@ public class UsersResult {
 
         }
 
-        // 3. Skúsime primitívny timestamp (long)
+        // 3. Skúsime primitívny timestamp (long alebo Timestamp)
 
-        else if (timestamp > 0) {
-
-            if (timestamp < 100000000000L) { // Sekundy
-
-                date = new Date(timestamp * 1000);
-
-            } else { // Milisekundy
-
-                date = new Date(timestamp);
-
+        else {
+            long ts = getTimestamp();
+            if (ts > 0) {
+                if (ts < 100000000000L) { // Sekundy
+                    date = new Date(ts * 1000);
+                } else { // Milisekundy
+                    date = new Date(ts);
+                }
             }
-
         }
 
 
@@ -552,15 +549,30 @@ public class UsersResult {
 
     @Expose
 
-    private long lastActive;
+    private Object lastActive;
 
 
     public long getLastActive() {
-
-        return lastActive;
-
+        if (lastActive instanceof Number) {
+            return ((Number) lastActive).longValue();
+        } else if (lastActive instanceof Timestamp) {
+            return ((Timestamp) lastActive).toDate().getTime();
+        } else if (lastActive instanceof Date) {
+            return ((Date) lastActive).getTime();
+        } else if (lastActive instanceof String) {
+            try {
+                return Long.parseLong((String) lastActive);
+            } catch (NumberFormatException ignored) {}
+        }
+        return 0;
     }
 
+
+    public void setLastActive(Object lastActive) {
+
+        this.lastActive = lastActive;
+
+    }
 
     public void setLastActive(long lastActive) {
 
@@ -569,7 +581,22 @@ public class UsersResult {
     }
 
     public long getTimestamp() {
-        return timestamp;
+        if (timestamp instanceof Number) {
+            return ((Number) timestamp).longValue();
+        } else if (timestamp instanceof Timestamp) {
+            return ((Timestamp) timestamp).toDate().getTime();
+        } else if (timestamp instanceof Date) {
+            return ((Date) timestamp).getTime();
+        } else if (timestamp instanceof String) {
+            try {
+                return Long.parseLong((String) timestamp);
+            } catch (NumberFormatException ignored) {}
+        }
+        return 0;
+    }
+
+    public void setTimestamp(Object timestamp) {
+        this.timestamp = timestamp;
     }
 
     public void setTimestamp(long timestamp) {
@@ -577,7 +604,7 @@ public class UsersResult {
     }
 
     public void setTimestamp(Long aLong) {
-        this.timestamp = aLong != null ? aLong : 0;
+        this.timestamp = aLong != null ? aLong : 0L;
     }
 
 

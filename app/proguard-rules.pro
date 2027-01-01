@@ -25,3 +25,5 @@
 -dontwarn com.daimajia.easing.Glider
 -dontwarn com.daimajia.easing.Skill
 -dontwarn com.google.crypto.tink.subtle.XChaCha20Poly1305
+
+-keep class com.ambitious.meetmeeplus.Service.MyFirebaseMessagingService { *; }
